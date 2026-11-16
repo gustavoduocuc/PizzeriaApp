@@ -39,7 +39,7 @@ class OrderTest {
     fun resetIds() = OrderIdGenerator.reset()
 
     private fun customer(email: String? = "luis@mail.com") =
-        Customer("Luis Rojas", "+56 (944) 444-444", email, "Av. Central 100")
+        Customer("Luis Rojas", "+56 (944) 444-4444", email, "Av. Central 100")
 
     private fun order(
         products: List<Product>,
@@ -102,7 +102,7 @@ class OrderTest {
         val (name, email, phone) = customer()
         assertEquals("Luis Rojas", name)
         assertEquals("luis@mail.com", email)
-        assertEquals("+56 (944) 444-444", phone)
+        assertEquals("+56 (944) 444-4444", phone)
     }
 
     @Test
@@ -115,7 +115,7 @@ class OrderTest {
     fun `el repartidor entrega un pedido listo`() {
         createPreloadedOrders(menu, CustomerRegistry())
         val order = createSampleOrder(menu, createSampleCustomer())
-        val matias = DeliveryPerson("Matías", "+56 (933) 333-333", null, 3.0, true)
+        val matias = DeliveryPerson("Matías", "+56 (933) 333-3333", null, 3.0, true)
         order.changeStatus(OrderStatus.READY)
         val message = matias.deliverOrder(order)
         assertEquals("Matías lleva el pedido #4 a Av. Siempre Viva 742.", message)
@@ -177,7 +177,7 @@ class OrderTest {
 
     @Test
     fun `el cliente se valida antes que la fecha`() {
-        val other = order(listOf(pepperoni), Customer("Marta Silva", "+56 (955) 555-555", null, "Calle Norte 25"),
+        val other = order(listOf(pepperoni), Customer("Marta Silva", "+56 (955) 555-5555", null, "Calle Norte 25"),
             date = LocalDate.of(2026, 11, 6))
         val error = assertThrows(IllegalArgumentException::class.java) { order(listOf(pepperoni)) + other }
         assertEquals(DIFFERENT_CUSTOMER_ERROR_MESSAGE, error.message)
@@ -266,7 +266,7 @@ class OrderTest {
     @Test
     fun `aceptar sin repartidores disponibles deja el pedido listo`() {
         val order = order(listOf(pepperoni))
-        val busy = listOf(DeliveryPerson("Valentina", "+56 (922) 222-222", null, 2.0, false))
+        val busy = listOf(DeliveryPerson("Valentina", "+56 (922) 222-2222", null, 2.0, false))
         val result = acceptOrder(order, createInitialInventory(), busy) as OrderAcceptance.Accepted
         assertEquals(OrderStatus.READY, order.status)
         assertNull(order.deliveryPerson)

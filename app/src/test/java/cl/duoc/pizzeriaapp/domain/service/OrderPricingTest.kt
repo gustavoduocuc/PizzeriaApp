@@ -14,7 +14,7 @@ class OrderPricingTest {
     private val menu = createMenu()
     private val pepperoni = menu[0]
     private val fourCheese = menu[1]
-    private val customer = Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100")
+    private val customer = Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100")
 
     private fun order(products: List<Product>, date: LocalDate) = Order(1, customer, products, null, date)
 

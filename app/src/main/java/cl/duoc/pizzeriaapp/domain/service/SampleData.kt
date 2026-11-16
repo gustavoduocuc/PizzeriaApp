@@ -37,9 +37,9 @@ fun createMenu(): List<Product> {
 
 /** Repartidores con distintas distancias y disponibilidad. */
 fun createDeliveryPeople(): List<DeliveryPerson> = listOf(
-    DeliveryPerson("Carlos", "+56 (911) 111-111", null, 5.0, true),
-    DeliveryPerson("Valentina", "+56 (922) 222-222", null, 2.0, false),
-    DeliveryPerson("Matías", "+56 (933) 333-333", null, 3.0, true)
+    DeliveryPerson("Carlos", "+56 (911) 111-1111", null, 5.0, true),
+    DeliveryPerson("Valentina", "+56 (922) 222-2222", null, 2.0, false),
+    DeliveryPerson("Matías", "+56 (933) 333-3333", null, 3.0, true)
 )
 
 /**
@@ -48,19 +48,19 @@ fun createDeliveryPeople(): List<DeliveryPerson> = listOf(
  */
 fun createPreloadedOrders(menu: List<Product>, customerRegistry: CustomerRegistry): List<Order> {
     val inPreparation = Order(
-        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100")),
         listOf(menu[0], menu[0]), null, LocalDate.of(2026, 11, 5)
     )
     val ready = Order(
-        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Marta Silva", "+56 (955) 555-555", null, "Calle Norte 25")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Marta Silva", "+56 (955) 555-5555", null, "Calle Norte 25")),
         listOf(menu[1]), "Sin cebolla", LocalDate.of(2026, 10, 20)
     )
     ready.changeStatus(OrderStatus.READY)
     val onTheWay = Order(
-        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Pedro Soto", "+56 (966) 666-666", "pedro@mail.com", "Pasaje Sur 7")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Pedro Soto", "+56 (966) 666-6666", "pedro@mail.com", "Pasaje Sur 7")),
         listOf(menu[2], menu[2], menu[0]), null, LocalDate.of(2026, 11, 20)
     )
-    onTheWay.deliveryPerson = DeliveryPerson("Rodrigo", "+56 (977) 777-777", null, 1.5, false)
+    onTheWay.deliveryPerson = DeliveryPerson("Rodrigo", "+56 (977) 777-7777", null, 1.5, false)
     onTheWay.changeStatus(OrderStatus.READY)
     onTheWay.changeStatus(OrderStatus.ON_THE_WAY)
     return listOf(inPreparation, ready, onTheWay)
@@ -72,7 +72,7 @@ fun createPreloadedOrders(menu: List<Product>, customerRegistry: CustomerRegistr
  * El cliente es una instancia nueva (no pasa por el registro): es igual al del pedido precargado por nombre y correo.
  */
 fun createCombinationDemoOrder(menu: List<Product>): Order = Order(
-    OrderIdGenerator.nextId(), Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100"),
+    OrderIdGenerator.nextId(), Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100"),
     listOf(menu[2], menu[2]), null, LocalDate.of(2026, 11, 5)
 )
 
@@ -81,13 +81,13 @@ fun createCombinationDemoOrder(menu: List<Product>): Order = Order(
  * precargado, para mostrar que no se pueden combinar pedidos de fechas distintas.
  */
 fun createDifferentDateDemoOrder(menu: List<Product>): Order = Order(
-    OrderIdGenerator.nextId(), Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100"),
+    OrderIdGenerator.nextId(), Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100"),
     listOf(menu[2], menu[2]), null, LocalDate.of(2026, 12, 5)
 )
 
 /** Cliente de ejemplo que reemplaza al que se registraba por consola. */
 fun createSampleCustomer(): Customer =
-    Customer("Ana Pérez", "+56 (912) 345-678", "ana@mail.com", "Av. Siempre Viva 742")
+    Customer("Ana Pérez", "+56 (912) 345-6789", "ana@mail.com", "Av. Siempre Viva 742")
 
 /**
  * Pedido de ejemplo que reemplaza al que se ingresaba por consola: 4 Cuatro Quesos (producto 2 del menú)
@@ -107,14 +107,15 @@ fun createEqualityDemoProducts(): List<Product> = listOf(
 
 /** Clientes para demostrar la igualdad: Luis, el mismo Luis con otro formato y Luis con otro correo. */
 fun createEqualityDemoCustomers(): List<Customer> = listOf(
-    Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100"),
-    Customer("luis rojas", "+56 (911) 111-111", "LUIS@mail.com", "Otra calle 1"),
-    Customer("Luis Rojas", "+56 (944) 444-444", "luis.rojas@mail.com", "Av. Central 100")
+    Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100"),
+    Customer("luis rojas", "+56 (911) 111-1111", "LUIS@mail.com", "Otra calle 1"),
+    Customer("Luis Rojas", "+56 (944) 444-4444", "luis.rojas@mail.com", "Av. Central 100")
 )
 
-/** Teléfonos de ejemplo: válidos en distintos formatos e inválidos. */
-fun createPhoneExamples(): List<String> =
-    listOf("930815676", "+56 9 3081 5676", "56930815676", "12345", "812345678")
+/** Teléfonos de ejemplo: tres válidos en distintos formatos y tres inválidos (9, 5 y 11 dígitos). */
+fun createPhoneExamples(): List<String> = listOf(
+    "+52 555 123 4567", "525551234567", "+56 (944) 444-4444", "930815676", "12345", "+52 555 123 456"
+)
 
 /** Correos de ejemplo: uno válido y uno inválido. */
 fun createEmailExamples(): List<String> = listOf("juan@mail.com", "juan@")

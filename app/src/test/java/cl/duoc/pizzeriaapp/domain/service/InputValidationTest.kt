@@ -48,17 +48,51 @@ class InputValidationTest {
     }
 
     @Test
-    fun `formatPhone acepta celulares chilenos en distintos formatos`() {
-        for (input in listOf("930815676", "+56 9 3081 5676", "56930815676")) {
-            assertEquals("+56 (930) 815-676", formatPhone(input))
+    fun `formatPhone acepta 12 dígitos en distintos formatos`() {
+        for (input in listOf("+52 555 123 4567", "525551234567", "+52 (555) 123-4567", "+52-555-123-4567")) {
+            assertEquals("+52 (555) 123-4567", formatPhone(input))
         }
     }
 
     @Test
-    fun `formatPhone rechaza teléfonos que no son celulares chilenos`() {
+    fun `formatPhone usa exactamente los dígitos de la entrada`() {
+        for (input in listOf("+56 (944) 444-4444", "019876543210", "+44 20 7946 0958", "56 9 1234 5678 0")) {
+            val result = formatPhone(input)
+            assertEquals(input.filter(Char::isDigit), result?.filter(Char::isDigit))
+        }
+        assertEquals("+01 (987) 654-3210", formatPhone("019876543210"))
+    }
+
+    @Test
+    fun `formatPhone rechaza 9, 11 y 13 dígitos`() {
+        assertNull(formatPhone("930815676"))
+        assertNull(formatPhone("+56 9 3081 5676"))
+        assertNull(formatPhone("52555123456"))
+        assertNull(formatPhone("+52 555 123 456"))
+        assertNull(formatPhone("5255512345678"))
+    }
+
+    @Test
+    fun `formatPhone rechaza letras, otros separadores, vacío y nulo`() {
+        assertNull(formatPhone("+52 555 ABC 4567"))
+        assertNull(formatPhone("52.555.123.4567"))
         assertNull(formatPhone("12345"))
-        assertNull(formatPhone("812345678"))
-        assertNull(formatPhone(null))
         assertNull(formatPhone(""))
+        assertNull(formatPhone("   "))
+        assertNull(formatPhone(null))
+    }
+
+    @Test
+    fun `el teléfono por defecto cumple el formato`() {
+        assertEquals(DEFAULT_PHONE, formatPhone(DEFAULT_PHONE))
+        assertEquals("+00 (000) 000-0000", DEFAULT_PHONE)
+    }
+
+    @Test
+    fun `el mensaje de error describe el formato esperado`() {
+        assertEquals(
+            "el teléfono debe incluir código de país (2 dígitos) y 10 dígitos (ej. +52 555 123 4567)",
+            PHONE_ERROR_MESSAGE
+        )
     }
 }

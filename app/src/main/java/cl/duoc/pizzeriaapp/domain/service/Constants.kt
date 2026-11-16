@@ -14,7 +14,7 @@ const val DISCOUNT_RATE: Double = 0.10
 const val DISCOUNT_THRESHOLD: Int = 3
 
 /** Teléfono asignado cuando el ingresado es inválido o está vacío. */
-const val DEFAULT_PHONE: String = "+56 (000) 000-000"
+const val DEFAULT_PHONE: String = "+00 (000) 000-0000"
 
 /** Correo asignado cuando el ingresado tiene un formato inválido. */
 const val DEFAULT_EMAIL: String = "correo@invalido.com"
@@ -43,14 +43,11 @@ const val NO_PROMOTIONAL_PRODUCTS_MESSAGE: String = "El pedido no incluye produc
 /** Formato de correo: nombre@dominio.ext. */
 val EMAIL_REGEX = Regex("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[A-Za-z]{2,}$")
 
-/** Celular chileno sin prefijo: 9 dígitos que empiezan con 9. */
-val PHONE_REGEX = Regex("^9\\d{8}$")
+/** Teléfono sin separadores: 2 dígitos de código de país y 10 de número. */
+val PHONE_REGEX = Regex("^\\d{12}$")
 
 /** Caracteres que se ignoran al leer un teléfono: espacios, guiones, paréntesis y "+". */
 val PHONE_SEPARATORS_REGEX = Regex("[\\s\\-()+]")
-
-/** Prefijo de país de Chile, sin el signo "+". */
-const val PHONE_COUNTRY_PREFIX: String = "56"
 
 /** Rango de cantidades permitidas por producto. */
 val QUANTITY_RANGE: IntRange = 1..100
@@ -63,7 +60,7 @@ const val PROMOTION_DISCOUNT_RATE: Double = 0.15
 
 /** Mensajes de error de validación. */
 const val EMAIL_ERROR_MESSAGE: String = "el correo debe tener el formato nombre@dominio.com"
-const val PHONE_ERROR_MESSAGE: String = "el teléfono debe tener 9 dígitos y comenzar con 9 (ej. 9 1234 5678)"
+const val PHONE_ERROR_MESSAGE: String = "el teléfono debe incluir código de país (2 dígitos) y 10 dígitos (ej. +52 555 123 4567)"
 const val DATE_ERROR_MESSAGE: String = "usa el formato AAAA-MM-DD"
 val QUANTITY_ERROR_MESSAGE: String = "La cantidad debe estar entre ${QUANTITY_RANGE.first} y ${QUANTITY_RANGE.last}"
 

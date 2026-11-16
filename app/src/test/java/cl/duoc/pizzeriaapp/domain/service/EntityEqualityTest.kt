@@ -18,9 +18,9 @@ class EntityEqualityTest {
     private val pizza = Pizza("Pepperoni", 8990.0, mapOf("dough" to 1))
     private val featuredPizza = FeaturedPizza("  pepperoni ", 10990.0, mapOf("cheese" to 4))
     private val extraIngredient = ExtraIngredient("Pepperoni", 1500.0, mapOf("pepperoni" to 1))
-    private val luis = Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100")
-    private val luisOtherFormat = Customer("luis rojas", "+56 (911) 111-111", "LUIS@mail.com", "Otra calle 1")
-    private val luisOtherEmail = Customer("Luis Rojas", "+56 (944) 444-444", "luis.rojas@mail.com", "Av. Central 100")
+    private val luis = Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100")
+    private val luisOtherFormat = Customer("luis rojas", "+56 (911) 111-1111", "LUIS@mail.com", "Otra calle 1")
+    private val luisOtherEmail = Customer("Luis Rojas", "+56 (944) 444-4444", "luis.rojas@mail.com", "Av. Central 100")
 
     @Test
     fun `productos con el mismo nombre normalizado y categoría son iguales`() {
@@ -43,7 +43,7 @@ class EntityEqualityTest {
     @Test
     fun `clientes con distinto correo no son iguales`() {
         assertNotEquals(luis, luisOtherEmail)
-        assertNotEquals(luis, Customer("Luis Rojas", "+56 (944) 444-444", null, "Av. Central 100"))
+        assertNotEquals(luis, Customer("Luis Rojas", "+56 (944) 444-4444", null, "Av. Central 100"))
     }
 
     @Test

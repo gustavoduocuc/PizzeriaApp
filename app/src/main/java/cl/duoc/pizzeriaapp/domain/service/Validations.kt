@@ -8,15 +8,15 @@ import java.time.LocalDate
 fun isValidEmail(email: String): Boolean = EMAIL_REGEX.matches(email)
 
 /**
- * Quita espacios, guiones, paréntesis, "+" y el prefijo "56", y valida que queden 9 dígitos
- * que empiecen con 9. Si es válido retorna "+56 (9XX) XXX-XXX"; si no, null.
+ * Quita espacios, guiones, paréntesis y "+", y valida que queden 12 dígitos (2 de código de país y 10 de número).
+ * Si es válido retorna "+CC (AAA) BBB-CCCC" usando siempre los dígitos originales, sin agregar prefijos; si no, null.
  */
 fun formatPhone(input: String?): String? {
-    val digits = (input ?: "").replace(PHONE_SEPARATORS_REGEX, "").removePrefix(PHONE_COUNTRY_PREFIX)
+    val digits = (input ?: "").replace(PHONE_SEPARATORS_REGEX, "")
     if (!PHONE_REGEX.matches(digits)) {
         return null
     }
-    return "+$PHONE_COUNTRY_PREFIX (${digits.substring(0, 3)}) ${digits.substring(3, 6)}-${digits.substring(6)}"
+    return "+${digits.substring(0, 2)} (${digits.substring(2, 5)}) ${digits.substring(5, 8)}-${digits.substring(8)}"
 }
 
 /** Indica si la cantidad está dentro de [QUANTITY_RANGE]. */

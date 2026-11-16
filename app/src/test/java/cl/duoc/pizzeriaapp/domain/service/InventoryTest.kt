@@ -50,7 +50,7 @@ class InventoryTest {
 
     @Test
     fun `sin repartidores disponibles no se asigna ninguno`() {
-        assertNull(assignNearestDeliveryPerson(listOf(DeliveryPerson("Valentina", "+56 (922) 222-222", null, 2.0, false))))
+        assertNull(assignNearestDeliveryPerson(listOf(DeliveryPerson("Valentina", "+56 (922) 222-2222", null, 2.0, false))))
     }
 
     @Test

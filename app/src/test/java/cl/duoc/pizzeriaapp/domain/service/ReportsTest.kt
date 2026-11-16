@@ -58,7 +58,7 @@ class ReportsTest {
                 "Cliente",
                 "  Nombre: Ana Pérez",
                 "  Dirección: Av. Siempre Viva 742",
-                "  Teléfono: +56 (912) 345-678",
+                "  Teléfono: +56 (912) 345-6789",
                 "  Correo: ana@mail.com",
                 "------------------------------",
                 "Productos",
@@ -178,8 +178,38 @@ class ReportsTest {
         assertTrue(sections[3].lines.containsAll(listOf("Clase: Order", "Clase: Product", "Clase: Customer")))
         assertTrue("  Agregar pepperoni (Pizza) al catálogo: rechazado" in sections[4].lines)
         assertTrue("  Clientes únicos registrados: 4" in sections[4].lines)
-        assertTrue("  Teléfono \"930815676\" -> válido: +56 (930) 815-676" in sections[5].lines)
         assertTrue("  Cantidad 0 -> inválida (rango 1 a 100)" in sections[5].lines)
+    }
+
+    @Test
+    fun `la sección de validaciones evalúa los seis teléfonos de ejemplo`() {
+        assertEquals(
+            listOf(
+                "  Teléfono \"+52 555 123 4567\" -> válido: +52 (555) 123-4567",
+                "  Teléfono \"525551234567\" -> válido: +52 (555) 123-4567",
+                "  Teléfono \"+56 (944) 444-4444\" -> válido: +56 (944) 444-4444",
+                "  Teléfono \"930815676\" -> inválido",
+                "  Teléfono \"12345\" -> inválido",
+                "  Teléfono \"+52 555 123 456\" -> inválido"
+            ),
+            integratedSummary()[5].lines.filter { it.startsWith("  Teléfono") }
+        )
+    }
+
+    @Test
+    fun `los teléfonos de los datos de ejemplo ya están formateados`() {
+        val registry = CustomerRegistry()
+        val preloaded = createPreloadedOrders(menu, registry)
+        val phones = registry.all.map { it.phone } +
+            createDeliveryPeople().map { it.phone } +
+            preloaded.mapNotNull { it.deliveryPerson?.phone } +
+            createSampleCustomer().phone +
+            createCombinationDemoOrder(menu).customer.phone +
+            createDifferentDateDemoOrder(menu).customer.phone +
+            createEqualityDemoCustomers().map { it.phone }
+        for (phone in phones) {
+            assertEquals(phone, formatPhone(phone))
+        }
     }
 
     @Test
