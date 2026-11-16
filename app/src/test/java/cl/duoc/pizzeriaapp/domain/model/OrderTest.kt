@@ -1,0 +1,208 @@
+package cl.duoc.pizzeriaapp.domain.model
+
+import cl.duoc.pizzeriaapp.domain.service.DIFFERENT_CUSTOMER_ERROR_MESSAGE
+import cl.duoc.pizzeriaapp.domain.service.NOT_IN_PREPARATION_ERROR_MESSAGE
+import cl.duoc.pizzeriaapp.domain.service.OrderAcceptance
+import cl.duoc.pizzeriaapp.domain.service.acceptOrder
+import cl.duoc.pizzeriaapp.domain.service.combineOrders
+import cl.duoc.pizzeriaapp.domain.service.createCombinationDemoOrder
+import cl.duoc.pizzeriaapp.domain.service.createDeliveryPeople
+import cl.duoc.pizzeriaapp.domain.service.createInitialInventory
+import cl.duoc.pizzeriaapp.domain.service.createMenu
+import cl.duoc.pizzeriaapp.domain.service.createPreloadedOrders
+import cl.duoc.pizzeriaapp.domain.service.createSampleCustomer
+import cl.duoc.pizzeriaapp.domain.service.createSampleOrder
+import cl.duoc.pizzeriaapp.domain.service.CustomerRegistry
+import cl.duoc.pizzeriaapp.domain.service.formatAmount
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+/** Pruebas del pedido: estados, desestructuración, entrega, operador + y aceptación. */
+class OrderTest {
+
+    private val menu = createMenu()
+    private val pepperoni = menu[0]
+    private val vegetarian = menu[2]
+    private val outsidePromotion = LocalDate.of(2026, 12, 5)
+
+    private fun customer(email: String? = "luis@mail.com") =
+        Customer("Luis Rojas", "+56 (944) 444-444", email, "Av. Central 100")
+
+    private fun order(products: List<Product>, customer: Customer = customer(), notes: String? = null) =
+        Order(1, customer, products, notes, outsidePromotion)
+
+    @Test
+    fun `un pedido nuevo está en preparación y sin repartidor`() {
+        val order = order(listOf(pepperoni))
+        assertEquals(OrderStatus.IN_PREPARATION, order.status)
+        assertNull(order.deliveryPerson)
+    }
+
+    @Test
+    fun `las transiciones válidas llegan a En camino`() {
+        val order = order(listOf(pepperoni))
+        order.changeStatus(OrderStatus.READY)
+        order.changeStatus(OrderStatus.ON_THE_WAY)
+        assertEquals(OrderStatus.ON_THE_WAY, order.status)
+    }
+
+    @Test
+    fun `saltar de En preparación a En camino falla`() {
+        val order = order(listOf(pepperoni))
+        val error = assertThrows(IllegalStateException::class.java) { order.changeStatus(OrderStatus.ON_THE_WAY) }
+        assertEquals("Transición no permitida: En preparación -> En camino", error.message)
+        assertEquals(OrderStatus.IN_PREPARATION, order.status)
+    }
+
+    @Test
+    fun `un pedido En camino no cambia de estado`() {
+        val order = order(listOf(pepperoni))
+        order.changeStatus(OrderStatus.READY)
+        order.changeStatus(OrderStatus.ON_THE_WAY)
+        for (status in OrderStatus.entries) {
+            assertThrows(IllegalStateException::class.java) { order.changeStatus(status) }
+        }
+    }
+
+    @Test
+    fun `volver a En preparación desde Listo falla`() {
+        val order = order(listOf(pepperoni))
+        order.changeStatus(OrderStatus.READY)
+        assertThrows(IllegalStateException::class.java) { order.changeStatus(OrderStatus.IN_PREPARATION) }
+    }
+
+    @Test
+    fun `desestructurar un pedido entrega cliente, productos y total`() {
+        val customer = customer()
+        val (orderCustomer, products, total) = order(List(4) { pepperoni }, customer)
+        assertSame(customer, orderCustomer)
+        assertEquals(4, products.size)
+        assertEquals(38513.16, total, 0.001)
+    }
+
+    @Test
+    fun `desestructurar un cliente entrega nombre, correo y teléfono`() {
+        val (name, email, phone) = customer()
+        assertEquals("Luis Rojas", name)
+        assertEquals("luis@mail.com", email)
+        assertEquals("+56 (944) 444-444", phone)
+    }
+
+    @Test
+    fun `desestructurar un cliente sin correo entrega correo nulo`() {
+        val (_, email, _) = customer(email = null)
+        assertNull(email)
+    }
+
+    @Test
+    fun `el repartidor entrega un pedido listo`() {
+        val order = createSampleOrder(menu, createSampleCustomer())
+        val matias = DeliveryPerson("Matías", "+56 (933) 333-333", null, 3.0, true)
+        order.changeStatus(OrderStatus.READY)
+        val message = matias.deliverOrder(order)
+        assertEquals("Matías lleva el pedido #4 a Av. Siempre Viva 742.", message)
+        assertEquals(OrderStatus.ON_THE_WAY, order.status)
+        assertFalse(matias.isAvailable)
+    }
+
+    @Test
+    fun `combinar pedidos del mismo cliente suma productos y recalcula el total`() {
+        val preloaded = createPreloadedOrders(menu, CustomerRegistry())
+        val base = preloaded[0]
+        val demo = createCombinationDemoOrder(menu)
+        val combined = base + demo
+        assertEquals(listOf(pepperoni, pepperoni, vegetarian, vegetarian), combined.products)
+        assertEquals("$37442.16", formatAmount(combined.calculateTotal()))
+        assertEquals(OrderStatus.IN_PREPARATION, combined.status)
+        assertNull(combined.deliveryPerson)
+    }
+
+    @Test
+    fun `combinar no modifica los pedidos originales`() {
+        val base = order(listOf(pepperoni, pepperoni))
+        val other = order(listOf(vegetarian, vegetarian))
+        base + other
+        assertEquals(listOf(pepperoni, pepperoni), base.products)
+        assertEquals(listOf(vegetarian, vegetarian), other.products)
+        assertEquals(OrderStatus.IN_PREPARATION, base.status)
+    }
+
+    @Test
+    fun `combinar une las notas no nulas`() {
+        val combined = order(listOf(pepperoni), notes = "Sin cebolla") + order(listOf(pepperoni), notes = "Extra queso")
+        assertEquals("Sin cebolla | Extra queso", combined.notes)
+        assertNull((order(listOf(pepperoni)) + order(listOf(pepperoni))).notes)
+    }
+
+    @Test
+    fun `combinar pedidos de clientes distintos falla`() {
+        val preloaded = createPreloadedOrders(menu, CustomerRegistry())
+        val error = assertThrows(IllegalArgumentException::class.java) { preloaded[0] + preloaded[1] }
+        assertEquals(DIFFERENT_CUSTOMER_ERROR_MESSAGE, error.message)
+    }
+
+    @Test
+    fun `combinar un pedido que no está en preparación falla`() {
+        val ready = order(listOf(pepperoni))
+        ready.changeStatus(OrderStatus.READY)
+        val error = assertThrows(IllegalStateException::class.java) { order(listOf(pepperoni)) + ready }
+        assertEquals(NOT_IN_PREPARATION_ERROR_MESSAGE, error.message)
+    }
+
+    @Test
+    fun `combineOrders retorna el error controlado sin lanzarlo`() {
+        val preloaded = createPreloadedOrders(menu, CustomerRegistry())
+        val result = combineOrders(preloaded[0], preloaded[1])
+        assertTrue(result.isFailure)
+        assertEquals(DIFFERENT_CUSTOMER_ERROR_MESSAGE, result.exceptionOrNull()?.message)
+        assertTrue(combineOrders(preloaded[0], createCombinationDemoOrder(menu)).isSuccess)
+    }
+
+    @Test
+    fun `aceptar el pedido de ejemplo lo deja en camino con Matías y descuenta el inventario`() {
+        val inventory = createInitialInventory()
+        val order = createSampleOrder(menu, createSampleCustomer())
+        val result = acceptOrder(order, inventory, createDeliveryPeople())
+        assertTrue(result is OrderAcceptance.Accepted)
+        result as OrderAcceptance.Accepted
+        assertEquals(OrderStatus.ON_THE_WAY, order.status)
+        assertEquals("Matías", order.deliveryPerson?.name)
+        assertEquals(mapOf("dough" to 16, "sauce" to 16, "cheese" to 4, "pepperoni" to 10, "vegetables" to 10), inventory)
+        assertEquals(
+            listOf(
+                "Pedido confirmado.",
+                "Productos promocionables del pedido:",
+                "  Cuatro Quesos: Pizza destacada del mes",
+                "Matías lleva el pedido #4 a Av. Siempre Viva 742.",
+                "Notificación enviada a ana@mail.com: tu pedido #4 está En camino"
+            ),
+            result.messages
+        )
+    }
+
+    @Test
+    fun `aceptar sin stock suficiente rechaza el pedido sin tocar el inventario`() {
+        val inventory = createInitialInventory()
+        val order = order(List(11) { pepperoni })
+        val result = acceptOrder(order, inventory, createDeliveryPeople())
+        assertEquals(OrderAcceptance.Rejected(mapOf("cheese" to 2, "pepperoni" to 12)), result)
+        assertEquals(createInitialInventory(), inventory)
+        assertEquals(OrderStatus.IN_PREPARATION, order.status)
+    }
+
+    @Test
+    fun `aceptar sin repartidores disponibles deja el pedido listo`() {
+        val order = order(listOf(pepperoni))
+        val busy = listOf(DeliveryPerson("Valentina", "+56 (922) 222-222", null, 2.0, false))
+        val result = acceptOrder(order, createInitialInventory(), busy) as OrderAcceptance.Accepted
+        assertEquals(OrderStatus.READY, order.status)
+        assertNull(order.deliveryPerson)
+        assertTrue("No hay repartidores disponibles: el pedido queda en estado Listo." in result.messages)
+    }
+}
