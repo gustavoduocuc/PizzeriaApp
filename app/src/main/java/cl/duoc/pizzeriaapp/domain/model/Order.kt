@@ -1,8 +1,10 @@
 package cl.duoc.pizzeriaapp.domain.model
 
 import cl.duoc.pizzeriaapp.domain.service.DIFFERENT_CUSTOMER_ERROR_MESSAGE
+import cl.duoc.pizzeriaapp.domain.service.DIFFERENT_DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.domain.service.NOTES_SEPARATOR
 import cl.duoc.pizzeriaapp.domain.service.NOT_IN_PREPARATION_ERROR_MESSAGE
+import cl.duoc.pizzeriaapp.domain.service.OrderIdGenerator
 import cl.duoc.pizzeriaapp.domain.service.OrderTotals
 import cl.duoc.pizzeriaapp.domain.service.calculateTotals
 import cl.duoc.pizzeriaapp.domain.service.countPizzas
@@ -69,18 +71,22 @@ class Order(
 
     /**
      * Equivale a combinar pedidos con el operador +.
-     * Crea un pedido nuevo con los productos de ambos, el id, el cliente y la fecha de este pedido (el izquierdo),
-     * las notas no nulas unidas con [NOTES_SEPARATOR], en preparación y sin repartidor. Los originales no cambian
-     * y los totales se recalculan a partir de los productos combinados.
+     * Crea un pedido nuevo con un id nuevo de [OrderIdGenerator], los productos de ambos, el cliente y la fecha
+     * (comunes a los dos), las notas no nulas unidas con [NOTES_SEPARATOR], en preparación y sin repartidor.
+     * Los originales no cambian y los totales se recalculan a partir de los productos combinados.
+     * Valida en este orden y el id se genera solo si la combinación es válida:
      * @throws IllegalArgumentException si los pedidos son de clientes distintos (comparados con ==).
+     * @throws IllegalArgumentException si los pedidos tienen fechas distintas, para que la promoción solo
+     * se aplique a productos con derecho a ella.
      * @throws IllegalStateException si alguno de los dos no está en preparación.
      */
     operator fun plus(other: Order): Order {
         require(customer == other.customer) { DIFFERENT_CUSTOMER_ERROR_MESSAGE }
+        require(date == other.date) { DIFFERENT_DATE_ERROR_MESSAGE }
         check(status == OrderStatus.IN_PREPARATION && other.status == OrderStatus.IN_PREPARATION) {
             NOT_IN_PREPARATION_ERROR_MESSAGE
         }
-        return Order(id, customer, products + other.products, combineNotes(notes, other.notes), date)
+        return Order(OrderIdGenerator.nextId(), customer, products + other.products, combineNotes(notes, other.notes), date)
     }
 
     /** Une las notas no nulas con [NOTES_SEPARATOR], o retorna null si ninguna existe. */

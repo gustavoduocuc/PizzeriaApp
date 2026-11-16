@@ -1,7 +1,9 @@
 package cl.duoc.pizzeriaapp.domain.model
 
 import cl.duoc.pizzeriaapp.domain.service.DIFFERENT_CUSTOMER_ERROR_MESSAGE
+import cl.duoc.pizzeriaapp.domain.service.DIFFERENT_DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.domain.service.NOT_IN_PREPARATION_ERROR_MESSAGE
+import cl.duoc.pizzeriaapp.domain.service.OrderIdGenerator
 import cl.duoc.pizzeriaapp.domain.service.OrderAcceptance
 import cl.duoc.pizzeriaapp.domain.service.acceptOrder
 import cl.duoc.pizzeriaapp.domain.service.combineOrders
@@ -15,11 +17,13 @@ import cl.duoc.pizzeriaapp.domain.service.createSampleOrder
 import cl.duoc.pizzeriaapp.domain.service.CustomerRegistry
 import cl.duoc.pizzeriaapp.domain.service.formatAmount
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
@@ -31,11 +35,18 @@ class OrderTest {
     private val vegetarian = menu[2]
     private val outsidePromotion = LocalDate.of(2026, 12, 5)
 
+    @Before
+    fun resetIds() = OrderIdGenerator.reset()
+
     private fun customer(email: String? = "luis@mail.com") =
         Customer("Luis Rojas", "+56 (944) 444-444", email, "Av. Central 100")
 
-    private fun order(products: List<Product>, customer: Customer = customer(), notes: String? = null) =
-        Order(1, customer, products, notes, outsidePromotion)
+    private fun order(
+        products: List<Product>,
+        customer: Customer = customer(),
+        notes: String? = null,
+        date: LocalDate = outsidePromotion
+    ) = Order(OrderIdGenerator.nextId(), customer, products, notes, date)
 
     @Test
     fun `un pedido nuevo está en preparación y sin repartidor`() {
@@ -102,6 +113,7 @@ class OrderTest {
 
     @Test
     fun `el repartidor entrega un pedido listo`() {
+        createPreloadedOrders(menu, CustomerRegistry())
         val order = createSampleOrder(menu, createSampleCustomer())
         val matias = DeliveryPerson("Matías", "+56 (933) 333-333", null, 3.0, true)
         order.changeStatus(OrderStatus.READY)
@@ -117,10 +129,22 @@ class OrderTest {
         val base = preloaded[0]
         val demo = createCombinationDemoOrder(menu)
         val combined = base + demo
+        assertNotEquals(base.id, combined.id)
+        assertNotEquals(demo.id, combined.id)
         assertEquals(listOf(pepperoni, pepperoni, vegetarian, vegetarian), combined.products)
         assertEquals("$37442.16", formatAmount(combined.calculateTotal()))
         assertEquals(OrderStatus.IN_PREPARATION, combined.status)
         assertNull(combined.deliveryPerson)
+    }
+
+    @Test
+    fun `el pedido combinado recibe un id nuevo y no repetido`() {
+        val base = order(listOf(pepperoni))
+        val other = order(listOf(vegetarian))
+        val combined = base + other
+        assertEquals(listOf(1, 2), listOf(base.id, other.id))
+        assertEquals(3, combined.id)
+        assertEquals(4, OrderIdGenerator.nextId())
     }
 
     @Test
@@ -130,7 +154,49 @@ class OrderTest {
         base + other
         assertEquals(listOf(pepperoni, pepperoni), base.products)
         assertEquals(listOf(vegetarian, vegetarian), other.products)
+        assertEquals(listOf(1, 2), listOf(base.id, other.id))
         assertEquals(OrderStatus.IN_PREPARATION, base.status)
+        assertEquals(OrderStatus.IN_PREPARATION, other.status)
+    }
+
+    @Test
+    fun `combinar pedidos de fechas distintas falla`() {
+        val base = order(listOf(pepperoni), date = LocalDate.of(2026, 11, 5))
+        val other = order(listOf(vegetarian), date = LocalDate.of(2026, 11, 6))
+        val error = assertThrows(IllegalArgumentException::class.java) { base + other }
+        assertEquals(DIFFERENT_DATE_ERROR_MESSAGE, error.message)
+    }
+
+    @Test
+    fun `no se combina un pedido en promoción con otro fuera de ella`() {
+        val inPromotion = order(List(1) { menu[1] }, date = LocalDate.of(2026, 11, 15))
+        val outOfPromotion = order(List(1) { menu[1] }, date = LocalDate.of(2026, 12, 5))
+        val error = assertThrows(IllegalArgumentException::class.java) { inPromotion + outOfPromotion }
+        assertEquals(DIFFERENT_DATE_ERROR_MESSAGE, error.message)
+    }
+
+    @Test
+    fun `el cliente se valida antes que la fecha`() {
+        val other = order(listOf(pepperoni), Customer("Marta Silva", "+56 (955) 555-555", null, "Calle Norte 25"),
+            date = LocalDate.of(2026, 11, 6))
+        val error = assertThrows(IllegalArgumentException::class.java) { order(listOf(pepperoni)) + other }
+        assertEquals(DIFFERENT_CUSTOMER_ERROR_MESSAGE, error.message)
+    }
+
+    @Test
+    fun `la fecha se valida antes que el estado`() {
+        val ready = order(listOf(pepperoni), date = LocalDate.of(2026, 11, 6))
+        ready.changeStatus(OrderStatus.READY)
+        val error = assertThrows(IllegalArgumentException::class.java) { order(listOf(pepperoni)) + ready }
+        assertEquals(DIFFERENT_DATE_ERROR_MESSAGE, error.message)
+    }
+
+    @Test
+    fun `una combinación rechazada no consume id`() {
+        val base = order(listOf(pepperoni), date = LocalDate.of(2026, 11, 5))
+        val other = order(listOf(pepperoni), date = LocalDate.of(2026, 11, 6))
+        assertTrue(combineOrders(base, other).isFailure)
+        assertEquals(3, OrderIdGenerator.nextId())
     }
 
     @Test
@@ -166,6 +232,7 @@ class OrderTest {
 
     @Test
     fun `aceptar el pedido de ejemplo lo deja en camino con Matías y descuenta el inventario`() {
+        createPreloadedOrders(menu, CustomerRegistry())
         val inventory = createInitialInventory()
         val order = createSampleOrder(menu, createSampleCustomer())
         val result = acceptOrder(order, inventory, createDeliveryPeople())

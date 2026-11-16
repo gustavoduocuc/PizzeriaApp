@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.domain.service
 
 import cl.duoc.pizzeriaapp.domain.model.Customer
 import cl.duoc.pizzeriaapp.domain.model.Order
+import cl.duoc.pizzeriaapp.domain.model.OrderStatus
 import cl.duoc.pizzeriaapp.domain.model.Product
 import java.time.LocalDate
 
@@ -16,18 +17,18 @@ private fun describeCombinationError(result: Result<Order>): String? =
     result.exceptionOrNull()?.let { "Error: ${it.message}" }
 
 /**
- * Sección 1: combina el pedido precargado #1 con un pedido de demostración del mismo cliente
- * y luego intenta combinarlo con el pedido de otro cliente. Retorna la sección y el pedido combinado,
- * o null si no se pudo combinar.
+ * Sección 1: combina el primer pedido precargado en preparación con un pedido de demostración del mismo cliente
+ * y fecha, y luego intenta combinarlo con el pedido de otro cliente y con uno de otra fecha.
+ * Retorna la sección y el pedido combinado, o null si no se pudo combinar.
  */
 private fun buildCombinedOrdersSection(menu: List<Product>, preloadedOrders: List<Order>): Pair<ReportSection, Order?> {
     val lines = mutableListOf<String>()
-    val baseOrder = preloadedOrders.firstOrNull { it.id == COMBINATION_BASE_ORDER_ID }
-    val otherCustomerOrder = preloadedOrders.firstOrNull { it.id == OTHER_CUSTOMER_ORDER_ID }
+    val baseOrder = preloadedOrders.firstOrNull { it.status == OrderStatus.IN_PREPARATION }
     if (baseOrder == null) {
-        lines += "No está disponible el pedido #$COMBINATION_BASE_ORDER_ID para combinar."
+        lines += "No hay un pedido precargado en preparación para combinar."
         return ReportSection(COMBINED_ORDERS_HEADER, lines) to null
     }
+    val otherCustomerOrder = preloadedOrders.firstOrNull { it.customer != baseOrder.customer }
     val demoOrder = createCombinationDemoOrder(menu)
     lines += describeOrderDetail("Pedido precargado", baseOrder)
     lines += describeOrderDetail("Pedido de demostración", demoOrder)
@@ -43,6 +44,10 @@ private fun buildCombinedOrdersSection(menu: List<Product>, preloadedOrders: Lis
             "${otherCustomerOrder.customer.name}):"
         describeCombinationError(combineOrders(baseOrder, otherCustomerOrder))?.let { lines += it }
     }
+    val differentDateOrder = createDifferentDateDemoOrder(menu)
+    lines += "Intento con fechas distintas (#${baseOrder.id} ${baseOrder.date} + " +
+        "#${differentDateOrder.id} ${differentDateOrder.date}):"
+    describeCombinationError(combineOrders(baseOrder, differentDateOrder))?.let { lines += it }
     return ReportSection(COMBINED_ORDERS_HEADER, lines) to combined
 }
 

@@ -42,19 +42,22 @@ fun createDeliveryPeople(): List<DeliveryPerson> = listOf(
     DeliveryPerson("Matías", "+56 (933) 333-333", null, 3.0, true)
 )
 
-/** Tres pedidos del día ya registrados, con estados distintos; sus clientes pasan por [customerRegistry]. */
+/**
+ * Tres pedidos del día ya registrados, con estados distintos y ids de [OrderIdGenerator];
+ * sus clientes pasan por [customerRegistry].
+ */
 fun createPreloadedOrders(menu: List<Product>, customerRegistry: CustomerRegistry): List<Order> {
     val inPreparation = Order(
-        1, customerRegistry.register(Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100")),
         listOf(menu[0], menu[0]), null, LocalDate.of(2026, 11, 5)
     )
     val ready = Order(
-        2, customerRegistry.register(Customer("Marta Silva", "+56 (955) 555-555", null, "Calle Norte 25")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Marta Silva", "+56 (955) 555-555", null, "Calle Norte 25")),
         listOf(menu[1]), "Sin cebolla", LocalDate.of(2026, 10, 20)
     )
     ready.changeStatus(OrderStatus.READY)
     val onTheWay = Order(
-        3, customerRegistry.register(Customer("Pedro Soto", "+56 (966) 666-666", "pedro@mail.com", "Pasaje Sur 7")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Pedro Soto", "+56 (966) 666-666", "pedro@mail.com", "Pasaje Sur 7")),
         listOf(menu[2], menu[2], menu[0]), null, LocalDate.of(2026, 11, 20)
     )
     onTheWay.deliveryPerson = DeliveryPerson("Rodrigo", "+56 (977) 777-777", null, 1.5, false)
@@ -64,12 +67,22 @@ fun createPreloadedOrders(menu: List<Product>, customerRegistry: CustomerRegistr
 }
 
 /**
- * Pedido de demostración de Luis Rojas con 2 Vegetariana, en preparación, para combinarlo con el pedido precargado #1.
- * El cliente es una instancia nueva (no pasa por el registro): es igual al del pedido #1 por nombre y correo.
+ * Pedido de demostración de Luis Rojas con 2 Vegetariana, en preparación y con la misma fecha que su pedido
+ * precargado (2026-11-05), para combinarlo con él.
+ * El cliente es una instancia nueva (no pasa por el registro): es igual al del pedido precargado por nombre y correo.
  */
 fun createCombinationDemoOrder(menu: List<Product>): Order = Order(
-    COMBINATION_DEMO_ORDER_ID, Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100"),
-    listOf(menu[2], menu[2]), null, LocalDate.of(2026, 11, 10)
+    OrderIdGenerator.nextId(), Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100"),
+    listOf(menu[2], menu[2]), null, LocalDate.of(2026, 11, 5)
+)
+
+/**
+ * Pedido de demostración de Luis Rojas con 2 Vegetariana y fecha 2026-12-05, distinta de la de su pedido
+ * precargado, para mostrar que no se pueden combinar pedidos de fechas distintas.
+ */
+fun createDifferentDateDemoOrder(menu: List<Product>): Order = Order(
+    OrderIdGenerator.nextId(), Customer("Luis Rojas", "+56 (944) 444-444", "luis@mail.com", "Av. Central 100"),
+    listOf(menu[2], menu[2]), null, LocalDate.of(2026, 12, 5)
 )
 
 /** Cliente de ejemplo que reemplaza al que se registraba por consola. */
@@ -78,10 +91,11 @@ fun createSampleCustomer(): Customer =
 
 /**
  * Pedido de ejemplo que reemplaza al que se ingresaba por consola: 4 Cuatro Quesos (producto 2 del menú)
- * de [customer], dentro del periodo de promoción y en preparación, listo para aceptarse.
+ * de [customer], dentro del periodo de promoción y en preparación, listo para aceptarse. Su id viene de
+ * [OrderIdGenerator]: es el #4 si se crea justo después de los pedidos precargados.
  */
 fun createSampleOrder(menu: List<Product>, customer: Customer): Order = Order(
-    SAMPLE_ORDER_ID, customer, List(SAMPLE_ORDER_QUANTITY) { menu[1] }, "Sin cebolla", LocalDate.of(2026, 11, 10)
+    OrderIdGenerator.nextId(), customer, List(SAMPLE_ORDER_QUANTITY) { menu[1] }, "Sin cebolla", LocalDate.of(2026, 11, 10)
 )
 
 /** Productos para demostrar la igualdad: pizza, pizza destacada con el mismo nombre e ingrediente adicional. */

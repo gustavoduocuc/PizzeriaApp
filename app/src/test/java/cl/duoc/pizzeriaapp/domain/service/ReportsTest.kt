@@ -3,6 +3,7 @@ package cl.duoc.pizzeriaapp.domain.service
 import cl.duoc.pizzeriaapp.domain.model.Order
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -12,8 +13,12 @@ class ReportsTest {
 
     private val menu = createMenu()
 
-    /** Pedido de ejemplo aceptado con el inventario y los repartidores de ejemplo. */
+    @Before
+    fun resetIds() = OrderIdGenerator.reset()
+
+    /** Pedido de ejemplo (#4, tras los precargados) aceptado con el inventario y los repartidores de ejemplo. */
     private fun acceptedSampleOrder(): Order {
+        createPreloadedOrders(menu, CustomerRegistry())
         val order = createSampleOrder(menu, createSampleCustomer())
         acceptOrder(order, createInitialInventory(), createDeliveryPeople())
         return order
@@ -83,8 +88,10 @@ class ReportsTest {
 
     @Test
     fun `el reporte del día separa pendientes y completados`() {
+        val sample = acceptedSampleOrder()
+        OrderIdGenerator.reset()
         val preloaded = createPreloadedOrders(menu, CustomerRegistry())
-        val section = buildDailyReport((preloaded + acceptedSampleOrder()).toTypedArray())
+        val section = buildDailyReport((preloaded + sample).toTypedArray())
         assertEquals("REPORTE DE PEDIDOS DEL DÍA", section.title)
         assertEquals(
             "Pedido #1 | Cliente: Luis Rojas | Pizzas: Pepperoni x2 | Total: $21396.20 | Estado: En preparación",
@@ -146,15 +153,17 @@ class ReportsTest {
         assertEquals(
             listOf(
                 "Pedido precargado (#1, Luis Rojas): Pepperoni x2",
-                "Pedido de demostración (#100, Luis Rojas): Vegetariana x2",
-                "Pedido combinado (#1, Luis Rojas): Pepperoni x2, Vegetariana x2",
+                "Pedido de demostración (#5, Luis Rojas): Vegetariana x2",
+                "Pedido combinado (#6, Luis Rojas): Pepperoni x2, Vegetariana x2",
                 "  Subtotal: $34960.00",
                 "  Descuento por cantidad: $3496.00",
                 "  Descuento promoción: $0.00",
                 "  IVA (19%): $5978.16",
                 "  Total: $37442.16",
                 "Intento con clientes distintos (#1 + #2, Marta Silva):",
-                "Error: Solo se pueden combinar pedidos del mismo cliente"
+                "Error: Solo se pueden combinar pedidos del mismo cliente",
+                "Intento con fechas distintas (#1 2026-11-05 + #7 2026-12-05):",
+                "Error: Solo se pueden combinar pedidos de la misma fecha"
             ),
             integratedSummary()[0].lines
         )
