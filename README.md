@@ -1,8 +1,10 @@
 # PizzeriaApp
 
-App Android (Kotlin y Jetpack Compose) para gestionar los pedidos de una pizzería. Es la migración de la app de consola `pizza-order-management`. La lógica de negocio se portó a un dominio puro, sin consola ni Android, cubierto por pruebas. La pantalla de inicio muestra en el emulador lo que antes se imprimía en la consola.
+PizzeriaApp es una app Android para gestionar los pedidos de una pizzería. Muestra el menú, calcula el total de cada pedido con sus descuentos e IVA, controla el inventario de ingredientes y asigna el repartidor disponible más cercano. Está hecha con Kotlin y Jetpack Compose.
 
-Convención de idioma: identificadores en inglés (clases, funciones, variables, paquetes y archivos); comentarios, KDoc, documentación y textos visibles en español.
+Las reglas de negocio vienen de un proyecto anterior, `pizza-order-management`, una versión de consola de la misma pizzería que sirvió de referencia.
+
+El código está en inglés; los comentarios, la documentación y los textos de la app, en español.
 
 ## 1. Requisitos
 
@@ -44,7 +46,7 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
   2. **Pedidos de ejemplo**: el resumen de los pedidos #1 (en preparación), #2 (listo), #3 (en camino) y #4 (Ana Pérez, 4 Cuatro Quesos, aceptado y en camino con Matías). Cada resumen muestra cliente, productos, subtotal, descuentos, IVA, total, estado, repartidor y notas.
   3. **Resumen integrado**: pedidos combinados con `+`, cliente y pedido desestructurados, productos promocionables, estructura de clases por reflection, validación de igualdad y validaciones de entrada.
 
-El pedido #4 reemplaza los datos que en la consola tecleaba el usuario.
+El pedido #4 es un pedido de ejemplo con datos fijos, para mostrar el flujo completo de un pedido aceptado.
 
 ## 3. Cómo correr las pruebas
 
@@ -64,7 +66,7 @@ El pedido #4 reemplaza los datos que en la consola tecleaba el usuario.
 | `domain/service/ClassInspectorTest` | Estructura de `Order` por reflection |
 | `domain/service/InventoryTest` | Ingredientes requeridos y faltantes, reabastecimiento, repartidor más cercano |
 | `domain/service/OrderIdGeneratorTest` | Secuencia de ids y `reset()` |
-| `domain/service/ReportsTest` | Texto de cada reporte y ausencia de salida por consola |
+| `domain/service/ReportsTest` | Contenido de cada reporte |
 | `ui/home/HomeContentTest` | Contenido de la pantalla (menú, pedidos #1 a #4, seis secciones) |
 | `HomeScreenTest` (instrumentada) | El saludo se muestra y la lista contiene los tres bloques y las seis secciones |
 
@@ -207,39 +209,24 @@ Ingredientes del inventario (clave → etiqueta): `dough` → masa, `sauce` → 
 
 ### Separación dominio / interfaz
 
-`domain` no depende de Android ni hace entrada o salida.
-
-- Las funciones de lectura de consola del legado (`readInput`, `readValidated`, `readX`) se eliminaron; se conservaron las validaciones puras.
-- Los reportes retornan `ReportSection(title, lines)` con el mismo texto que imprimía la consola.
-- Las funciones que antes imprimían retornan su resultado: `deliverOrder` el mensaje, `combineOrders` un `Result` y `acceptOrder` un `OrderAcceptance`.
-- La interfaz (`ui`) solo presenta lo que calcula el dominio.
-- Una prueba verifica que generar los reportes no escribe en `System.out`.
+El paquete `domain` no depende de Android y no lee ni imprime nada: recibe datos y devuelve resultados. Por ejemplo, los reportes devuelven `ReportSection(title, lines)` y `acceptOrder` devuelve un `OrderAcceptance`; es la pantalla la que decide cómo mostrarlos. Gracias a eso, toda la lógica se prueba con pruebas JVM rápidas, sin necesidad de un emulador.
 
 ### Generador de ids
 
-`OrderIdGenerator` es la única fuente de ids, secuencial desde 1 con `AtomicInteger`.
+`OrderIdGenerator` entrega los ids de todos los pedidos, en orden desde 1. Al combinar dos pedidos con `+` se genera un id nuevo, y solo se permite combinar pedidos de la misma fecha: así un pedido fuera del periodo de promoción no recibe un descuento que no le corresponde.
 
-- **Corrige un defecto del legado.** Antes el pedido combinado conservaba el id y la fecha del pedido izquierdo y no comparaba fechas: podía repetir ids y aplicar la promoción a productos de otra fecha. Ahora `plus` exige la misma fecha y genera un id nuevo, solo cuando la combinación es válida.
-- **El contenido se calcula una vez.** Como el generador es estado global, `HomeViewModel` arma el contenido una sola vez y los ids no cambian al recomponer ni al rotar.
-- **Pruebas deterministas:** usan `reset()`, que es `internal`.
+Como el generador guarda estado, `HomeViewModel` arma el contenido de la pantalla una sola vez y los ids no cambian al rotar el teléfono. En las pruebas se reinicia con `reset()`.
 
 ### Formato de teléfono
 
-Se reemplazó el formato chileno de 9 dígitos por uno internacional literal:
-
-1. se quitan espacios, guiones, paréntesis y "+";
-2. se exigen exactamente 12 dígitos (2 de código de país y 10 de número);
-3. se retorna `+CC (AAA) BBB-CCCC` armado solo con esos dígitos.
-
-No se agregan prefijos. Los números de 9 dígitos y los códigos de país de 1 o 3 dígitos son inválidos.
+Todos los teléfonos se guardan como `+CC (AAA) BBB-CCCC`: se quitan espacios, guiones, paréntesis y "+", y deben quedar exactamente 12 dígitos (2 de código de país y 10 de número). El resultado usa siempre los mismos dígitos que se ingresaron, sin agregar prefijos. Por ahora no se aceptan códigos de país de 1 o 3 dígitos.
 
 ### Desugaring
 
-No se habilita core library desugaring: `minSdk` es 26 y `java.time.LocalDate` está disponible de forma nativa desde API 26. Si se baja `minSdk` por debajo de 26, habrá que activarlo.
+No hace falta: el `minSdk` es 26 y `java.time.LocalDate` está disponible desde esa versión. Si algún día se baja el `minSdk`, habrá que activarlo.
 
-### Otras decisiones
+### Otros detalles
 
-- **`kotlin-reflect`** se declara con `version.ref = "kotlin"`, así siempre coincide con el compilador.
-- **Versiones de pruebas instrumentadas.** Se actualizaron `espresso-core` (3.5.1 → 3.7.0) y `androidx.test.ext:junit` (1.1.5 → 1.3.0) de la plantilla. Espresso 3.5.1 falla en API 35 o superior (`InputManager.getInstance`).
-- **Ejemplo fijo en lugar de la consola.** El pedido que antes se ingresaba por consola es el del README del legado: Ana Pérez, 4 Cuatro Quesos, 2026-11-10, "Sin cebolla".
-- **Títulos de los reportes.** Vienen del dominio, porque son parte de los datos. Los textos fijos de la pantalla están en `strings.xml`.
+- `kotlin-reflect` usa la misma versión que Kotlin (`version.ref = "kotlin"` en el catálogo).
+- Se actualizaron `espresso-core` (3.7.0) y `androidx.test.ext:junit` (1.3.0) respecto de la plantilla, porque Espresso 3.5.1 no funciona en API 35 o superior.
+- Los textos fijos de la pantalla están en `strings.xml`; los títulos de cada reporte vienen del dominio, junto con sus datos.
