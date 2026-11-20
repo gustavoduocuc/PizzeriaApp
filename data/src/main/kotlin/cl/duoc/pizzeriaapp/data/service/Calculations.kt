@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.data.service
 
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
+import java.time.LocalDate
 
 /** Resultado del cálculo de un pedido: subtotal, descuentos, impuesto y total. */
 class OrderTotals(
@@ -27,6 +28,17 @@ fun calculateTotals(subtotal: Double, pizzaCount: Int, promotionalSubtotal: Doub
     val taxableAmount = subtotal - quantityDiscount - promotionDiscount
     val tax = taxableAmount * TAX_RATE
     return OrderTotals(subtotal, quantityDiscount, promotionDiscount, tax, taxableAmount + tax)
+}
+
+/**
+ * Calcula los totales de un conjunto de productos para la fecha indicada: subtotal, descuento por cantidad,
+ * descuento de promoción (solo si [date] está en el periodo de promoción), IVA y total.
+ * Es la única fuente del cálculo: la usan los pedidos y la vista previa del carrito.
+ */
+fun calculateOrderTotals(products: List<Product>, date: LocalDate): OrderTotals {
+    val promotionalSubtotal =
+        if (isWithinPromotionPeriod(date)) findPromotionalProducts(products).sumOf { it.price } else 0.0
+    return calculateTotals(products.sumOf { it.price }, countPizzas(products), promotionalSubtotal)
 }
 
 /** Cuenta los productos de categoría Pizza; solo ellos cuentan para el descuento por cantidad. */

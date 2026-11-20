@@ -1,14 +1,23 @@
 package cl.duoc.pizzeriaapp
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_ADDRESS_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_EMAIL_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_NAME_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_PHONE_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.customers.REGISTER_CUSTOMER_BUTTON_TAG
 import cl.duoc.pizzeriaapp.ui.home.CONCEPTS_LIST_TAG
 import org.junit.Rule
 import org.junit.Test
@@ -21,19 +30,39 @@ class PizzeriaAppTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    private val initialSummary = "Clientes registrados: 3\nPedidos realizados: 3\nÚltimo cliente registrado: Pedro Soto"
+
     @Test
     fun inicioMuestraElSaludoYElResumen() {
         composeRule.onNodeWithText("Bienvenidos a la mejor pizzería de la ciudad").assertIsDisplayed()
         composeRule.onNodeWithText("Inicio").assertIsSelected()
-        composeRule.onNodeWithText(
-            "Clientes registrados: 3\nPedidos realizados: 3\nÚltimo cliente registrado: Pedro Soto"
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
     }
 
     @Test
-    fun lasPestañasPendientesMuestranSuMarcador() {
+    fun registrarUnClienteActualizaElResumenDeInicio() {
+        composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
         composeRule.onNodeWithText("Clientes").performClick()
-        composeRule.onNodeWithText("Clientes: disponible próximamente").assertIsDisplayed()
+        composeRule.onNodeWithTag(REGISTER_CUSTOMER_BUTTON_TAG).assertIsNotEnabled()
+        composeRule.onNodeWithTag(CUSTOMER_NAME_FIELD_TAG).performTextInput("Ana Pérez")
+        composeRule.onNodeWithTag(CUSTOMER_ADDRESS_FIELD_TAG).performTextInput("Av. Siempre Viva 742")
+        composeRule.onNodeWithTag(CUSTOMER_PHONE_FIELD_TAG).performTextInput("12345")
+        composeRule.onNodeWithText(
+            "el teléfono debe incluir código de país (2 dígitos) y 10 dígitos (ej. +52 555 123 4567)"
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag(CUSTOMER_PHONE_FIELD_TAG).performTextInput("6789012")
+        composeRule.onNodeWithTag(CUSTOMER_EMAIL_FIELD_TAG).performTextInput("ana@mail.com")
+        composeRule.onNodeWithTag(REGISTER_CUSTOMER_BUTTON_TAG).assertIsEnabled().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Cliente registrado: Ana Pérez").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val expected = "Clientes registrados: 4\nPedidos realizados: 3\nÚltimo cliente registrado: Ana Pérez"
+        composeRule.onNodeWithText("Inicio").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(expected).assertIsDisplayed()
     }
 
     @Test
@@ -43,7 +72,6 @@ class PizzeriaAppTest {
             "Menú",
             "Cuatro Quesos",
             "Pedidos de ejemplo",
-            "RESUMEN DEL PEDIDO #4",
             "Resumen integrado",
             "PEDIDOS COMBINADOS (operador +)",
             "CLIENTE DESESTRUCTURADO",
@@ -56,5 +84,7 @@ class PizzeriaAppTest {
             composeRule.onNodeWithTag(CONCEPTS_LIST_TAG).performScrollToNode(hasText(text))
             composeRule.onNodeWithText(text).assertIsDisplayed()
         }
+        // Los ids dependen de cuántas pruebas ya crearon pedidos en este proceso; se busca el prefijo.
+        composeRule.onNodeWithTag(CONCEPTS_LIST_TAG).performScrollToNode(hasText("RESUMEN DEL PEDIDO #", substring = true))
     }
 }

@@ -6,10 +6,7 @@ import cl.duoc.pizzeriaapp.data.service.NOTES_SEPARATOR
 import cl.duoc.pizzeriaapp.data.service.NOT_IN_PREPARATION_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.OrderIdGenerator
 import cl.duoc.pizzeriaapp.data.service.OrderTotals
-import cl.duoc.pizzeriaapp.data.service.calculateTotals
-import cl.duoc.pizzeriaapp.data.service.countPizzas
-import cl.duoc.pizzeriaapp.data.service.findPromotionalProducts
-import cl.duoc.pizzeriaapp.data.service.isWithinPromotionPeriod
+import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
 import java.time.LocalDate
 
 /**
@@ -30,12 +27,7 @@ class Order(
     /** Repartidor asignado, o null si aún no tiene. */
     var deliveryPerson: DeliveryPerson? = null
 
-    private fun totals(): OrderTotals =
-        calculateTotals(calculateSubtotal(), countPizzas(products), calculatePromotionalSubtotal())
-
-    /** Suma de los productos promocionables, o 0 si la fecha del pedido está fuera del periodo de promoción. */
-    private fun calculatePromotionalSubtotal(): Double =
-        if (isWithinPromotionPeriod(date)) findPromotionalProducts(products).sumOf { it.price } else 0.0
+    private fun totals(): OrderTotals = calculateOrderTotals(products, date)
 
     /** Suma de los precios de todos los productos del pedido. */
     fun calculateSubtotal(): Double = products.sumOf { it.price }

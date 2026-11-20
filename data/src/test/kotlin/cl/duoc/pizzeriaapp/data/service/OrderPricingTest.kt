@@ -72,4 +72,20 @@ class OrderPricingTest {
         assertEquals("$0.00", formatAmount(0.0))
         assertEquals("$1234567.50", formatAmount(1234567.5))
     }
+
+    @Test
+    fun `calculateOrderTotals da lo mismo que el pedido para la misma fecha`() {
+        for ((products, date) in listOf(
+            List(4) { pepperoni } to LocalDate.of(2026, 12, 5),
+            List(2) { fourCheese } to LocalDate.of(2026, 11, 15),
+            List(4) { fourCheese } to LocalDate.of(2026, 11, 10)
+        )) {
+            val order = order(products, date)
+            val totals = calculateOrderTotals(products, date)
+            assertEquals(order.calculateSubtotal(), totals.subtotal, 0.001)
+            assertEquals(order.calculatePromotionDiscount(), totals.promotionDiscount, 0.001)
+            assertEquals(order.calculateTotal(), totals.total, 0.001)
+        }
+        assertEquals("$20209.77", formatAmount(calculateOrderTotals(List(2) { fourCheese }, LocalDate.of(2026, 11, 15)).total))
+    }
 }

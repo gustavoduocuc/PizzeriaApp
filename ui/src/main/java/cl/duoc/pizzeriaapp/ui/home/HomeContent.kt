@@ -25,8 +25,8 @@ data class HomeContent(
     val integratedSummary: List<ReportSection>
 )
 
-/** Convierte un producto del dominio en un ítem del menú. */
-private fun Product.toMenuItem(): MenuItem =
+/** Convierte un producto del dominio en un ítem del menú; la promoción se detecta por su anotación. */
+internal fun Product.toMenuItem(): MenuItem =
     MenuItem(name, category.label, formatAmount(price), promotionDescription(this))
 
 /**

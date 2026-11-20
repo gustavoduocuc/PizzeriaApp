@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /** Pruebas de las validaciones genéricas de entrada. */
 class InputValidationTest {
@@ -39,6 +40,25 @@ class InputValidationTest {
         assertTrue(isNotBlankText("Ana"))
         assertFalse(isNotBlankText(""))
         assertFalse(isNotBlankText("   "))
+    }
+
+    @Test
+    fun `parsePositiveNumber acepta coma o punto y rechaza 0, negativos y letras`() {
+        assertEquals(9490.0, parsePositiveNumber("9490")!!, 0.001)
+        assertEquals(9490.5, parsePositiveNumber(" 9490,5 ")!!, 0.001)
+        assertEquals(0.5, parsePositiveNumber("0.5")!!, 0.001)
+        assertNull(parsePositiveNumber("0"))
+        assertNull(parsePositiveNumber("-10"))
+        assertNull(parsePositiveNumber("abc"))
+        assertNull(parsePositiveNumber(""))
+    }
+
+    @Test
+    fun `parseIsoDate acepta AAAA-MM-DD y rechaza fechas inválidas`() {
+        assertEquals(LocalDate.of(2026, 11, 20), parseIsoDate("2026-11-20"))
+        assertNull(parseIsoDate("2026-13-40"))
+        assertNull(parseIsoDate("20/11/2026"))
+        assertNull(parseIsoDate(""))
     }
 
     @Test

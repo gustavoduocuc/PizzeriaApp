@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.duoc.pizzeriaapp.data.cart.Cart
 import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
@@ -36,6 +37,11 @@ class PizzeriaViewModel(private val repository: PizzeriaRepository) : ViewModel(
     private val _orders = MutableLiveData<List<OrderSnapshot>>(emptyList())
     val orders: LiveData<List<OrderSnapshot>> = _orders
 
+    private val _cart = MutableLiveData(Cart())
+
+    /** Carrito del pedido que se está armando. */
+    val cart: LiveData<Cart> = _cart
+
     private val _message = MutableLiveData<String?>(null)
 
     /** Mensaje de éxito o error de la última acción; null cuando no hay ninguno pendiente. */
@@ -45,23 +51,51 @@ class PizzeriaViewModel(private val repository: PizzeriaRepository) : ViewModel(
         viewModelScope.launch { refresh() }
     }
 
-    /** Registra un cliente; el correo vacío significa sin correo. */
-    fun registerCustomer(name: String, address: String, phone: String, email: String) = runAction(
-        action = { repository.registerCustomer(name, address, phone, email) },
-        successMessage = { "Cliente registrado: ${it.name}" }
-    )
+    /** Registra un cliente; el correo vacío significa sin correo. [onSuccess] se llama solo si se registró. */
+    fun registerCustomer(name: String, address: String, phone: String, email: String, onSuccess: () -> Unit = {}) =
+        runAction(
+            action = { repository.registerCustomer(name, address, phone, email) },
+            successMessage = { "Cliente registrado: ${it.name}" },
+            onSuccess = { onSuccess() }
+        )
 
-    /** Agrega un producto al catálogo. */
-    fun addProduct(name: String, price: Double, category: ProductCategory) = runAction(
+    /** Agrega un producto al catálogo. [onSuccess] se llama solo si se agregó. */
+    fun addProduct(name: String, price: Double, category: ProductCategory, onSuccess: () -> Unit = {}) = runAction(
         action = { repository.addProduct(name, price, category) },
-        successMessage = { "Producto agregado: ${it.name}" }
+        successMessage = { "Producto agregado: ${it.name}" },
+        onSuccess = { onSuccess() }
     )
 
-    /** Crea un pedido; la cantidad de cada producto se representa repitiéndolo en [products]. */
-    fun createOrder(customer: Customer, products: List<Product>, date: LocalDate, notes: String?) = runAction(
-        action = { repository.createOrder(customer, products, date, notes) },
-        successMessage = { "Pedido #${it.id} creado" }
-    )
+    /** Agrega [quantity] unidades de [product] al carrito; si la cantidad no es válida, publica el error. */
+    fun addToCart(product: Product, quantity: Int) {
+        when (val result = currentCart().add(product, quantity)) {
+            is OperationResult.Success -> _cart.value = result.value
+            is OperationResult.Failure -> _message.value = result.message
+        }
+    }
+
+    /** Quita del carrito la línea de [product]. */
+    fun removeFromCart(product: Product) {
+        _cart.value = currentCart().remove(product)
+    }
+
+    /**
+     * Crea un pedido con los productos del carrito. Si se crea, vacía el carrito y llama a [onSuccess];
+     * si falla (por ejemplo, por falta de stock), el carrito se conserva.
+     */
+    fun createOrder(customer: Customer, date: LocalDate, notes: String?, onSuccess: () -> Unit = {}) {
+        val products = currentCart().products()
+        runAction(
+            action = { repository.createOrder(customer, products, date, notes) },
+            successMessage = { "Pedido #${it.id} creado" },
+            onSuccess = {
+                _cart.value = Cart()
+                onSuccess()
+            }
+        )
+    }
+
+    private fun currentCart(): Cart = _cart.value ?: Cart()
 
     /** Avanza el pedido al siguiente estado. */
     fun advanceOrderStatus(orderId: Int) = runAction(
@@ -74,12 +108,22 @@ class PizzeriaViewModel(private val repository: PizzeriaRepository) : ViewModel(
         _message.value = null
     }
 
-    /** Ejecuta [action] en segundo plano, publica su mensaje y recarga los datos. */
-    private fun <T> runAction(action: suspend () -> OperationResult<T>, successMessage: (T) -> String) {
+    /**
+     * Ejecuta [action] en segundo plano, publica su mensaje, llama a [onSuccess] si tuvo éxito
+     * y recarga los datos.
+     */
+    private fun <T> runAction(
+        action: suspend () -> OperationResult<T>,
+        successMessage: (T) -> String,
+        onSuccess: (T) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            _message.value = when (val result = action()) {
-                is OperationResult.Success -> successMessage(result.value)
-                is OperationResult.Failure -> result.message
+            when (val result = action()) {
+                is OperationResult.Success -> {
+                    _message.value = successMessage(result.value)
+                    onSuccess(result.value)
+                }
+                is OperationResult.Failure -> _message.value = result.message
             }
             refresh()
         }

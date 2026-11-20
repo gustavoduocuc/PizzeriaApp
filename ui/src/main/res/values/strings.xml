@@ -7,7 +7,6 @@
     <string name="tab_products">Productos</string>
     <string name="tab_orders">Pedidos</string>
     <string name="tab_concepts">Conceptos</string>
-    <string name="coming_soon">%1$s: disponible próximamente</string>
 
     <!-- Inicio -->
     <string name="summary_title">Resumen</string>
@@ -18,6 +17,52 @@
     <string name="recent_orders_title">Últimos pedidos</string>
     <string name="no_orders">Aún no hay pedidos</string>
     <string name="order_header">#%1$d · %2$s</string>
+
+    <!-- Clientes -->
+    <string name="new_customer_title">Nuevo cliente</string>
+    <string name="customer_name_label">Nombre</string>
+    <string name="customer_address_label">Dirección</string>
+    <string name="customer_phone_label">Teléfono</string>
+    <string name="customer_phone_placeholder">+XX (XXX) XXX-XXXX</string>
+    <string name="customer_email_label">Correo (opcional)</string>
+    <string name="customer_email_placeholder">nombre@dominio.com</string>
+    <string name="register_button">Registrar</string>
+    <string name="customers_list_title">Clientes registrados</string>
+    <string name="no_email">Sin correo</string>
+
+    <!-- Productos -->
+    <string name="new_product_title">Nuevo producto</string>
+    <string name="product_name_label">Nombre</string>
+    <string name="product_price_label">Precio</string>
+    <string name="product_category_label">Categoría</string>
+    <string name="add_product_button">Agregar producto</string>
+    <string name="products_list_title">Menú</string>
+
+    <!-- Pedidos -->
+    <string name="new_order_title">Nuevo pedido</string>
+    <string name="order_customer_label">Cliente</string>
+    <string name="order_date_label">Fecha (AAAA-MM-DD)</string>
+    <string name="order_product_label">Producto</string>
+    <string name="order_quantity_label">Cantidad</string>
+    <string name="add_to_cart_button">Agregar</string>
+    <string name="cart_title">Carrito</string>
+    <string name="cart_empty">El carrito está vacío</string>
+    <string name="cart_line">%1$s x%2$d · %3$s</string>
+    <string name="remove_button">Quitar</string>
+    <string name="order_notes_label">Notas (opcional)</string>
+    <string name="totals_preview_title">Vista previa</string>
+    <string name="totals_subtotal">Subtotal: %1$s</string>
+    <string name="totals_quantity_discount">Descuento por cantidad: %1$s</string>
+    <string name="totals_promotion_discount">Descuento promoción: %1$s</string>
+    <string name="totals_tax">IVA (%1$d%%): %2$s</string>
+    <string name="totals_total">Total: %1$s</string>
+    <string name="confirm_order_button">Confirmar pedido</string>
+    <string name="orders_list_title">Pedidos</string>
+    <string name="order_title">#%1$d · %2$s</string>
+    <string name="order_status">Estado: %1$s</string>
+    <string name="order_delivery_person">Repartidor: %1$s</string>
+    <string name="unassigned">Sin asignar</string>
+    <string name="advance_status_button">Avanzar estado</string>
 
     <!-- Conceptos -->
     <string name="menu_title">Menú</string>
