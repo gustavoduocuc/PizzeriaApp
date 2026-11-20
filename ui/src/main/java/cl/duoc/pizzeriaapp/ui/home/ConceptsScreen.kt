@@ -21,17 +21,17 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.report.ReportSection
 import cl.duoc.pizzeriaapp.ui.R
 
-/** Etiqueta de pruebas de la lista desplazable de la pantalla de inicio. */
-const val HOME_LIST_TAG = "home_list"
+/** Etiqueta de pruebas de la lista desplazable de la pantalla de conceptos. */
+const val CONCEPTS_LIST_TAG = "concepts_list"
 
 /**
- * Lista desplazable de la pantalla de inicio: menú, resumen de los pedidos de ejemplo y resumen integrado.
+ * Lista desplazable de la pestaña Conceptos: menú, resumen de los pedidos de ejemplo y resumen integrado.
  * Solo presenta [content]; los cálculos los hace el dominio.
  */
 @Composable
-fun HomeScreen(content: HomeContent, modifier: Modifier = Modifier) {
+fun ConceptsScreen(content: HomeContent, modifier: Modifier = Modifier) {
     LazyColumn(
-        modifier = modifier.testTag(HOME_LIST_TAG),
+        modifier = modifier.testTag(CONCEPTS_LIST_TAG),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -125,9 +125,9 @@ fun ReportSectionCardPreview() {
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
-fun HomeScreenPreview() {
+fun ConceptsScreenPreview() {
     MaterialTheme {
-        HomeScreen(
+        ConceptsScreen(
             HomeContent(
                 menu = listOf(MenuItem("Pepperoni", "Pizza", "$8990.00", null), previewMenuItem),
                 orderSummaries = listOf(previewSection),

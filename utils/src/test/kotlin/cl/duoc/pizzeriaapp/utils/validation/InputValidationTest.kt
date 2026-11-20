@@ -35,6 +35,13 @@ class InputValidationTest {
     }
 
     @Test
+    fun `isNotBlankText rechaza textos vacíos o solo con espacios`() {
+        assertTrue(isNotBlankText("Ana"))
+        assertFalse(isNotBlankText(""))
+        assertFalse(isNotBlankText("   "))
+    }
+
+    @Test
     fun `isWithinRange incluye ambos extremos`() {
         val range = 1..10
         assertTrue(isWithinRange(1, range))

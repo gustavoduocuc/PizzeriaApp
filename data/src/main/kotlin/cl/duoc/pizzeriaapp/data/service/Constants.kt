@@ -61,3 +61,19 @@ const val SAMPLE_ORDER_QUANTITY: Int = 4
 /** Textos de resultado de las demostraciones. */
 const val NO_ORDER_REGISTERED_MESSAGE: String = "No se registró el pedido ingresado."
 const val NO_EMAIL_LABEL: String = "Sin correo"
+
+/** Mensajes de las operaciones del repositorio. */
+const val CUSTOMER_ALREADY_REGISTERED_MESSAGE: String = "Cliente ya registrado"
+const val CUSTOMER_NOT_REGISTERED_MESSAGE: String = "Cliente no registrado"
+const val PRODUCT_ALREADY_REGISTERED_MESSAGE: String = "Producto ya registrado"
+const val PRODUCT_NOT_AVAILABLE_MESSAGE: String = "Producto no disponible"
+const val INVALID_PRICE_MESSAGE: String = "el precio debe ser mayor que 0"
+const val EMPTY_ORDER_MESSAGE: String = "el pedido debe tener al menos un producto"
+const val NOT_ENOUGH_STOCK_MESSAGE: String = "No hay ingredientes suficientes"
+const val ORDER_NOT_FOUND_MESSAGE: String = "Pedido no encontrado"
+const val NO_DELIVERY_PERSON_MESSAGE: String = "No hay repartidores disponibles"
+const val ORDER_ALREADY_ON_THE_WAY_MESSAGE: String = "ya está en camino"
+
+/** Mensajes de datos obligatorios de un cliente o de un producto. */
+const val NAME_REQUIRED_MESSAGE: String = "el nombre es obligatorio"
+const val ADDRESS_REQUIRED_MESSAGE: String = "la dirección es obligatoria"

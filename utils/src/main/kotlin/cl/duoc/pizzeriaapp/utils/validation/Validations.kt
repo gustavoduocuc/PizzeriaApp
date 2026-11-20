@@ -17,6 +17,9 @@ fun formatPhone(input: String?): String? {
     return "+${digits.substring(0, 2)} (${digits.substring(2, 5)}) ${digits.substring(5, 8)}-${digits.substring(8)}"
 }
 
+/** Indica si el texto tiene al menos un carácter que no sea espacio. */
+fun isNotBlankText(text: String): Boolean = text.isNotBlank()
+
 /** Indica si la cantidad está dentro de [QUANTITY_RANGE]. */
 fun isValidQuantity(quantity: Int): Boolean = quantity in QUANTITY_RANGE
 

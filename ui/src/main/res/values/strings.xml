@@ -1,5 +1,25 @@
 <resources>
     <string name="greeting">Bienvenidos a la mejor pizzería de la ciudad</string>
+
+    <!-- Pestañas -->
+    <string name="tab_home">Inicio</string>
+    <string name="tab_customers">Clientes</string>
+    <string name="tab_products">Productos</string>
+    <string name="tab_orders">Pedidos</string>
+    <string name="tab_concepts">Conceptos</string>
+    <string name="coming_soon">%1$s: disponible próximamente</string>
+
+    <!-- Inicio -->
+    <string name="summary_title">Resumen</string>
+    <string name="summary_customers">Clientes registrados: %1$d</string>
+    <string name="summary_orders">Pedidos realizados: %1$d</string>
+    <string name="summary_last_customer">Último cliente registrado: %1$s</string>
+    <string name="summary_empty">Aún no hay clientes registrados</string>
+    <string name="recent_orders_title">Últimos pedidos</string>
+    <string name="no_orders">Aún no hay pedidos</string>
+    <string name="order_header">#%1$d · %2$s</string>
+
+    <!-- Conceptos -->
     <string name="menu_title">Menú</string>
     <string name="orders_title">Pedidos de ejemplo</string>
     <string name="integrated_summary_title">Resumen integrado</string>
