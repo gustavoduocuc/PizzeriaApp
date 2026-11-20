@@ -1,8 +1,3 @@
 <resources>
     <string name="app_name">PizzeriaApp</string>
-    <string name="greeting">Bienvenidos a la mejor pizzería de la ciudad</string>
-    <string name="menu_title">Menú</string>
-    <string name="orders_title">Pedidos de ejemplo</string>
-    <string name="integrated_summary_title">Resumen integrado</string>
-    <string name="promotional_label">Promocionable: %1$s</string>
 </resources>

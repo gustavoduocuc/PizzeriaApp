@@ -8,14 +8,10 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cl.duoc.pizzeriaapp.ui.home.Greeting
 import cl.duoc.pizzeriaapp.ui.home.HomeScreen
 import cl.duoc.pizzeriaapp.ui.home.HomeViewModel
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
@@ -38,23 +34,5 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-}
-
-/** Saludo de bienvenida de la pizzería. */
-@Composable
-fun Greeting(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.greeting),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    PizzeriaAppTheme {
-        Greeting()
     }
 }

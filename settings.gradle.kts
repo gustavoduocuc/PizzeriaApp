@@ -24,4 +24,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "PizzeriaApp"
 include(":app")
+include(":ui")
+include(":data")
+include(":utils")
  
