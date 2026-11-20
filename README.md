@@ -1,6 +1,6 @@
 # PizzeriaApp
 
-PizzeriaApp es una app Android para gestionar los pedidos de una pizzería. Muestra el menú, calcula el total de cada pedido con sus descuentos e IVA, controla el inventario de ingredientes y asigna el repartidor disponible más cercano. Está hecha con Kotlin y Jetpack Compose.
+PizzeriaApp es una app Android para gestionar los pedidos de una pizzería. Permite registrar clientes, agregar productos al menú y armar pedidos con varios productos. La app calcula descuentos e IVA, controla el inventario de ingredientes y asigna el repartidor disponible más cercano. La pantalla de inicio muestra un resumen que se actualiza solo a medida que cambian los datos.
 
 Las reglas de negocio vienen de un proyecto anterior, `pizza-order-management`, una versión de consola de la misma pizzería que sirvió de referencia.
 
@@ -14,10 +14,9 @@ El código está en inglés; los comentarios, la documentación y los textos de 
 | Android SDK | Platform `android-37.0`, Build Tools 36.0.0 |
 | AVD | `Medium_Phone_API_37.0`: Medium Phone, API 37, imagen `google_apis_playstore` arm64-v8a |
 | Gradle / AGP | 9.6.0 (wrapper) / 9.5.1 |
-| Kotlin | 2.2.10 (Kotlin integrado de AGP) |
+| Kotlin | 2.2.10 (Kotlin integrado de AGP en los módulos Android y plugin `org.jetbrains.kotlin.jvm` en los módulos JVM) |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 37 / 37 |
-
-Dependencias: las de la plantilla Empty Activity (Compose BOM 2026.02.01, Material 3, `activity-compose` 1.8.0, JUnit 4.13.2, `androidx.test.ext:junit`, Espresso y `ui-test-junit4`) más `kotlin-reflect` 2.2.10. Todas se declaran en `gradle/libs.versions.toml`.
+| Java | 11 (`:app` y `:ui` con `JavaVersion.VERSION_11`; `:data` y `:utils` con `jvmToolchain(11)`) |
 
 Si compilas por terminal y `java` no está en el `PATH`, usa el JDK de Android Studio:
 
@@ -25,10 +24,144 @@ Si compilas por terminal y `java` no está en el `PATH`, usa el JDK de Android S
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ```
 
-## 2. Cómo ejecutar en el emulador
+La primera vez, Gradle descarga un JDK 11 para `:data` y `:utils` mediante el resolver de foojay declarado en `settings.gradle.kts`.
+
+## 2. Arquitectura modular
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│ :app        Android application                            │
+│             MainActivity, manifiesto, tema, íconos         │
+└──────────────────────────────┬─────────────────────────────┘
+                               │ implementation
+┌──────────────────────────────▼─────────────────────────────┐
+│ :ui         Android library + Compose                      │
+│             pantallas, componentes, ViewModels, LiveData   │
+└───────────────┬──────────────────────────────┬─────────────┘
+                │ implementation               │ implementation
+┌───────────────▼──────────────────────┐       │
+│ :data       Kotlin/JVM               │       │
+│             reglas del negocio,      │       │
+│             repositorio, carrito     │       │
+└───────────────┬──────────────────────┘       │
+                │ api                          │
+┌───────────────▼──────────────────────────────▼─────────────┐
+│ :utils      Kotlin/JVM                                     │
+│             validaciones, formato, OperationResult,        │
+│             reflection                                     │
+└────────────────────────────────────────────────────────────┘
+```
+
+Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo, y ni `:data` ni `:utils` dependen de Android, así que se compilan y prueban como librerías JVM.
+
+- **`:data` → `:utils` es `api`** porque la API pública de `:data` expone tipos de `:utils`: el repositorio retorna `OperationResult`. Quien usa `:data` puede ver esos tipos sin declarar `:utils` aparte.
+- **`:ui` declara `:utils` de forma explícita**, aunque ya le llega por `:data`, porque lo usa directamente (validaciones de formularios y formato de montos).
+
+### Qué contiene cada módulo
+
+**`:utils`**: lo que no conoce el negocio de la pizzería y podría usarse en otra app. Paquete `cl.duoc.pizzeriaapp.utils`, en `utils/src/main/kotlin`.
+
+| Archivo | Contenido |
+|---|---|
+| `validation/Validations.kt` | `isValidEmail`, `formatPhone`, `isValidQuantity`, `isNotBlankText`, `parsePositiveNumber`, `parseIsoDate`, `isWithinRange` |
+| `validation/ValidationConstants.kt` | Expresiones regulares, `QUANTITY_RANGE`, valores por defecto y mensajes de validación |
+| `format/Formatting.kt` | `formatAmount` y `normalizeText` |
+| `result/OperationResult.kt` | `OperationResult` (`Success` / `Failure`) y `runOperation` |
+| `reflection/ClassInspector.kt` | `describeClassStructure` para cualquier clase |
+
+**`:data`**: las reglas del negocio. Las validaciones de dominio (reglas de `Order.plus`, stock, transiciones de estado) viven aquí y usan `:utils`. Paquete `cl.duoc.pizzeriaapp.data`, en `data/src/main/kotlin`.
+
+| Paquete | Contenido |
+|---|---|
+| `annotations` | `@Promotional` |
+| `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` |
+| `service` | Constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido e inspección de las clases del dominio |
+| `cart` | `Cart` y `CartLine`: carrito inmutable de un pedido |
+| `repository` | `PizzeriaRepository`, `PizzeriaSummary` y `OrderSnapshot` |
+| `report` | Reportes como datos (`ReportSection`) y el resumen integrado |
+| `sample` | Datos de ejemplo: menú, inventario, repartidores, clientes y pedidos precargados |
+
+**`:ui`**: la presentación con Jetpack Compose. Paquete `cl.duoc.pizzeriaapp.ui`, en `ui/src/main/java`, con sus textos en `ui/src/main/res/values/strings.xml` y los íconos de la barra en `res/drawable`.
+
+| Paquete | Contenido |
+|---|---|
+| `navigation` | `PizzeriaApp()` (composable raíz con `Scaffold`, `NavigationBar` y `SnackbarHost`) y `PizzeriaTab` |
+| `state` | `PizzeriaViewModel` con sus LiveData y su `Factory` |
+| `home` | Inicio (`HomeSummaryScreen`, `Greeting`) y Conceptos (`ConceptsScreen`, `HomeContent`, `HomeViewModel`) |
+| `customers`, `products`, `orders` | Pantallas de gestión y el estado de sus formularios |
+| `components` | `ValidatedTextField`, `SectionCard` y `OptionSelector` |
+
+**`:app`**: el punto de entrada. `MainActivity` aplica el tema `PizzeriaAppTheme` (`ui/theme`) y muestra `PizzeriaApp()`. También contiene el manifiesto, los íconos y `app_name`.
+
+## 3. `settings.gradle.kts` y dependencias principales
+
+```kotlin
+rootProject.name = "PizzeriaApp"
+include(":app")
+include(":ui")
+include(":data")
+include(":utils")
+```
+
+Todas las versiones están en `gradle/libs.versions.toml`.
+
+| Dependencia | Versión | Módulo | Para qué |
+|---|---|---|---|
+| Compose BOM | 2026.09.00 (Compose 1.12.1) | `:ui`, `:app` | Fija la versión de todas las librerías de Compose |
+| `androidx.compose.ui:ui`, `ui-graphics`, `ui-tooling-preview` | BOM | `:ui`, `:app` | Base de Compose y `@Preview` |
+| `androidx.compose.material3:material3` | BOM (1.4.0) | `:ui`, `:app` | Componentes Material 3: `Scaffold`, `NavigationBar`, tarjetas, campos |
+| `androidx.compose.runtime:runtime-livedata` | BOM | `:ui` | `observeAsState` para observar LiveData desde Compose |
+| `lifecycle-viewmodel-ktx` | 2.11.1 | `:ui` | `ViewModel` y `viewModelScope` |
+| `lifecycle-livedata-ktx` | 2.11.1 | `:ui` | `LiveData` y `MutableLiveData` |
+| `lifecycle-viewmodel-compose` | 2.11.1 | `:ui` | `viewModel()` dentro de un composable |
+| `lifecycle-runtime-ktx` | 2.11.1 | `:app` | Ciclo de vida de la Activity |
+| `activity-compose` | 1.8.0 | `:app` | `setContent` en `MainActivity` |
+| `kotlinx-coroutines-core` | 1.10.2 | `:data` (`api`) | `suspend`, `withContext`, `Mutex` y `CoroutineDispatcher` en el repositorio |
+| `kotlinx-coroutines-android` | 1.10.2 | `:ui` | `Dispatchers.Main` para `viewModelScope` |
+| `kotlin-reflect` | 2.2.10 (misma versión que Kotlin) | `:utils`, `:data` | Leer `@Promotional` e inspeccionar clases |
+| `junit` | 4.13.2 | pruebas JVM | Pruebas unitarias |
+| `kotlinx-coroutines-test` | 1.10.2 | pruebas de `:data` y `:ui` | `runTest`, `StandardTestDispatcher` y `Dispatchers.setMain` |
+| `androidx.arch.core:core-testing` | 2.2.0 | pruebas de `:ui` | `InstantTaskExecutorRule` para LiveData en pruebas JVM |
+| `ui-test-junit4`, `espresso-core` 3.7.0, `androidx.test.ext:junit` 1.3.0 | BOM y fijas | pruebas instrumentadas | Pruebas de UI en el emulador |
+
+### Por qué cambiaron algunas versiones
+
+- **lifecycle: de 2.6.1 a 2.11.1.** Es la última versión estable y requiere Kotlin 2.1.20 o superior. Antes ya se resolvía la 2.9.4 de forma transitiva; con una sola versión declarada se evita mezclar artefactos de lifecycle.
+- **Compose BOM: de 2026.02.01 a 2026.09.00.** Lifecycle 2.11.1 exige `compose.runtime` 1.11, pero el BOM anterior fijaba `ui` y `foundation` en 1.10.4, lo que dejaba versiones de Compose mezcladas. El 2026.09.00 alinea todo en 1.12.1 y es el BOM más reciente compatible con Kotlin 2.2.10; el siguiente (Compose 1.13) requiere `kotlin-stdlib` 2.2.20.
+- **Coroutines 1.10.2 y no 1.11.0.** La 1.11.0 requiere `kotlin-stdlib` 2.2.20, más nuevo que el compilador del proyecto.
+- **Espresso 3.7.0 y `androidx.test.ext:junit` 1.3.0.** Las versiones de la plantilla (3.5.1 y 1.1.5) fallan en API 35 o superior.
+
+## 4. Flujo de datos
+
+```text
+ Pantalla (Compose)            PizzeriaViewModel (:ui)        PizzeriaRepository (:data)       :data / :utils
+ ──────────────────            ───────────────────────        ──────────────────────────       ──────────────
+ observeAsState(LiveData) ◄─── LiveData de solo lectura
+ onRegister(...) ───────────►  registerCustomer(...)
+                               viewModelScope.launch ───────► registerCustomer(...)  suspend
+                                                              withContext(dispatcher)
+                                                              mutex.withLock {
+                                                                runOperation { ───────────────► formatPhone, isValidEmail,
+                                                                                                CustomerRegistry.register
+                                                                } }
+                               ◄──────────────────────────── OperationResult<Customer>
+                               message = "Cliente registrado: …" (o el motivo del fallo)
+                               onSuccess() → limpia el formulario
+                               refresh(): summary, customers, products, orders
+ Inicio y Clientes se ◄─────── LiveData actualizados
+ recomponen solos
+ Snackbar muestra el mensaje ─► onMessageShown()
+```
+
+- **La pantalla no tiene lógica de negocio.** Muestra datos simples, guarda el estado de sus formularios y llama al ViewModel.
+- **El ViewModel ejecuta cada acción en `viewModelScope`.** Publica el resultado en `message` y vuelve a cargar los cuatro LiveData. Como `viewModelScope` usa `Dispatchers.Main`, asignar los LiveData es seguro.
+- **El repositorio es la única fuente de verdad.** Cada operación corre en su dispatcher (`Dispatchers.Default` por defecto) y dentro de un `Mutex`, así que operaciones simultáneas no pierden datos. Retorna `OperationResult` en lugar de lanzar excepciones.
+- **La lógica de `:data` y `:utils` es pura y sin Android:** validaciones, cálculos, carrito, inventario y promociones.
+
+## 5. Cómo ejecutar en el emulador
 
 1. Abre la carpeta `PizzeriaApp` en Android Studio (`File > Open...`) y espera a que termine la sincronización de Gradle.
-2. En `Device Manager`, crea o inicia un AVD con API 26 o superior. Se probó con `Medium_Phone_API_37.0`.
+2. En `Device Manager`, inicia un AVD con API 26 o superior. Se probó con `Medium_Phone_API_37.0`.
 3. Elige la configuración `app` y pulsa `Run`.
 
 Por terminal, con el emulador encendido:
@@ -38,96 +171,58 @@ Por terminal, con el emulador encendido:
 adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 ```
 
-### Qué se ve
-
-- Arriba, el saludo **"Bienvenidos a la mejor pizzería de la ciudad"**.
-- Debajo, una lista desplazable con tres bloques:
-  1. **Menú**: los 6 productos con su categoría y precio. Cuatro Quesos y Combo Familiar llevan la marca "Promocionable: <descripción>".
-  2. **Pedidos de ejemplo**: el resumen de los pedidos #1 (en preparación), #2 (listo), #3 (en camino) y #4 (Ana Pérez, 4 Cuatro Quesos, aceptado y en camino con Matías). Cada resumen muestra cliente, productos, subtotal, descuentos, IVA, total, estado, repartidor y notas.
-  3. **Resumen integrado**: pedidos combinados con `+`, cliente y pedido desestructurados, productos promocionables, estructura de clases por reflection, validación de igualdad y validaciones de entrada.
-
-El pedido #4 es un pedido de ejemplo con datos fijos, para mostrar el flujo completo de un pedido aceptado.
-
-## 3. Cómo correr las pruebas
+## 6. Cómo correr las pruebas
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | 86 pruebas unitarias JVM (`app/src/test`) del dominio y del armado de la pantalla |
-| `./gradlew connectedDebugAndroidTest` | Prueba de UI con Compose (`app/src/androidTest`); requiere un emulador o dispositivo encendido |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 142 |
+| `./gradlew :utils:test` | 25 pruebas de `:utils` |
+| `./gradlew :data:test` | 96 pruebas de `:data` |
+| `./gradlew :ui:testDebugUnitTest` | 21 pruebas de `:ui` |
+| `./gradlew connectedDebugAndroidTest` | 3 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 
-| Clase de prueba | Cubre |
-|---|---|
-| `domain/model/OrderTest` | Estados, desestructuración, entrega, operador `+` (id nuevo, cliente, fecha, estado), `combineOrders` y `acceptOrder` |
-| `domain/service/OrderPricingTest` | Subtotal, descuentos, IVA y total ($38513.16, $20209.77, $23776.20), subtotal negativo |
-| `domain/service/InputValidationTest` | Correo, cantidad (0, 1, 100, 101), periodo de promoción, `formatPhone` |
-| `domain/service/EntityEqualityTest` | `==` y `===`, `hashCode`, `Set`, `CustomerRegistry` y `ProductCatalog` |
-| `domain/service/PromotionsTest` | Promocionables del menú por anotación |
-| `domain/service/ClassInspectorTest` | Estructura de `Order` por reflection |
-| `domain/service/InventoryTest` | Ingredientes requeridos y faltantes, reabastecimiento, repartidor más cercano |
-| `domain/service/OrderIdGeneratorTest` | Secuencia de ids y `reset()` |
-| `domain/service/ReportsTest` | Contenido de cada reporte |
-| `ui/home/HomeContentTest` | Contenido de la pantalla (menú, pedidos #1 a #4, seis secciones) |
-| `HomeScreenTest` (instrumentada) | El saludo se muestra y la lista contiene los tres bloques y las seis secciones |
-
-## 4. Estructura de paquetes
-
-El código está en `app/src/main/java/cl/duoc/pizzeriaapp/`.
-
-```text
-cl.duoc.pizzeriaapp
-├── MainActivity.kt              Greeting y Scaffold con la pantalla de inicio
-├── domain
-│   ├── annotations
-│   │   └── Promotional.kt       @Promotional(description)
-│   ├── model
-│   │   ├── User.kt, Customer.kt, DeliveryPerson.kt
-│   │   ├── Product.kt, ProductCategory.kt, Pizza.kt, FeaturedPizza.kt,
-│   │   │   Beverage.kt, ExtraIngredient.kt, Combo.kt
-│   │   └── Order.kt, OrderStatus.kt
-│   └── service
-│       ├── Constants.kt         Tasas, umbrales, regex, rangos, valores por defecto y textos
-│       ├── Calculations.kt      calculateTotals, formatAmount, countPizzas
-│       ├── Validations.kt       isValidEmail, formatPhone, isValidQuantity, isWithinPromotionPeriod
-│       ├── Inventory.kt         Ingredientes, inventario y repartidor más cercano
-│       ├── Promotions.kt        Productos promocionables por reflection
-│       ├── ClassInspector.kt    Estructura de clases por reflection
-│       ├── Registries.kt        CustomerRegistry y ProductCatalog (sin duplicados)
-│       ├── OrderIdGenerator.kt  Única fuente de ids de pedido
-│       ├── OrderOperations.kt   combineOrders (Result) y acceptOrder (OrderAcceptance)
-│       ├── Reports.kt           ReportSection y reportes como datos
-│       ├── AdvancedReport.kt    buildIntegratedSummary (6 secciones)
-│       ├── SampleData.kt        Datos de ejemplo y de las demostraciones
-│       └── TextUtils.kt         normalizeText
-└── ui
-    ├── home
-    │   ├── HomeContent.kt       HomeContent, MenuItem y buildHomeContent()
-    │   ├── HomeViewModel.kt     Calcula el contenido una sola vez
-    │   └── HomeScreen.kt        HomeScreen, BlockHeader, MenuItemCard, ReportSectionCard y @Preview
-    └── theme                    Tema Material 3 de la plantilla
-```
-
-Los textos fijos de la pantalla (saludo, títulos de los bloques y "Promocionable: %1$s") están en `app/src/main/res/values/strings.xml`.
-
-## 5. Reglas de negocio
-
-Los valores vienen de `domain/service/Constants.kt`.
-
-| Regla | Valor | Constante |
+| Módulo | Clase de prueba | Cubre |
 |---|---|---|
-| IVA | 19 %, sobre el subtotal menos los descuentos | `TAX_RATE` = 0.19 |
-| Descuento por cantidad | 10 % del subtotal | `DISCOUNT_RATE` = 0.10 |
-| Umbral del descuento por cantidad | más de 3 productos de categoría Pizza (incluye las destacadas) | `DISCOUNT_THRESHOLD` = 3 |
-| Periodo de promoción | del 2026-11-01 al 2026-11-30, ambos incluidos | `PROMOTION_PERIOD` |
-| Descuento de promoción | 15 % de la suma de los productos con `@Promotional` | `PROMOTION_DISCOUNT_RATE` = 0.15 |
-| Rango de cantidades | 1 a 100 | `QUANTITY_RANGE` = 1..100 |
-| Correo | `nombre@dominio.ext` | `EMAIL_REGEX` |
-| Teléfono | 12 dígitos tras quitar espacios, guiones, paréntesis y "+" | `PHONE_REGEX` = `^\d{12}$`, `PHONE_SEPARATORS_REGEX` |
-| Teléfono por defecto | `+00 (000) 000-0000` | `DEFAULT_PHONE` |
-| Correo por defecto (no se notifica) | `correo@invalido.com` | `DEFAULT_EMAIL` |
-| Separador de notas al combinar | ` \| ` | `NOTES_SEPARATOR` |
+| `:utils` | `InputValidationTest` | Correo, teléfono, cantidad, texto obligatorio, número positivo, fecha y rangos |
+| `:utils` | `OperationResultTest` | Conversión de cada tipo de error en un mensaje en español |
+| `:utils` | `ClassInspectorTest`, `FormattingTest` | Inspector con una clase propia; formato de montos y textos |
+| `:data` | `PizzeriaRepositoryTest` | Estado inicial, registro de clientes, productos y pedidos, stock, avance de estado, resumen y 50 registros en paralelo |
+| `:data` | `CartTest` | Agregar, agrupar, quitar, expandir y rango de cantidad |
+| `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
+| `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
+| `:ui` | `PizzeriaViewModelTest` | LiveData iniciales, registrar cliente, mensaje de una sola vez, carrito y creación de pedidos (con y sin stock) |
+| `:ui` | `CustomerFormStateTest`, `ProductFormStateTest`, `OrderFormStateTest` | Errores, campos tocados y validez de cada formulario |
+| `:ui` | `HomeContentTest` | Contenido de la pestaña Conceptos |
+| `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; registrar un cliente desde la app y ver el resumen actualizado; contenido de Conceptos |
 
-### Cálculo del total
+## 7. Funcionalidades por pestaña
+
+| Pestaña | Qué hace |
+|---|---|
+| **Inicio** | El saludo "Bienvenidos a la mejor pizzería de la ciudad", la tarjeta de resumen ("Clientes registrados: X / Pedidos realizados: Y / Último cliente registrado: <nombre>", o "Aún no hay clientes registrados") y los últimos 5 pedidos con id, cliente, total y estado. Se actualiza sola. |
+| **Clientes** | Formulario con nombre, dirección, teléfono y correo opcional. Cada campo muestra su error en cuanto se escribe en él, y "Registrar" se habilita solo con datos válidos. Debajo, la lista de clientes registrados. |
+| **Productos** | Formulario con nombre, precio y categoría (Pizza, Bebida o Ingrediente adicional) y el menú con categoría, precio y la marca "Promocionable: <descripción>" detectada por anotación. |
+| **Pedidos** | Formulario con cliente, fecha (hoy por defecto), carrito (producto, cantidad, "Agregar" y "Quitar"), notas y vista previa de totales; "Confirmar pedido" crea el pedido. Debajo, la lista de pedidos con id, fecha, cliente, productos, total, estado, repartidor y "Avanzar estado". |
+| **Conceptos** | La pantalla de demostración: menú, resumen de los pedidos de ejemplo y resumen integrado (combinación con `+`, desestructuración, promocionables, estructura de clases, igualdad y validaciones). |
+
+Al abrir la app hay 3 clientes (Luis Rojas, Marta Silva y Pedro Soto), 3 pedidos (en preparación, listo y en camino) y 6 productos en el menú. El resultado de cada acción aparece en un Snackbar.
+
+## 8. Reglas de negocio vigentes
+
+Los valores están en `data/.../service/Constants.kt` y `utils/.../validation/ValidationConstants.kt`.
+
+| Regla | Valor |
+|---|---|
+| IVA | 19 % sobre el subtotal menos los descuentos (`TAX_RATE`) |
+| Descuento por cantidad | 10 % del subtotal si hay más de 3 productos de categoría Pizza (`DISCOUNT_RATE`, `DISCOUNT_THRESHOLD`) |
+| Promoción | 15 % de la suma de los productos con `@Promotional` (Cuatro Quesos y Combo Familiar), si la fecha está entre el 2026-11-01 y el 2026-11-30 (`PROMOTION_DISCOUNT_RATE`, `PROMOTION_PERIOD`) |
+| Cantidad por producto | 1 a 100 (`QUANTITY_RANGE`); en el carrito, por línea |
+| Teléfono | 12 dígitos (2 de país y 10 de número) tras quitar espacios, guiones, paréntesis y "+"; se guarda como `+CC (AAA) BBB-CCCC` con los mismos dígitos |
+| Correo | Opcional; si se ingresa, `nombre@dominio.ext` |
+| Clientes duplicados | Mismo nombre (sin distinguir mayúsculas ni espacios en los bordes) y mismo correo |
+| Productos duplicados | Mismo nombre normalizado y misma categoría |
+| Precio de un producto nuevo | Mayor que 0 |
 
 ```text
 descuento por cantidad = subtotal * 10 %          si hay más de 3 pizzas; si no, 0
@@ -136,97 +231,110 @@ IVA                    = (subtotal - descuento por cantidad - descuento de promo
 total                  = subtotal - descuento por cantidad - descuento de promoción + IVA
 ```
 
-Ambos descuentos parten de su base original. Un subtotal negativo lanza `IllegalArgumentException`.
-
 ### Pedidos
 
-- **Estados:** un pedido solo avanza de `En preparación` a `Listo` y de `Listo` a `En camino`. Cualquier otra transición lanza `IllegalStateException`.
-- **Combinación con `+`.** Las validaciones van en este orden:
-  1. mismo cliente (`IllegalArgumentException`);
-  2. misma fecha (`IllegalArgumentException`);
-  3. ambos en preparación (`IllegalStateException`).
+- **Crear un pedido** exige un cliente registrado, productos del menú y stock suficiente.
+  - Si falta stock, se informa qué falta (por ejemplo, "No hay ingredientes suficientes: queso (faltan 2), pepperoni (faltan 12)") y el inventario no cambia.
+  - Si alcanza, se descuentan los ingredientes y el pedido queda en preparación.
+- **Estados:** En preparación → Listo → En camino. Al pasar a En camino se asigna el repartidor disponible más cercano, que queda no disponible. Si no hay ninguno, el pedido se queda en Listo.
+- **Ids:** todos los pedidos obtienen su id de `OrderIdGenerator`, una secuencia única.
+- **Combinar pedidos con `+`** (demostración en Conceptos) exige el mismo cliente, la misma fecha y que ambos estén en preparación. El resultado es un pedido nuevo con id nuevo.
+- **Productos nuevos:** los agregados desde la app no consumen ingredientes.
 
-  El resultado es un pedido nuevo con id nuevo, y los originales no cambian.
-- **Aceptación** (`acceptOrder`): verifica el stock y, si alcanza, deja el pedido listo, descuenta el inventario, asigna el repartidor disponible más cercano (queda en camino) y notifica si el cliente tiene un correo real. Si falta stock, retorna los faltantes sin modificar nada.
+## 9. Conceptos de Kotlin aplicados
 
-## 6. Conceptos de Kotlin aplicados
-
-Rutas relativas a `app/src/main/java/cl/duoc/pizzeriaapp/`.
+`:utils/…`, `:data/…` y `:ui/…` son rutas relativas al paquete raíz de cada módulo (`cl.duoc.pizzeriaapp.utils`, `.data` y `.ui`).
 
 | Concepto | Dónde se usa |
 |---|---|
-| Variables, tipos y `const` | `domain/service/Constants.kt` (`const val TAX_RATE`, `val QUANTITY_RANGE: IntRange`) |
-| Operadores y `in` | `domain/service/Calculations.kt`, `calculateTotals`; `domain/service/Validations.kt`, `isValidQuantity` e `isWithinPromotionPeriod` |
-| `if`, `when` y `try` como expresión | `domain/service/Reports.kt`, `promotionPeriodLabel` (`if`); `domain/model/Order.kt`, `changeStatus` (`when`); `domain/service/OrderOperations.kt`, `combineOrders` (`try`) |
-| Strings y plantillas | `domain/service/Reports.kt`, `buildOrderSummary`; `domain/service/Validations.kt`, `formatPhone` (`replace`, `substring`) |
-| Funciones (con nombre, por defecto, de extensión, referencias) | `domain/service/Promotions.kt`, `findPromotionalProducts` (`::isPromotional`); `ui/home/HomeContent.kt`, `Product.toMenuItem()` |
-| Colecciones | `domain/service/Inventory.kt`, `calculateRequiredIngredients` (`flatMap`, `groupBy`, `mapValues`) y `findMissingIngredients` (`mapNotNull`); `domain/service/Registries.kt` (`mutableSetOf`) |
-| Arreglos | `domain/service/Reports.kt`, `buildDailyReport(orders: Array<Order>)` |
-| POO, herencia y modificadores | `domain/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `domain/model/Product.kt` (`abstract`) → `Pizza` (`open`) → `FeaturedPizza`; `domain/model/Order.kt` (`private set`) |
-| `enum class` | `domain/model/OrderStatus.kt` y `domain/model/ProductCategory.kt` (propiedad `label`) |
-| `object` | `domain/service/OrderIdGenerator.kt` (`AtomicInteger`, `internal fun reset()`) |
-| `data class` y `sealed interface` | `domain/service/Reports.kt`, `ReportSection`; `domain/service/OrderOperations.kt`, `OrderAcceptance` (`Accepted`, `Rejected`) |
-| Excepciones, `require` y `check` | `domain/model/Order.kt`, `plus`; `domain/service/Inventory.kt`, `restock`; `domain/service/Reports.kt`, `buildInventoryErrorDemo` (`try`/`catch`) |
-| `Result` | `domain/service/OrderOperations.kt`, `combineOrders` |
-| Null safety | `domain/model/Order.kt`, `deliveryPerson: DeliveryPerson?`; `domain/service/Reports.kt`, `buildNotification` (`?.takeIf`, `?.let`) y `buildOrderSummary` (`?:`) |
-| Regex | `domain/service/Constants.kt`, `EMAIL_REGEX`, `PHONE_REGEX`, `PHONE_SEPARATORS_REGEX`; `domain/service/Validations.kt` |
-| Ranges | `domain/service/Constants.kt`, `QUANTITY_RANGE` (`1..100`) y `PROMOTION_PERIOD` (`ClosedRange<LocalDate>`) |
-| Anotaciones | `domain/annotations/Promotional.kt` (`@Target`, `@Retention(RUNTIME)`); uso en `domain/model/FeaturedPizza.kt` y `domain/model/Combo.kt` |
-| Reflection (`kotlin-reflect`) | `domain/service/Promotions.kt` (`findAnnotation`); `domain/service/ClassInspector.kt` (`memberProperties`, `memberFunctions`, `declaredMemberFunctions`) |
-| Sobrecarga de operadores | `domain/model/Order.kt`, `operator fun plus` |
-| Desestructuración | `domain/model/Customer.kt` y `domain/model/Order.kt` (`component1..3`); `domain/service/AdvancedReport.kt`, `buildDestructuringSection`; `domain/service/Reports.kt`, `buildDailyReport` (`val (customer, _, total)`) |
-| Igualdad `==` y `===` | `domain/model/Product.kt` y `domain/model/Customer.kt` (`equals`, `hashCode`); `domain/service/AdvancedReport.kt`, `buildProductEquality` |
-| Jetpack Compose | `ui/home/HomeScreen.kt` (`LazyColumn`, `ElevatedCard`, `@Preview`); `MainActivity.kt` (`Greeting`, `stringResource`) |
-| `ViewModel` | `ui/home/HomeViewModel.kt`; `MainActivity.kt` (`by viewModels()`) |
+| Variables, tipos y `const` | `:data/service/Constants.kt` (`const val TAX_RATE`); `:utils/validation/ValidationConstants.kt` (`val QUANTITY_RANGE: IntRange`) |
+| `if`, `when` y `try` como expresión | `:data/report/Reports.kt`, `promotionPeriodLabel`; `:data/repository/PizzeriaRepository.kt`, `advanceOrderStatus` (`when`); `:utils/result/OperationResult.kt`, `runOperation` (`try`) |
+| Funciones de extensión y referencias | `:data/repository/OrderSnapshot.kt`, `Order.toSnapshot()`; `:ui/navigation/PizzeriaApp.kt` (`pizzeriaViewModel::addProduct`) |
+| Funciones genéricas e `inline` | `:utils/validation/Validations.kt`, `isWithinRange<T : Comparable<T>>`; `:utils/result/OperationResult.kt`, `inline fun <T> runOperation` |
+| Colecciones | `:data/service/Inventory.kt` (`flatMap`, `groupBy`, `mapNotNull`); `:data/repository/PizzeriaRepository.kt` (`groupingBy().eachCount()`); `:data/cart/Cart.kt` (`flatMap`, `filterNot`) |
+| POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:ui/home/HomeContent.kt` |
+| `enum class` | `:data/model/OrderStatus.kt`, `ProductCategory.kt`; `:ui/navigation/PizzeriaTab.kt` (con `@StringRes` y `@DrawableRes`) |
+| `object` y `companion object` | `:data/service/OrderIdGenerator.kt`; `:ui/state/PizzeriaViewModel.kt`, `Factory` |
+| `data class` | `:data/repository/PizzeriaSummary.kt`, `OrderSnapshot.kt`; `:data/cart/Cart.kt`; estados de formularios en `:ui` |
+| `sealed class` / `sealed interface` | `:utils/result/OperationResult.kt`; `:data/service/OrderOperations.kt`, `OrderAcceptance` |
+| Inmutabilidad | `:data/cart/Cart.kt` (cada operación retorna un carrito nuevo); `OrderSnapshot` |
+| Excepciones, `require` y `check` | `:data/repository/PizzeriaRepository.kt` (`require`, `requireNotNull`, `checkNotNull`); `:data/model/Order.kt`, `plus` |
+| Null safety | `:data/model/Order.kt`, `deliveryPerson: DeliveryPerson?`; `:ui/home/HomeSummaryScreen.kt`, `summaryMessage` |
+| Regex y ranges | `:utils/validation/ValidationConstants.kt`, `EMAIL_REGEX`, `PHONE_REGEX`, `QUANTITY_RANGE`; `:data/service/Constants.kt`, `PROMOTION_PERIOD` |
+| Anotaciones y reflection | `:data/annotations/Promotional.kt`; `:data/service/Promotions.kt` (`findAnnotation`); `:utils/reflection/ClassInspector.kt` (`memberProperties`, `memberFunctions`) |
+| Sobrecarga de operadores y desestructuración | `:data/model/Order.kt` (`operator fun plus`, `component1..3`); `:data/model/Customer.kt` |
+| Igualdad `==` y `===` | `:data/model/Product.kt` y `Customer.kt` (`equals`, `hashCode`); `:data/repository/PizzeriaRepository.kt`, `registerCustomer` (`===`) |
+| Coroutines | `:data/repository/PizzeriaRepository.kt` (`suspend`, `withContext`, `Mutex.withLock`); `:ui/state/PizzeriaViewModel.kt` (`viewModelScope.launch`) |
+| ViewModel y LiveData | `:ui/state/PizzeriaViewModel.kt` (`MutableLiveData` privados, `LiveData` públicos); `:ui/navigation/PizzeriaApp.kt` (`observeAsState`) |
+| Compose y state hoisting | `:ui/customers/CustomersScreen.kt` (`CustomerForm` sin estado, `rememberSaveable` con `Saver`); `:ui/components/` |
 
-## 7. Equivalencias de nombres
+## 10. Equivalencias de nombres
 
 | Español | Código | Archivo |
 |---|---|---|
-| Usuario | `User` | `domain/model/User.kt` |
-| Cliente | `Customer` | `domain/model/Customer.kt` |
-| Repartidor | `DeliveryPerson` | `domain/model/DeliveryPerson.kt` |
-| Pedido | `Order` | `domain/model/Order.kt` |
-| Estado del pedido (`estadoPedido`) | `OrderStatus` | `domain/model/OrderStatus.kt` |
-| Producto | `Product` | `domain/model/Product.kt` |
-| Categoría de producto | `ProductCategory` | `domain/model/ProductCategory.kt` |
-| Pizza | `Pizza` | `domain/model/Pizza.kt` |
-| Pizza destacada | `FeaturedPizza` | `domain/model/FeaturedPizza.kt` |
-| Bebida | `Beverage` | `domain/model/Beverage.kt` |
-| Ingrediente adicional | `ExtraIngredient` | `domain/model/ExtraIngredient.kt` |
-| Combo | `Combo` | `domain/model/Combo.kt` |
-| `@Promocionable` | `@Promotional` | `domain/annotations/Promotional.kt` |
-| `detallarProducto()` | `describeProduct()` | `domain/model/Product.kt` |
-| `entregarPedido()` | `deliverOrder()` | `domain/model/DeliveryPerson.kt` |
-| Combinar pedidos con `+` | `Order.plus` | `domain/model/Order.kt` |
-| Generador de ids de pedido | `OrderIdGenerator` | `domain/service/OrderIdGenerator.kt` |
-| Sección de reporte | `ReportSection` | `domain/service/Reports.kt` |
-| Pantalla de inicio | `HomeScreen` | `ui/home/HomeScreen.kt` |
+| Usuario | `User` | `:data/model/User.kt` |
+| Cliente | `Customer` | `:data/model/Customer.kt` |
+| Repartidor | `DeliveryPerson` | `:data/model/DeliveryPerson.kt` |
+| Pedido | `Order` | `:data/model/Order.kt` |
+| Estado del pedido (`estadoPedido`) | `OrderStatus` | `:data/model/OrderStatus.kt` |
+| Producto | `Product` | `:data/model/Product.kt` |
+| Categoría de producto | `ProductCategory` | `:data/model/ProductCategory.kt` |
+| Pizza | `Pizza` | `:data/model/Pizza.kt` |
+| Pizza destacada | `FeaturedPizza` | `:data/model/FeaturedPizza.kt` |
+| Bebida | `Beverage` | `:data/model/Beverage.kt` |
+| Ingrediente adicional | `ExtraIngredient` | `:data/model/ExtraIngredient.kt` |
+| Combo | `Combo` | `:data/model/Combo.kt` |
+| `@Promocionable` | `@Promotional` | `:data/annotations/Promotional.kt` |
+| `detallarProducto()` | `describeProduct()` | `:data/model/Product.kt` |
+| `entregarPedido()` | `deliverOrder()` | `:data/model/DeliveryPerson.kt` |
+| Combinar pedidos con `+` | `Order.plus` | `:data/model/Order.kt` |
+| Generador de ids de pedido | `OrderIdGenerator` | `:data/service/OrderIdGenerator.kt` |
+| Carrito y línea del carrito | `Cart`, `CartLine` | `:data/cart/Cart.kt` |
+| Repositorio de la pizzería | `PizzeriaRepository` | `:data/repository/PizzeriaRepository.kt` |
+| Resumen (clientes, pedidos, último cliente) | `PizzeriaSummary` | `:data/repository/PizzeriaSummary.kt` |
+| Copia de un pedido para la interfaz | `OrderSnapshot` | `:data/repository/OrderSnapshot.kt` |
+| Resultado de una operación | `OperationResult` (`Success`, `Failure`) | `:utils/result/OperationResult.kt` |
+| Estado de la app (ViewModel) | `PizzeriaViewModel` | `:ui/state/PizzeriaViewModel.kt` |
+| Pestaña / pantalla de inicio | `PizzeriaTab.HOME`, `HomeSummaryScreen` | `:ui/navigation/PizzeriaTab.kt`, `:ui/home/HomeSummaryScreen.kt` |
+| Pantallas de clientes, productos y pedidos | `CustomersScreen`, `ProductsScreen`, `OrdersScreen` | `:ui/customers/`, `:ui/products/`, `:ui/orders/` |
 
 Ingredientes del inventario (clave → etiqueta): `dough` → masa, `sauce` → salsa, `cheese` → queso, `pepperoni` → pepperoni, `vegetables` → verduras.
 
-## 8. Decisiones de diseño
+## 11. Decisiones de diseño
 
-### Separación dominio / interfaz
+### Módulos y criterio de separación
 
-El paquete `domain` no depende de Android y no lee ni imprime nada: recibe datos y devuelve resultados. Por ejemplo, los reportes devuelven `ReportSection(title, lines)` y `acceptOrder` devuelve un `OrderAcceptance`; es la pantalla la que decide cómo mostrarlos. Gracias a eso, toda la lógica se prueba con pruebas JVM rápidas, sin necesidad de un emulador.
+Si un archivo necesita algo de `cl.duoc.pizzeriaapp.data.model`, va en `:data`; si no conoce el negocio, va en `:utils`. Por eso `isWithinPromotionPeriod` está en `:data` y usa `isWithinRange` de `:utils`, y el inspector de clases genérico está en `:utils` mientras que la descripción de `Order`, `Product` y `Customer` está en `:data`.
 
-### Generador de ids
+### `OperationResult` en lugar de excepciones hacia la interfaz
 
-`OrderIdGenerator` entrega los ids de todos los pedidos, en orden desde 1. Al combinar dos pedidos con `+` se genera un id nuevo, y solo se permite combinar pedidos de la misma fecha: así un pedido fuera del periodo de promoción no recibe un descuento que no le corresponde.
+Las reglas se expresan con `require` y `check`, y `runOperation` convierte esos errores en `Failure` con su mensaje en español. Hace lo mismo con un número o una fecha mal escritos. Cualquier otra excepción se propaga, para no ocultar errores de programación.
 
-Como el generador guarda estado, `HomeViewModel` arma el contenido de la pantalla una sola vez y los ids no cambian al rotar el teléfono. En las pruebas se reinicia con `reset()`.
+### Repositorio con `Mutex` y copias inmutables
 
-### Formato de teléfono
+El repositorio guarda todo en memoria y protege el estado con un `Mutex`; una prueba registra 50 clientes en paralelo y no pierde ninguno. Entrega `OrderSnapshot` en lugar de `Order`: un pedido cambia de estado, y si la interfaz recibiera la misma instancia, Compose no notaría el cambio.
 
-Todos los teléfonos se guardan como `+CC (AAA) BBB-CCCC`: se quitan espacios, guiones, paréntesis y "+", y deben quedar exactamente 12 dígitos (2 de código de país y 10 de número). El resultado usa siempre los mismos dígitos que se ingresaron, sin agregar prefijos. Por ahora no se aceptan códigos de país de 1 o 3 dígitos.
+### Mensajes de una sola vez
 
-### Desugaring
+`message` es un `LiveData<String?>`. La interfaz lo muestra en un Snackbar y llama a `onMessageShown()` para no repetirlo. El Snackbar se lanza en su propio scope, para que consumir el mensaje no lo cancele.
 
-No hace falta: el `minSdk` es 26 y `java.time.LocalDate` está disponible desde esa versión. Si algún día se baja el `minSdk`, habrá que activarlo.
+### Formularios
 
-### Otros detalles
+Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, y los errores se calculan con funciones puras probadas en JVM. Solo se muestran los errores de los campos que el usuario ya tocó. Las acciones reciben `onSuccess`, así que un formulario se limpia solo si la operación salió bien.
 
-- `kotlin-reflect` usa la misma versión que Kotlin (`version.ref = "kotlin"` en el catálogo).
-- Se actualizaron `espresso-core` (3.7.0) y `androidx.test.ext:junit` (1.3.0) respecto de la plantilla, porque Espresso 3.5.1 no funciona en API 35 o superior.
-- Los textos fijos de la pantalla están en `strings.xml`; los títulos de cada reporte vienen del dominio, junto con sus datos.
+### Ids y Conceptos
+
+`OrderIdGenerator` es global, para que dos pedidos nunca compartan id. `PizzeriaApp()` crea primero el ViewModel de Conceptos (que usa los ids #1 a #7) y después el de la pizzería, cuyos pedidos empiezan en #8.
+
+### Otros
+
+- **Desugaring:** no hace falta, porque el `minSdk` es 26 y `java.time` está disponible desde esa versión.
+- **Íconos de la barra:** son vectores propios con trazos de Material Icons, para no agregar `material-icons-core` solo por cinco íconos.
+
+### Limitaciones conocidas
+
+- Los datos viven en memoria: al cerrar la app se vuelve a los datos de ejemplo.
+- Los repartidores no se liberan tras entregar; con los datos de ejemplo hay dos entregas posibles (Matías y Carlos).
+- Los productos nuevos no consumen ingredientes y no se puede reabastecer el inventario desde la app.
+- No se pueden editar ni eliminar clientes, productos o pedidos.
+- El build release usa R8. Antes de publicarlo habría que agregar reglas para conservar `@Promotional` y los metadatos que usa la reflection.
