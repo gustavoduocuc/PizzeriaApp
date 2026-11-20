@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pruebas del inspector de clases por reflection. */
-class ClassInspectorTest {
+class DomainClassesTest {
 
     private val orderLines = describeClassStructure(Order::class).lines()
 
