@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,13 +11,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -21,11 +29,23 @@ import cl.duoc.pizzeriaapp.data.model.OrderStatus
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.motion.HOME_ENTRANCE_BLOCKS
+import cl.duoc.pizzeriaapp.ui.motion.HomeEntranceEnter
+import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
 import cl.duoc.pizzeriaapp.utils.format.formatAmount
 import java.time.LocalDate
 
 /** Etiqueta de pruebas de la tarjeta de resumen de Inicio. */
 const val SUMMARY_CARD_TAG = "summary_card"
+
+/** Etiqueta de pruebas de cada bloque de la entrada de Inicio, seguida de su índice (0, 1 o 2). */
+const val HOME_ENTRANCE_TAG_PREFIX = "home_entrance_"
+
+/**
+ * true cuando el bloque de la entrada de Inicio terminó su Fade In. Las pruebas la usan porque
+ * assertIsDisplayed no considera el alpha: un bloque con alpha 0 cuenta como mostrado.
+ */
+val HomeEntranceVisible = SemanticsPropertyKey<Boolean>("HomeEntranceVisible")
 
 /** Cantidad máxima de pedidos recientes que muestra Inicio. */
 private const val RECENT_ORDERS_LIMIT = 5
@@ -33,24 +53,71 @@ private const val RECENT_ORDERS_LIMIT = 5
 /**
  * Pestaña Inicio: saludo, tarjeta de resumen y últimos pedidos (del más reciente al más antiguo).
  * [summary] es null mientras se cargan los datos.
+ *
+ * Si [animateEntrance] es true, los tres bloques aparecen con un Fade In escalonado y se llama a
+ * [onEntranceStarted] para que la entrada no se repita; si es false, se muestran de inmediato.
  */
 @Composable
-fun HomeSummaryScreen(summary: PizzeriaSummary?, orders: List<OrderSnapshot>, modifier: Modifier = Modifier) {
+fun HomeSummaryScreen(
+    summary: PizzeriaSummary?,
+    orders: List<OrderSnapshot>,
+    modifier: Modifier = Modifier,
+    animateEntrance: Boolean = false,
+    onEntranceStarted: () -> Unit = {}
+) {
     val recentOrders = orders.takeLast(RECENT_ORDERS_LIMIT).reversed()
+    // Patrón para animar en la primera composición: el estado empieza en false y su destino es true.
+    // Está en remember, así que la entrada sigue aunque animateEntrance cambie a false durante la animación.
+    val entranceStates = remember {
+        List(HOME_ENTRANCE_BLOCKS) { MutableTransitionState(!animateEntrance).apply { targetState = true } }
+    }
+    if (animateEntrance) {
+        LaunchedEffect(Unit) { onEntranceStarted() }
+    }
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item(key = "greeting") { Greeting() }
-        if (summary != null) {
-            item(key = "summary") { SummaryCard(summary) }
+        item(key = "greeting") {
+            EntranceBlock(entranceStates, index = 0) { Greeting() }
         }
-        item(key = "recent_orders_title") { BlockHeader(stringResource(R.string.recent_orders_title)) }
-        if (recentOrders.isEmpty()) {
-            item(key = "no_orders") { Text(stringResource(R.string.no_orders)) }
+        // Siempre presente, aunque el resumen aún no llegue, para que su bloque exista desde el primer frame.
+        item(key = "summary") {
+            EntranceBlock(entranceStates, index = 1) {
+                if (summary != null) SummaryCard(summary)
+            }
         }
-        items(recentOrders, key = { it.id }) { RecentOrderCard(it) }
+        item(key = "recent_orders") {
+            EntranceBlock(entranceStates, index = 2) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BlockHeader(stringResource(R.string.recent_orders_title))
+                    if (recentOrders.isEmpty()) Text(stringResource(R.string.no_orders))
+                    recentOrders.forEach { key(it.id) { RecentOrderCard(it) } }
+                }
+            }
+        }
+    }
+}
+
+/** Bloque de la entrada escalonada de Inicio: aparece con el Fade In de su posición ([index]). */
+@Composable
+private fun EntranceBlock(
+    states: List<MutableTransitionState<Boolean>>,
+    index: Int,
+    content: @Composable () -> Unit
+) {
+    val state = states[index]
+    AnimatedVisibility(
+        visibleState = state,
+        enter = HomeEntranceEnter[index],
+        exit = ExitTransition.None,
+        label = "home_entrance_$index",
+        modifier = Modifier
+            .testTag("$HOME_ENTRANCE_TAG_PREFIX$index")
+            .semantics { this[HomeEntranceVisible] = state.isIdle && state.currentState }
+    ) {
+        content()
     }
 }
 
@@ -79,7 +146,11 @@ fun SummaryCard(summary: PizzeriaSummary, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text(text = summaryMessage(summary), style = MaterialTheme.typography.bodyLarge)
+            // El texto se calcula antes porque summaryMessage es @Composable; al cambiar, hace un fundido cruzado.
+            val message = summaryMessage(summary)
+            AnimatedContent(targetState = message, transitionSpec = { TextCrossfade }, label = "summary_text") {
+                Text(text = it, style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }

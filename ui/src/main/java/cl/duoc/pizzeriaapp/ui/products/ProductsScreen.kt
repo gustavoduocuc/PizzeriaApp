@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,8 @@ import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.sample.createMenu
 import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.OptionSelector
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
 import cl.duoc.pizzeriaapp.ui.components.ValidatedTextField
@@ -54,16 +57,23 @@ private val ProductFormStateSaver: Saver<ProductFormState, Any> = listSaver(
 /**
  * Pestaña Productos: formulario para agregar un producto y el menú con categoría, precio y la marca de
  * promoción detectada por anotación. [onAddProduct] recibe una función para limpiar el formulario si tiene éxito.
+ *
+ * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
  */
 @Composable
 fun ProductsScreen(
     products: List<Product>,
     onAddProduct: (name: String, price: Double, category: ProductCategory, onSuccess: () -> Unit) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    section: ScreenSection = ScreenSection.TOP,
+    onSectionShown: () -> Unit = {}
 ) {
     var formState by rememberSaveable(stateSaver = ProductFormStateSaver) { mutableStateOf(ProductFormState()) }
+    val listState = rememberLazyListState()
+    ScrollToSectionEffect(listState, section, onSectionShown)
     LazyColumn(
         modifier = modifier,
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

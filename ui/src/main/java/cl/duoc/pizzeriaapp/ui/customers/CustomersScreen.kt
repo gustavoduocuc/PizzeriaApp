@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -26,6 +27,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
 import cl.duoc.pizzeriaapp.ui.components.ValidatedTextField
 import cl.duoc.pizzeriaapp.ui.home.BlockHeader
@@ -55,16 +58,23 @@ private val CustomerFormStateSaver: Saver<CustomerFormState, Any> = listSaver(
 /**
  * Pestaña Clientes: formulario de registro y lista de clientes registrados. Guarda el estado del formulario
  * y llama a [onRegister], que recibe una función para limpiar el formulario si el registro tiene éxito.
+ *
+ * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
  */
 @Composable
 fun CustomersScreen(
     customers: List<Customer>,
     onRegister: (state: CustomerFormState, onSuccess: () -> Unit) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    section: ScreenSection = ScreenSection.TOP,
+    onSectionShown: () -> Unit = {}
 ) {
     var formState by rememberSaveable(stateSaver = CustomerFormStateSaver) { mutableStateOf(CustomerFormState()) }
+    val listState = rememberLazyListState()
+    ScrollToSectionEffect(listState, section, onSectionShown)
     LazyColumn(
         modifier = modifier,
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

@@ -13,13 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.pizzeriaapp.data.cart.Cart
@@ -34,8 +30,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Composable raíz de la app: barra de navegación inferior con las cinco pestañas, Snackbar para los
- * mensajes de resultado y el contenido de la pestaña seleccionada. Obtiene los ViewModels y observa
- * sus LiveData; las pantallas reciben datos simples.
+ * mensajes de resultado y el contenido del destino actual, con transición Fade Out / Fade In.
+ * Obtiene los ViewModels y observa sus LiveData; las pantallas reciben datos simples. El destino
+ * vive en [PizzeriaViewModel] y toda navegación pasa por [PizzeriaViewModel.navigateTo].
  */
 @Composable
 fun PizzeriaApp(modifier: Modifier = Modifier) {
@@ -50,8 +47,8 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
     val products by pizzeriaViewModel.products.observeAsState(emptyList())
     val cart by pizzeriaViewModel.cart.observeAsState(Cart())
     val message by pizzeriaViewModel.message.observeAsState()
+    val navigationTarget by pizzeriaViewModel.navigationTarget.observeAsState(NavigationTarget(AppDestination.HOME))
 
-    var selectedTab by rememberSaveable { mutableStateOf(PizzeriaTab.HOME) }
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
 
@@ -69,44 +66,58 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar {
-                PizzeriaTab.entries.forEach { tab ->
+                AppDestination.entries.forEach { destination ->
                     NavigationBarItem(
-                        selected = tab == selectedTab,
-                        onClick = { selectedTab = tab },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) }
+                        selected = destination == navigationTarget.destination,
+                        onClick = { pizzeriaViewModel.navigateTo(NavigationTarget(destination)) },
+                        // La etiqueta ya describe la pestaña; el ícono es decorativo.
+                        icon = { Icon(destination.icon, contentDescription = null) },
+                        label = { Text(stringResource(destination.labelRes)) }
                     )
                 }
             }
         }
     ) { innerPadding ->
-        val contentModifier = Modifier.padding(innerPadding)
-        when (selectedTab) {
-            PizzeriaTab.HOME -> HomeSummaryScreen(summary, orders, contentModifier)
-            PizzeriaTab.CUSTOMERS -> CustomersScreen(
-                customers = customers,
-                onRegister = { form, onSuccess ->
-                    pizzeriaViewModel.registerCustomer(form.name, form.address, form.phone, form.email, onSuccess)
-                },
-                modifier = contentModifier
-            )
-            PizzeriaTab.PRODUCTS -> ProductsScreen(
-                products = products,
-                onAddProduct = pizzeriaViewModel::addProduct,
-                modifier = contentModifier
-            )
-            PizzeriaTab.ORDERS -> OrdersScreen(
-                customers = customers,
-                products = products,
-                cart = cart,
-                orders = orders,
-                onAddToCart = pizzeriaViewModel::addToCart,
-                onRemoveFromCart = pizzeriaViewModel::removeFromCart,
-                onConfirm = pizzeriaViewModel::createOrder,
-                onAdvanceStatus = pizzeriaViewModel::advanceOrderStatus,
-                modifier = contentModifier
-            )
-            PizzeriaTab.CONCEPTS -> ConceptsScreen(conceptsViewModel.content, contentModifier)
+        val section = navigationTarget.section
+        FadeScreenHost(
+            currentDestination = navigationTarget.destination,
+            modifier = Modifier.padding(innerPadding)
+        ) { destination ->
+            when (destination) {
+                AppDestination.HOME -> HomeSummaryScreen(
+                    summary = summary,
+                    orders = orders,
+                    animateEntrance = !pizzeriaViewModel.introPlayed,
+                    onEntranceStarted = pizzeriaViewModel::onIntroPlayed
+                )
+                AppDestination.CUSTOMERS -> CustomersScreen(
+                    customers = customers,
+                    onRegister = { form, onSuccess ->
+                        pizzeriaViewModel.registerCustomer(form.name, form.address, form.phone, form.email, onSuccess)
+                    },
+                    section = section,
+                    onSectionShown = pizzeriaViewModel::onSectionShown
+                )
+                AppDestination.PRODUCTS -> ProductsScreen(
+                    products = products,
+                    onAddProduct = pizzeriaViewModel::addProduct,
+                    section = section,
+                    onSectionShown = pizzeriaViewModel::onSectionShown
+                )
+                AppDestination.ORDERS -> OrdersScreen(
+                    customers = customers,
+                    products = products,
+                    cart = cart,
+                    orders = orders,
+                    onAddToCart = pizzeriaViewModel::addToCart,
+                    onRemoveFromCart = pizzeriaViewModel::removeFromCart,
+                    onConfirm = pizzeriaViewModel::createOrder,
+                    onAdvanceStatus = pizzeriaViewModel::advanceOrderStatus,
+                    section = section,
+                    onSectionShown = pizzeriaViewModel::onSectionShown
+                )
+                AppDestination.CONCEPTS -> ConceptsScreen(conceptsViewModel.content)
+            }
         }
     }
 }

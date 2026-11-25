@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.orders
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -40,6 +42,13 @@ import cl.duoc.pizzeriaapp.data.service.OrderTotals
 import cl.duoc.pizzeriaapp.data.service.TAX_RATE
 import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
 import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.components.FadingColumnItems
+import cl.duoc.pizzeriaapp.ui.components.FieldError
+import cl.duoc.pizzeriaapp.ui.components.rememberLastNonNull
+import cl.duoc.pizzeriaapp.ui.motion.ItemEnter
+import cl.duoc.pizzeriaapp.ui.motion.ItemExit
+import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.OptionSelector
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
 import cl.duoc.pizzeriaapp.ui.components.ValidatedTextField
@@ -74,6 +83,8 @@ private val OrderFormStateSaver: Saver<OrderFormState, Any> = listSaver(
  * Pestaña Pedidos: formulario de pedido con carrito y vista previa de totales, y la lista de pedidos
  * (del más reciente al más antiguo) con el botón para avanzar su estado. El carrito vive en el ViewModel;
  * [onConfirm] recibe una función para limpiar las notas si el pedido se crea.
+ *
+ * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
  */
 @Composable
 fun OrdersScreen(
@@ -85,11 +96,16 @@ fun OrdersScreen(
     onRemoveFromCart: (product: Product) -> Unit,
     onConfirm: (customer: Customer, date: LocalDate, notes: String?, onSuccess: () -> Unit) -> Unit,
     onAdvanceStatus: (orderId: Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    section: ScreenSection = ScreenSection.TOP,
+    onSectionShown: () -> Unit = {}
 ) {
     var formState by rememberSaveable(stateSaver = OrderFormStateSaver) { mutableStateOf(OrderFormState()) }
+    val listState = rememberLazyListState()
+    ScrollToSectionEffect(listState, section, onSectionShown)
     LazyColumn(
         modifier = modifier,
+        state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -168,9 +184,7 @@ fun OrderForm(
                 modifier = Modifier.width(110.dp).testTag(ORDER_QUANTITY_FIELD_TAG)
             )
         }
-        state.visibleError(OrderField.QUANTITY)?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
+        FieldError(state.visibleError(OrderField.QUANTITY))
         OutlinedButton(
             onClick = onAddToCart,
             enabled = state.canAddToCart,
@@ -187,8 +201,11 @@ fun OrderForm(
             singleLine = false
         )
         val date = state.dateValue
-        if (!cart.isEmpty && date != null) {
-            TotalsPreview(calculateOrderTotals(cart.products(), date))
+        val totals = if (!cart.isEmpty && date != null) calculateOrderTotals(cart.products(), date) else null
+        // Mientras sale, sigue mostrando los últimos totales calculados.
+        val shownTotals = rememberLastNonNull(totals)
+        AnimatedVisibility(visible = totals != null, enter = ItemEnter, exit = ItemExit, label = "totals_preview") {
+            shownTotals?.let { TotalsPreview(it) }
         }
         Button(
             onClick = onConfirm,
@@ -200,7 +217,10 @@ fun OrderForm(
     }
 }
 
-/** Líneas del carrito con su subtotal y el botón para quitarlas, o el aviso de carrito vacío. */
+/**
+ * Líneas del carrito con su subtotal y el botón para quitarlas, o el aviso de carrito vacío.
+ * Las líneas aparecen y desaparecen con fade.
+ */
 @Composable
 fun CartLines(cart: Cart, onRemove: (Product) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
@@ -208,7 +228,7 @@ fun CartLines(cart: Cart, onRemove: (Product) -> Unit, modifier: Modifier = Modi
         if (cart.isEmpty) {
             Text(text = stringResource(R.string.cart_empty), style = MaterialTheme.typography.bodyMedium)
         }
-        cart.lines.forEach { line ->
+        FadingColumnItems(items = cart.lines, key = { it.product }, label = "cart_line") { line ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(
