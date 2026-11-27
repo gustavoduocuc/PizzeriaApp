@@ -14,7 +14,7 @@ import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.MENU_OPTION_TAG_PREFIX
 import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import cl.duoc.pizzeriaapp.ui.navigation.menuOptions
-import cl.duoc.pizzeriaapp.ui.orders.CONFIRM_ORDER_BUTTON_TAG
+import cl.duoc.pizzeriaapp.ui.orders.ORDER_QUANTITY_FIELD_TAG
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +53,7 @@ class MenuTest {
         option("new_order").performClick()
         option("new_order").assertDoesNotExist()
         composeRule.onNodeWithTag(destinationTag(AppDestination.ORDERS)).assertIsSelected()
-        composeRule.onNodeWithTag(CONFIRM_ORDER_BUTTON_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(ORDER_QUANTITY_FIELD_TAG).assertIsDisplayed()
     }
 
     @Test

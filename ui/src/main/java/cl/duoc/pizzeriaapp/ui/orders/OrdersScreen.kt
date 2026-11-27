@@ -45,6 +45,7 @@ import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.components.FadingColumnItems
 import cl.duoc.pizzeriaapp.ui.components.FieldError
 import cl.duoc.pizzeriaapp.ui.components.rememberLastNonNull
+import cl.duoc.pizzeriaapp.ui.motion.EmptyStateEnter
 import cl.duoc.pizzeriaapp.ui.motion.ItemEnter
 import cl.duoc.pizzeriaapp.ui.motion.ItemExit
 import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
@@ -226,13 +227,14 @@ fun OrderForm(
 
 /**
  * Líneas del carrito con su subtotal y el botón para quitarlas, o el aviso de carrito vacío.
- * Las líneas aparecen y desaparecen con fade.
+ * Las líneas y el aviso aparecen y desaparecen con fade.
  */
 @Composable
 fun CartLines(cart: Cart, onRemove: (Product) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(text = stringResource(R.string.cart_title), style = MaterialTheme.typography.titleSmall)
-        if (cart.isEmpty) {
+        // El aviso entra después de que termina la salida de la última línea, para no superponerse con ella.
+        AnimatedVisibility(visible = cart.isEmpty, enter = EmptyStateEnter, exit = ItemExit, label = "cart_empty") {
             Text(text = stringResource(R.string.cart_empty), style = MaterialTheme.typography.bodyMedium)
         }
         FadingColumnItems(items = cart.lines, key = { it.product }, label = "cart_line") { line ->

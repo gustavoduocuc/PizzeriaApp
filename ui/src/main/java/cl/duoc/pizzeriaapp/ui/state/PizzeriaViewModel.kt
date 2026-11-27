@@ -1,6 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.state
 
 import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
@@ -28,6 +29,7 @@ import cl.duoc.pizzeriaapp.utils.result.OperationResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Estado de la pizzería para la interfaz. Expone de solo lectura el resumen, los clientes, los productos,
@@ -256,13 +258,32 @@ class PizzeriaViewModel(
         /** Mensaje de una excepción sin texto propio. */
         const val UNEXPECTED_ERROR_MESSAGE = "No se pudo completar la operación"
 
+        /** Latencia que la factory aplica en debug. */
+        private var debugLatency: SimulatedLatency = SimulatedLatency.DEBUG
+
+        /**
+         * Cambia la latencia de debug de los ViewModels que se creen desde ahora. Las pruebas instrumentadas la
+         * alargan antes de abrir la app, para observar los estados de progreso sin depender de la velocidad
+         * del dispositivo. Recibe milisegundos porque `:app` no depende de `:data`.
+         */
+        @VisibleForTesting
+        fun overrideDebugLatency(readMillis: Long, writeMillis: Long) {
+            debugLatency = SimulatedLatency(read = readMillis.milliseconds, write = writeMillis.milliseconds)
+        }
+
+        /** Vuelve a la latencia de debug por defecto. */
+        @VisibleForTesting
+        fun resetDebugLatency() {
+            debugLatency = SimulatedLatency.DEBUG
+        }
+
         /**
          * Crea el ViewModel con el repositorio y el estado guardado de la pantalla. En debug el repositorio
-         * simula la latencia de una fuente de datos real, para que el progreso se perciba.
+         * simula la latencia de una fuente de datos real ([debugLatency]), para que el progreso se perciba.
          */
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val latency = if (BuildConfig.DEBUG) SimulatedLatency.DEBUG else SimulatedLatency.NONE
+                val latency = if (BuildConfig.DEBUG) debugLatency else SimulatedLatency.NONE
                 PizzeriaViewModel(PizzeriaRepository(simulatedLatency = latency), createSavedStateHandle())
             }
         }

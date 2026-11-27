@@ -19,23 +19,27 @@ import cl.duoc.pizzeriaapp.ui.navigation.MENU_OPTION_TAG_PREFIX
 import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 /**
  * Pruebas de UI de los indicadores de progreso. La latencia simulada de debug corre en el dispatcher del
- * repositorio (tiempo real), no en el reloj de Compose: por eso esperan con waitUntil.
+ * repositorio (tiempo real), no en el reloj de Compose: por eso esperan con waitUntil. [SlowLatencyRule]
+ * la alarga antes de abrir la actividad, para que los mensajes duren lo suficiente en un dispositivo lento.
  */
 @RunWith(AndroidJUnit4::class)
 class ProgressTest {
 
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(SlowLatencyRule()).around(composeRule)
 
     private val initialSummary = "Clientes registrados: 3\nPedidos realizados: 3\nÚltimo cliente registrado: Pedro Soto"
 
     private fun exists(text: String) = composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    private fun waitFor(timeoutMillis: Long = 5_000, condition: () -> Boolean) =
+    private fun waitFor(timeoutMillis: Long = 10_000, condition: () -> Boolean) =
         composeRule.waitUntil(timeoutMillis = timeoutMillis, condition = condition)
 
     @Test

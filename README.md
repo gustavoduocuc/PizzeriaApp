@@ -12,7 +12,7 @@ El código está en inglés; los comentarios, la documentación y los textos de 
 |---|---|
 | Android Studio | build `AI-262.10968.63`, con su JDK incluido (JBR 25) |
 | Android SDK | Platform `android-37.0`, Build Tools 36.0.0 |
-| AVD | `Medium_Phone_API_37.0`: Medium Phone, API 37, imagen `google_apis_playstore` arm64-v8a |
+| AVD | `Medium_Phone_API_37.0`: Medium Phone, API 37, imagen `google_apis_playstore` arm64-v8a. Para la validación de UX también se usaron `Small_Phone` (API 37) y `Medium_Tablet` (API 36); ver [`docs/TESTING.md`](docs/TESTING.md). |
 | Gradle / AGP | 9.6.0 (wrapper) / 9.5.1 |
 | Kotlin | 2.2.10 (Kotlin integrado de AGP en los módulos Android y plugin `org.jetbrains.kotlin.jvm` en los módulos JVM) |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 37 / 37 |
@@ -175,11 +175,11 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 142 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 165 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
-| `./gradlew :data:test` | 96 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 21 pruebas de `:ui` |
-| `./gradlew connectedDebugAndroidTest` | 3 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :data:test` | 100 pruebas de `:data` |
+| `./gradlew :ui:testDebugUnitTest` | 40 pruebas de `:ui` |
+| `./gradlew connectedDebugAndroidTest` | 13 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 
 | Módulo | Clase de prueba | Cubre |
@@ -187,16 +187,93 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:utils` | `InputValidationTest` | Correo, teléfono, cantidad, texto obligatorio, número positivo, fecha y rangos |
 | `:utils` | `OperationResultTest` | Conversión de cada tipo de error en un mensaje en español |
 | `:utils` | `ClassInspectorTest`, `FormattingTest` | Inspector con una clase propia; formato de montos y textos |
-| `:data` | `PizzeriaRepositoryTest` | Estado inicial, registro de clientes, productos y pedidos, stock, avance de estado, resumen y 50 registros en paralelo |
+| `:data` | `PizzeriaRepositoryTest` | Carga inicial (una sola vez), registro de clientes, productos y pedidos, stock, avance de estado, resumen generado, latencia simulada y 50 registros en paralelo |
 | `:data` | `CartTest` | Agregar, agrupar, quitar, expandir y rango de cantidad |
 | `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
 | `:ui` | `PizzeriaViewModelTest` | LiveData iniciales, registrar cliente, mensaje de una sola vez, carrito y creación de pedidos (con y sin stock) |
 | `:ui` | `CustomerFormStateTest`, `ProductFormStateTest`, `OrderFormStateTest` | Errores, campos tocados y validez de cada formulario |
 | `:ui` | `HomeContentTest` | Contenido de la pestaña Conceptos |
+| `:ui` | `NavigationStateTest` | Destino y sección guardados y restaurados, entrada de Inicio una sola vez, "Actualizar resumen" |
+| `:ui` | `MenuOptionsTest` | Las 8 opciones del menú: ids, destinos, secciones, grupos y opción actual |
+| `:ui` | `LoadingStateTest` | Estado de carga: carga inicial, fallo de la fuente de datos, llamada repetida y operaciones simultáneas |
 | `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; registrar un cliente desde la app y ver el resumen actualizado; contenido de Conceptos |
+| `:app` (instrumentada) | `MotionTest` | Fade In de la entrada de Inicio y transición Inicio → Pedidos, con el reloj de Compose controlado |
+| `:app` (instrumentada) | `MenuTest` | Menú: 8 opciones, opción actual, navegación al formulario y a la lista, cierre con Atrás |
+| `:app` (instrumentada) | `ProgressTest` | "Cargando datos...", "Generando resumen..." y "Registrando cliente..." con el botón deshabilitado; usa `SlowLatencyRule` |
 
-## 7. Funcionalidades por pestaña
+## 7. Experiencia de usuario
+
+La app tiene animaciones de entrada y de transición, un menú desplegable en la barra superior y los indicadores de progreso de las operaciones. La validación en varios dispositivos, con sus resultados, ajustes y evidencias, está en [`docs/TESTING.md`](docs/TESTING.md).
+
+### Animaciones
+
+Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionTokens.kt`): `SHORT` 150 ms, `MEDIUM` 300 ms, `LONG` 600 ms y la curva `FastOutSlowInEasing`. Las transiciones son valores inmutables definidos una sola vez, y cada animación tiene una etiqueta (`label`) para el inspector de animaciones de Android Studio.
+
+| Dónde | Componente | Transición | Etiqueta |
+|---|---|---|---|
+| Entrada de Inicio: saludo, resumen y últimos pedidos, en cascada | `AnimatedVisibility` con `MutableTransitionState` (`HomeSummaryScreen`) | `HomeEntranceEnter`: Fade In `MEDIUM`, con 0, 150 y 300 ms de retraso. Solo la primera vez: no se repite al rotar. | `home_entrance_<i>` |
+| Cambio de pantalla, desde la barra, el riel o el menú | `AnimatedVisibility` por destino (`FadeScreenHost`) | `ScreenEnter` / `ScreenExit`: Fade In y Fade Out `MEDIUM` | `screen_<destino>` |
+| Título de la barra superior | `AnimatedContent` (`PizzeriaTopBar`) | `TextCrossfade`: sale el texto anterior en `SHORT` y entra el nuevo en `MEDIUM` | `top_bar_title` |
+| Tarjeta de resumen: progreso ↔ resumen | `AnimatedContent` (`SummaryCard`) | `TextCrossfade`, con un alto mínimo para que la tarjeta no cambie de tamaño | `summary_content` |
+| Errores de validación bajo los campos | `AnimatedVisibility` (`FieldError`) | `FieldErrorEnter` / `FieldErrorExit`: fade y expansión `SHORT` | `field_error` |
+| Líneas del carrito | `FadingColumnItems` | `ItemEnter` / `ItemExit`: fade y expansión `MEDIUM` | `cart_line` |
+| "El carrito está vacío" | `AnimatedVisibility` (`CartLines`) | `EmptyStateEnter`: entra después de la salida de la última línea | `cart_empty` |
+| Vista previa de totales | `AnimatedVisibility` (`OrderForm`) | `ItemEnter` / `ItemExit` | `totals_preview` |
+| Barra de progreso | `AnimatedVisibility` (`ProgressBanner`) | `IndicatorEnter` / `IndicatorExit`: fade `SHORT` | `progress_banner` |
+
+### Navegación y menú desplegable
+
+- **Navegación:** el destino actual vive en `PizzeriaViewModel` (`navigationTarget`), guardado en `SavedStateHandle`, así que sobrevive a la rotación. La barra inferior, el riel lateral y el menú navegan con la misma función, `navigateTo`.
+- **Riel lateral:** reemplaza a la barra inferior cuando el ancho es de 600 dp o más (tablet o teléfono en horizontal). Con poco alto (menos de 480 dp), solo el destino seleccionado muestra su etiqueta.
+- **Ancho del contenido:** en pantallas anchas mide como máximo 840 dp y queda centrado.
+- **Menú:** se abre con el botón ⋮ de la barra superior (`PizzeriaTopBar` → `DropdownMenu`). Tiene 8 opciones en 4 grupos separados por divisores. La opción que corresponde a la pantalla actual aparece en negrita con ✓. Atrás o un toque fuera cierran el menú.
+
+| Opción | Ícono | Destino |
+|---|---|---|
+| Registrar cliente | `PersonAdd` | Clientes, formulario |
+| Ver clientes | `People` | Clientes, lista |
+| Agregar producto | `AddCircle` | Productos, formulario |
+| Ver menú | `RestaurantMenu` | Productos, lista |
+| Nuevo pedido | `AddShoppingCart` | Pedidos, formulario |
+| Ver pedidos | `ReceiptLong` | Pedidos, lista |
+| Actualizar resumen | `Refresh` | Inicio; genera el resumen de nuevo |
+| Conceptos de Kotlin | `Info` | Conceptos |
+
+Al elegir una opción con sección (formulario o lista), la pantalla se desplaza a esa sección después de la transición (`ScrollToSectionEffect`). Los íconos vienen de `material-icons-extended`.
+
+### Indicadores de progreso
+
+- **Estado observable:** `PizzeriaViewModel.loadingState` es un `LiveData<LoadingState>` con dos valores:
+  - `Idle`;
+  - `Loading(messageRes)`, con el mensaje de la operación en curso.
+- **Un único camino:** toda operación asíncrona pasa por `launchWithProgress`, que hace lo siguiente:
+  1. publica `Loading` antes de lanzar la corrutina en `viewModelScope`;
+  2. vuelve a `Idle` en `finally`, también ante un error, cuyo mensaje se muestra en el Snackbar;
+  3. ignora una segunda ejecución de la misma operación mientras la primera sigue en curso.
+- **En la interfaz:** `PizzeriaApp` observa el estado con `observeAsState`. `rememberDelayedLoading` muestra el indicador solo si la operación dura más de 150 ms, para que no parpadee.
+
+| Operación | Mensaje | Indicador |
+|---|---|---|
+| Carga inicial | "Cargando datos..." | Circular, en la tarjeta de resumen de Inicio |
+| Actualizar resumen | "Generando resumen..." | Circular, en la tarjeta de resumen |
+| Registrar cliente | "Registrando cliente..." | Lineal, bajo la barra superior; "Registrar" deshabilitado |
+| Agregar producto | "Agregando producto..." | Lineal; "Agregar producto" deshabilitado |
+| Crear pedido | "Procesando pedido..." | Lineal; "Confirmar pedido" y "Avanzar estado" deshabilitados |
+| Avanzar estado | "Actualizando estado del pedido..." | Lineal; ídem |
+
+En debug, el repositorio simula la latencia de una fuente de datos real (`SimulatedLatency.DEBUG`): 1200 ms en lecturas y 600 ms en escrituras, para que el progreso se perciba en el emulador. En release y en las pruebas unitarias no hay latencia.
+
+### Pruebas realizadas
+
+- **Pruebas automatizadas:**
+  - `MotionTest`: animaciones con el reloj de Compose controlado;
+  - `MenuTest`: menú;
+  - `ProgressTest`: indicadores en la interfaz;
+  - `NavigationStateTest`, `MenuOptionsTest` y `LoadingStateTest`: estado, en JVM.
+- **Validación manual** en un teléfono pequeño, un teléfono mediano y una tablet, en vertical, horizontal y modo oscuro: los 7 casos, los resultados, los 12 ajustes realizados, el rendimiento y las 10 evidencias están en [`docs/TESTING.md`](docs/TESTING.md).
+
+## 8. Funcionalidades por pestaña
 
 | Pestaña | Qué hace |
 |---|---|
@@ -208,7 +285,7 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 Al abrir la app hay 3 clientes (Luis Rojas, Marta Silva y Pedro Soto), 3 pedidos (en preparación, listo y en camino) y 6 productos en el menú. El resultado de cada acción aparece en un Snackbar.
 
-## 8. Reglas de negocio vigentes
+## 9. Reglas de negocio vigentes
 
 Los valores están en `data/.../service/Constants.kt` y `utils/.../validation/ValidationConstants.kt`.
 
@@ -241,7 +318,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 - **Combinar pedidos con `+`** (demostración en Conceptos) exige el mismo cliente, la misma fecha y que ambos estén en preparación. El resultado es un pedido nuevo con id nuevo.
 - **Productos nuevos:** los agregados desde la app no consumen ingredientes.
 
-## 9. Conceptos de Kotlin aplicados
+## 10. Conceptos de Kotlin aplicados
 
 `:utils/…`, `:data/…` y `:ui/…` son rutas relativas al paquete raíz de cada módulo (`cl.duoc.pizzeriaapp.utils`, `.data` y `.ui`).
 
@@ -268,7 +345,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | ViewModel y LiveData | `:ui/state/PizzeriaViewModel.kt` (`MutableLiveData` privados, `LiveData` públicos); `:ui/navigation/PizzeriaApp.kt` (`observeAsState`) |
 | Compose y state hoisting | `:ui/customers/CustomersScreen.kt` (`CustomerForm` sin estado, `rememberSaveable` con `Saver`); `:ui/components/` |
 
-## 10. Equivalencias de nombres
+## 11. Equivalencias de nombres
 
 | Español | Código | Archivo |
 |---|---|---|
@@ -300,7 +377,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 
 Ingredientes del inventario (clave → etiqueta): `dough` → masa, `sauce` → salsa, `cheese` → queso, `pepperoni` → pepperoni, `vegetables` → verduras.
 
-## 11. Decisiones de diseño
+## 12. Decisiones de diseño
 
 ### Módulos y criterio de separación
 
@@ -329,7 +406,7 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 ### Otros
 
 - **Desugaring:** no hace falta, porque el `minSdk` es 26 y `java.time` está disponible desde esa versión.
-- **Íconos de la barra:** son vectores propios con trazos de Material Icons, para no agregar `material-icons-core` solo por cinco íconos.
+- **Íconos:** vienen de `material-icons-extended`, cuya versión fija el BOM de Compose (1.7.8). Los usan la barra, el riel y el menú.
 
 ### Limitaciones conocidas
 

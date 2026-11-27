@@ -49,6 +49,14 @@ val ItemExit: ExitTransition =
     fadeOut(tween(MotionTokens.MEDIUM, easing = MotionTokens.Easing)) +
         shrinkVertically(tween(MotionTokens.MEDIUM, easing = MotionTokens.Easing))
 
+/**
+ * Entrada de un estado vacío (carrito vacío) que reemplaza al último elemento quitado: espera
+ * [MotionTokens.MEDIUM] ms, lo que dura [ItemExit], para no verse superpuesto con el elemento que sale.
+ */
+val EmptyStateEnter: EnterTransition =
+    fadeIn(tween(MotionTokens.MEDIUM, delayMillis = MotionTokens.MEDIUM, easing = MotionTokens.Easing)) +
+        expandVertically(tween(MotionTokens.MEDIUM, delayMillis = MotionTokens.MEDIUM, easing = MotionTokens.Easing))
+
 /** Entrada de un indicador de progreso. */
 val IndicatorEnter: EnterTransition = fadeIn(tween(MotionTokens.SHORT, easing = MotionTokens.Easing))
 
@@ -66,7 +74,11 @@ val HomeEntranceEnter: List<EnterTransition> = List(HOME_ENTRANCE_BLOCKS) { inde
     fadeIn(tween(MotionTokens.MEDIUM, delayMillis = index * MotionTokens.SHORT, easing = MotionTokens.Easing))
 }
 
-/** Fundido cruzado de un texto que cambia de valor (resumen de Inicio). */
+/**
+ * Fundido secuencial de un texto que cambia de valor (título de la barra superior, tarjeta de resumen):
+ * el texto anterior sale en [MotionTokens.SHORT] ms y recién entonces entra el nuevo, en
+ * [MotionTokens.MEDIUM] ms, para que los dos nunca se vean superpuestos.
+ */
 val TextCrossfade: ContentTransform =
-    fadeIn(tween(MotionTokens.MEDIUM, easing = MotionTokens.Easing)) togetherWith
-        fadeOut(tween(MotionTokens.MEDIUM, easing = MotionTokens.Easing))
+    fadeIn(tween(MotionTokens.MEDIUM, delayMillis = MotionTokens.SHORT, easing = MotionTokens.Easing)) togetherWith
+        fadeOut(tween(MotionTokens.SHORT, easing = MotionTokens.Easing))

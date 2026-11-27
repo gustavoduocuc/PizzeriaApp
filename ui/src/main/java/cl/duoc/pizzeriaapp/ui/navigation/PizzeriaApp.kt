@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -78,9 +80,11 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
     val bannerProgress = shownLoading?.takeIf { destination != AppDestination.HOME || summaryProgress == null }
     val navigate = { target: AppDestination -> pizzeriaViewModel.navigateTo(NavigationTarget(target)) }
 
-    // Con 600 dp o más (tablet o teléfono en horizontal), la barra inferior pasa a ser un riel lateral.
+    // Con 600 dp o más (tablet o teléfono en horizontal), la barra inferior pasa a ser un riel lateral,
+    // compacto si además el alto es bajo (teléfono en horizontal).
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val useRail = maxWidth >= WIDE_LAYOUT_MIN_WIDTH
+        val compactHeight = maxHeight < COMPACT_HEIGHT_MAX
         Scaffold(
             topBar = {
                 PizzeriaTopBar(
@@ -99,7 +103,7 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
             // La barra de progreso se superpone al borde superior del contenido: no lo desplaza al aparecer.
             Box(modifier = Modifier.padding(innerPadding)) {
                 Row {
-                    if (useRail) DestinationNavigationRail(current = destination, onNavigate = navigate)
+                    if (useRail) DestinationNavigationRail(current = destination, onNavigate = navigate, compact = compactHeight)
                     AppContent(
                         navigationTarget = navigationTarget,
                         pizzeriaViewModel = pizzeriaViewModel,
@@ -137,48 +141,51 @@ private fun AppContent(
 ) {
     val activeMessage = (loadingState as? LoadingState.Loading)?.messageRes
     val section = navigationTarget.section
-    FadeScreenHost(
-        currentDestination = navigationTarget.destination,
-        modifier = modifier
-    ) { destination ->
-        when (destination) {
-            AppDestination.HOME -> HomeSummaryScreen(
-                summary = summary,
-                orders = orders,
-                summaryProgress = summaryProgress,
-                animateEntrance = !pizzeriaViewModel.introPlayed,
-                onEntranceStarted = pizzeriaViewModel::onIntroPlayed
-            )
-            AppDestination.CUSTOMERS -> CustomersScreen(
-                customers = customers,
-                onRegister = { form, onSuccess ->
-                    pizzeriaViewModel.registerCustomer(form.name, form.address, form.phone, form.email, onSuccess)
-                },
-                busy = activeMessage == R.string.progress_registering_customer,
-                section = section,
-                onSectionShown = pizzeriaViewModel::onSectionShown
-            )
-            AppDestination.PRODUCTS -> ProductsScreen(
-                products = products,
-                onAddProduct = pizzeriaViewModel::addProduct,
-                busy = activeMessage == R.string.progress_adding_product,
-                section = section,
-                onSectionShown = pizzeriaViewModel::onSectionShown
-            )
-            AppDestination.ORDERS -> OrdersScreen(
-                customers = customers,
-                products = products,
-                cart = cart,
-                orders = orders,
-                onAddToCart = pizzeriaViewModel::addToCart,
-                onRemoveFromCart = pizzeriaViewModel::removeFromCart,
-                onConfirm = pizzeriaViewModel::createOrder,
-                onAdvanceStatus = pizzeriaViewModel::advanceOrderStatus,
-                busy = activeMessage in ORDER_PROGRESS_MESSAGES,
-                section = section,
-                onSectionShown = pizzeriaViewModel::onSectionShown
-            )
-            AppDestination.CONCEPTS -> ConceptsScreen(conceptsViewModel.content)
+    // En pantallas anchas el contenido no pasa de CONTENT_MAX_WIDTH y queda centrado, para que se lea bien.
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        FadeScreenHost(
+            currentDestination = navigationTarget.destination,
+            modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth()
+        ) { destination ->
+            when (destination) {
+                AppDestination.HOME -> HomeSummaryScreen(
+                    summary = summary,
+                    orders = orders,
+                    summaryProgress = summaryProgress,
+                    animateEntrance = !pizzeriaViewModel.introPlayed,
+                    onEntranceStarted = pizzeriaViewModel::onIntroPlayed
+                )
+                AppDestination.CUSTOMERS -> CustomersScreen(
+                    customers = customers,
+                    onRegister = { form, onSuccess ->
+                        pizzeriaViewModel.registerCustomer(form.name, form.address, form.phone, form.email, onSuccess)
+                    },
+                    busy = activeMessage == R.string.progress_registering_customer,
+                    section = section,
+                    onSectionShown = pizzeriaViewModel::onSectionShown
+                )
+                AppDestination.PRODUCTS -> ProductsScreen(
+                    products = products,
+                    onAddProduct = pizzeriaViewModel::addProduct,
+                    busy = activeMessage == R.string.progress_adding_product,
+                    section = section,
+                    onSectionShown = pizzeriaViewModel::onSectionShown
+                )
+                AppDestination.ORDERS -> OrdersScreen(
+                    customers = customers,
+                    products = products,
+                    cart = cart,
+                    orders = orders,
+                    onAddToCart = pizzeriaViewModel::addToCart,
+                    onRemoveFromCart = pizzeriaViewModel::removeFromCart,
+                    onConfirm = pizzeriaViewModel::createOrder,
+                    onAdvanceStatus = pizzeriaViewModel::advanceOrderStatus,
+                    busy = activeMessage in ORDER_PROGRESS_MESSAGES,
+                    section = section,
+                    onSectionShown = pizzeriaViewModel::onSectionShown
+                )
+                AppDestination.CONCEPTS -> ConceptsScreen(conceptsViewModel.content)
+            }
         }
     }
 }
