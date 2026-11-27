@@ -19,6 +19,8 @@ import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_NAME_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_PHONE_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.customers.REGISTER_CUSTOMER_BUTTON_TAG
 import cl.duoc.pizzeriaapp.ui.home.CONCEPTS_LIST_TAG
+import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
+import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,14 +37,14 @@ class PizzeriaAppTest {
     @Test
     fun inicioMuestraElSaludoYElResumen() {
         composeRule.onNodeWithText("Bienvenidos a la mejor pizzería de la ciudad").assertIsDisplayed()
-        composeRule.onNodeWithText("Inicio").assertIsSelected()
+        composeRule.onNodeWithTag(destinationTag(AppDestination.HOME)).assertIsSelected()
         composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
     }
 
     @Test
     fun registrarUnClienteActualizaElResumenDeInicio() {
         composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
-        composeRule.onNodeWithText("Clientes").performClick()
+        composeRule.onNodeWithTag(destinationTag(AppDestination.CUSTOMERS)).performClick()
         composeRule.onNodeWithTag(REGISTER_CUSTOMER_BUTTON_TAG).assertIsNotEnabled()
         composeRule.onNodeWithTag(CUSTOMER_NAME_FIELD_TAG).performTextInput("Ana Pérez")
         composeRule.onNodeWithTag(CUSTOMER_ADDRESS_FIELD_TAG).performTextInput("Av. Siempre Viva 742")
@@ -58,7 +60,7 @@ class PizzeriaAppTest {
         }
 
         val expected = "Clientes registrados: 4\nPedidos realizados: 3\nÚltimo cliente registrado: Ana Pérez"
-        composeRule.onNodeWithText("Inicio").performClick()
+        composeRule.onNodeWithTag(destinationTag(AppDestination.HOME)).performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()
         }
@@ -67,7 +69,7 @@ class PizzeriaAppTest {
 
     @Test
     fun conceptosContieneTodosLosBloquesYSecciones() {
-        composeRule.onNodeWithText("Conceptos").performClick()
+        composeRule.onNodeWithTag(destinationTag(AppDestination.CONCEPTS)).performClick()
         val texts = listOf(
             "Menú",
             "Cuatro Quesos",

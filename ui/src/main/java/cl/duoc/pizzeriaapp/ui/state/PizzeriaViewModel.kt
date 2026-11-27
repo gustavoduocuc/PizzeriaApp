@@ -87,6 +87,12 @@ class PizzeriaViewModel(
         if (current.section != ScreenSection.TOP) navigateTo(current.copy(section = ScreenSection.TOP))
     }
 
+    /** Navega a Inicio y vuelve a cargar todos los datos desde el repositorio ("Actualizar resumen"). */
+    fun refreshData() {
+        navigateTo(NavigationTarget(AppDestination.HOME))
+        viewModelScope.launch { refresh() }
+    }
+
     /** Marca la animación de entrada de Inicio como reproducida. */
     fun onIntroPlayed() {
         savedStateHandle[KEY_INTRO_PLAYED] = true

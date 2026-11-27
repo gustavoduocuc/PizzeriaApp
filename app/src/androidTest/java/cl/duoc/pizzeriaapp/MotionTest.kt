@@ -11,7 +11,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import cl.duoc.pizzeriaapp.ui.home.HOME_ENTRANCE_TAG_PREFIX
 import cl.duoc.pizzeriaapp.ui.home.HomeEntranceVisible
 import cl.duoc.pizzeriaapp.ui.motion.MotionTokens
+import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.PizzeriaApp
+import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import org.junit.Before
 import org.junit.Rule
@@ -53,7 +55,7 @@ class MotionTest {
         composeRule.mainClock.advanceTimeBy(MotionTokens.LONG.toLong())
         composeRule.onNodeWithText(greeting).assertIsDisplayed()
 
-        composeRule.onNodeWithText("Pedidos").performClick()
+        composeRule.onNodeWithTag(destinationTag(AppDestination.ORDERS)).performClick()
         // Un frame para recomponer con el destino nuevo, la duración del fade y un frame para quitar la saliente.
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeBy(MotionTokens.MEDIUM.toLong())

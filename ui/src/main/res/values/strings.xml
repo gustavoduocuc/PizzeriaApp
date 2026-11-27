@@ -8,6 +8,17 @@
     <string name="tab_orders">Pedidos</string>
     <string name="tab_concepts">Conceptos</string>
 
+    <!-- Barra superior y menú -->
+    <string name="open_menu">Abrir menú</string>
+    <string name="menu_register_customer">Registrar cliente</string>
+    <string name="menu_view_customers">Ver clientes</string>
+    <string name="menu_add_product">Agregar producto</string>
+    <string name="menu_view_menu">Ver menú</string>
+    <string name="menu_new_order">Nuevo pedido</string>
+    <string name="menu_view_orders">Ver pedidos</string>
+    <string name="menu_refresh_summary">Actualizar resumen</string>
+    <string name="menu_kotlin_concepts">Conceptos de Kotlin</string>
+
     <!-- Inicio -->
     <string name="summary_title">Resumen</string>
     <string name="summary_customers">Clientes registrados: %1$d</string>

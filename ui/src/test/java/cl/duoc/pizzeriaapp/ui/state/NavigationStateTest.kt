@@ -3,6 +3,7 @@ package cl.duoc.pizzeriaapp.ui.state
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaRepository
+import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.NavigationTarget
 import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
@@ -13,7 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -99,5 +102,22 @@ class NavigationStateTest {
         viewModel.onIntroPlayed()
         assertTrue(viewModel.introPlayed)
         assertTrue(viewModel(SavedStateHandle(mapOf(KEY_INTRO_PLAYED to true))).introPlayed)
+    }
+
+    @Test
+    fun `refreshData navega a Inicio y recarga lo que cambio en el repositorio`() = runTest(dispatcher) {
+        val repository = PizzeriaRepository(dispatcher)
+        val viewModel = PizzeriaViewModel(repository, SavedStateHandle())
+        viewModel.navigateTo(NavigationTarget(AppDestination.ORDERS))
+        advanceUntilIdle()
+        // Un cambio que no pasa por el ViewModel.
+        repository.registerCustomer("Ana Pérez", "Av. Siempre Viva 742", "569123456789", null)
+        assertEquals(3, viewModel.summary.value?.totalCustomers)
+
+        viewModel.refreshData()
+        advanceUntilIdle()
+
+        assertEquals(NavigationTarget(AppDestination.HOME), viewModel.navigationTarget.value)
+        assertEquals(PizzeriaSummary(4, 3, "Ana Pérez"), viewModel.summary.value)
     }
 }
