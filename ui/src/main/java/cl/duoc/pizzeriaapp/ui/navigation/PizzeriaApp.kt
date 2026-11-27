@@ -1,6 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.navigation
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.pizzeriaapp.data.cart.Cart
@@ -20,12 +22,16 @@ import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
+import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.components.ProgressBanner
+import cl.duoc.pizzeriaapp.ui.components.rememberDelayedLoading
 import cl.duoc.pizzeriaapp.ui.customers.CustomersScreen
 import cl.duoc.pizzeriaapp.ui.home.ConceptsScreen
 import cl.duoc.pizzeriaapp.ui.home.HomeSummaryScreen
 import cl.duoc.pizzeriaapp.ui.home.HomeViewModel
 import cl.duoc.pizzeriaapp.ui.orders.OrdersScreen
 import cl.duoc.pizzeriaapp.ui.products.ProductsScreen
+import cl.duoc.pizzeriaapp.ui.state.LoadingState
 import cl.duoc.pizzeriaapp.ui.state.PizzeriaViewModel
 import kotlinx.coroutines.launch
 
@@ -50,6 +56,9 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
     val cart by pizzeriaViewModel.cart.observeAsState(Cart())
     val message by pizzeriaViewModel.message.observeAsState()
     val navigationTarget by pizzeriaViewModel.navigationTarget.observeAsState(NavigationTarget(AppDestination.HOME))
+    val loadingState by pizzeriaViewModel.loadingState.observeAsState(LoadingState.Idle)
+    // Los indicadores aparecen solo si la operación dura más de 150 ms; los botones se bloquean de inmediato.
+    val shownLoading = rememberDelayedLoading(loadingState) as? LoadingState.Loading
 
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
@@ -64,6 +73,9 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
     }
 
     val destination = navigationTarget.destination
+    // En Inicio, la carga y el resumen se muestran en la tarjeta de resumen; el resto, en la barra lineal.
+    val summaryProgress = shownLoading?.takeIf { it.messageRes in SUMMARY_PROGRESS_MESSAGES }
+    val bannerProgress = shownLoading?.takeIf { destination != AppDestination.HOME || summaryProgress == null }
     val navigate = { target: AppDestination -> pizzeriaViewModel.navigateTo(NavigationTarget(target)) }
 
     // Con 600 dp o más (tablet o teléfono en horizontal), la barra inferior pasa a ser un riel lateral.
@@ -84,19 +96,25 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
                 if (!useRail) DestinationNavigationBar(current = destination, onNavigate = navigate)
             }
         ) { innerPadding ->
-            Row(modifier = Modifier.padding(innerPadding)) {
-                if (useRail) DestinationNavigationRail(current = destination, onNavigate = navigate)
-                AppContent(
-                    navigationTarget = navigationTarget,
-                    pizzeriaViewModel = pizzeriaViewModel,
-                    conceptsViewModel = conceptsViewModel,
-                    summary = summary,
-                    orders = orders,
-                    customers = customers,
-                    products = products,
-                    cart = cart,
-                    modifier = Modifier.weight(1f)
-                )
+            // La barra de progreso se superpone al borde superior del contenido: no lo desplaza al aparecer.
+            Box(modifier = Modifier.padding(innerPadding)) {
+                Row {
+                    if (useRail) DestinationNavigationRail(current = destination, onNavigate = navigate)
+                    AppContent(
+                        navigationTarget = navigationTarget,
+                        pizzeriaViewModel = pizzeriaViewModel,
+                        conceptsViewModel = conceptsViewModel,
+                        summary = summary,
+                        orders = orders,
+                        customers = customers,
+                        products = products,
+                        cart = cart,
+                        loadingState = loadingState,
+                        summaryProgress = if (destination == AppDestination.HOME) summaryProgress else null,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                ProgressBanner(bannerProgress, modifier = Modifier.align(Alignment.TopCenter))
             }
         }
     }
@@ -113,8 +131,11 @@ private fun AppContent(
     customers: List<Customer>,
     products: List<Product>,
     cart: Cart,
+    loadingState: LoadingState,
+    summaryProgress: LoadingState.Loading?,
     modifier: Modifier = Modifier
 ) {
+    val activeMessage = (loadingState as? LoadingState.Loading)?.messageRes
     val section = navigationTarget.section
     FadeScreenHost(
         currentDestination = navigationTarget.destination,
@@ -124,6 +145,7 @@ private fun AppContent(
             AppDestination.HOME -> HomeSummaryScreen(
                 summary = summary,
                 orders = orders,
+                summaryProgress = summaryProgress,
                 animateEntrance = !pizzeriaViewModel.introPlayed,
                 onEntranceStarted = pizzeriaViewModel::onIntroPlayed
             )
@@ -132,12 +154,14 @@ private fun AppContent(
                 onRegister = { form, onSuccess ->
                     pizzeriaViewModel.registerCustomer(form.name, form.address, form.phone, form.email, onSuccess)
                 },
+                busy = activeMessage == R.string.progress_registering_customer,
                 section = section,
                 onSectionShown = pizzeriaViewModel::onSectionShown
             )
             AppDestination.PRODUCTS -> ProductsScreen(
                 products = products,
                 onAddProduct = pizzeriaViewModel::addProduct,
+                busy = activeMessage == R.string.progress_adding_product,
                 section = section,
                 onSectionShown = pizzeriaViewModel::onSectionShown
             )
@@ -150,6 +174,7 @@ private fun AppContent(
                 onRemoveFromCart = pizzeriaViewModel::removeFromCart,
                 onConfirm = pizzeriaViewModel::createOrder,
                 onAdvanceStatus = pizzeriaViewModel::advanceOrderStatus,
+                busy = activeMessage in ORDER_PROGRESS_MESSAGES,
                 section = section,
                 onSectionShown = pizzeriaViewModel::onSectionShown
             )
@@ -157,3 +182,9 @@ private fun AppContent(
         }
     }
 }
+
+/** Operaciones que muestra la tarjeta de resumen de Inicio. */
+private val SUMMARY_PROGRESS_MESSAGES = setOf(R.string.progress_loading_data, R.string.progress_generating_summary)
+
+/** Operaciones que bloquean los botones de Pedidos. */
+private val ORDER_PROGRESS_MESSAGES = setOf(R.string.progress_processing_order, R.string.progress_updating_order_status)

@@ -4,13 +4,17 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -32,6 +37,7 @@ import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.motion.HOME_ENTRANCE_BLOCKS
 import cl.duoc.pizzeriaapp.ui.motion.HomeEntranceEnter
 import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
+import cl.duoc.pizzeriaapp.ui.state.LoadingState
 import cl.duoc.pizzeriaapp.utils.format.formatAmount
 import java.time.LocalDate
 
@@ -52,7 +58,8 @@ private const val RECENT_ORDERS_LIMIT = 5
 
 /**
  * Pestaña Inicio: saludo, tarjeta de resumen y últimos pedidos (del más reciente al más antiguo).
- * [summary] es null mientras se cargan los datos.
+ * [summary] es null mientras se cargan los datos. [summaryProgress] es la carga inicial o la generación del
+ * resumen en curso (ya con el retraso anti-parpadeo); mientras exista, la tarjeta muestra el progreso.
  *
  * Si [animateEntrance] es true, los tres bloques aparecen con un Fade In escalonado y se llama a
  * [onEntranceStarted] para que la entrada no se repita; si es false, se muestran de inmediato.
@@ -62,6 +69,7 @@ fun HomeSummaryScreen(
     summary: PizzeriaSummary?,
     orders: List<OrderSnapshot>,
     modifier: Modifier = Modifier,
+    summaryProgress: LoadingState.Loading? = null,
     animateEntrance: Boolean = false,
     onEntranceStarted: () -> Unit = {}
 ) {
@@ -85,14 +93,15 @@ fun HomeSummaryScreen(
         // Siempre presente, aunque el resumen aún no llegue, para que su bloque exista desde el primer frame.
         item(key = "summary") {
             EntranceBlock(entranceStates, index = 1) {
-                if (summary != null) SummaryCard(summary)
+                SummaryCard(summary, progress = summaryProgress)
             }
         }
         item(key = "recent_orders") {
             EntranceBlock(entranceStates, index = 2) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BlockHeader(stringResource(R.string.recent_orders_title))
-                    if (recentOrders.isEmpty()) Text(stringResource(R.string.no_orders))
+                    // Mientras se cargan los datos (summary null) no se afirma que no hay pedidos.
+                    if (recentOrders.isEmpty() && summary != null) Text(stringResource(R.string.no_orders))
                     recentOrders.forEach { key(it.id) { RecentOrderCard(it) } }
                 }
             }
@@ -136,9 +145,19 @@ fun summaryMessage(summary: PizzeriaSummary): String {
     }
 }
 
-/** Tarjeta con el mensaje de resumen. */
+/** Alto mínimo del contenido de la tarjeta de resumen: el de sus 3 líneas, para que el indicador no la achique. */
+private val SUMMARY_CONTENT_MIN_HEIGHT = 80.dp
+
+/** Progreso que muestra la tarjeta de resumen en lugar del texto. */
+private data class SummaryProgress(@StringRes val messageRes: Int)
+
+/**
+ * Tarjeta de resumen. Con [progress] (carga inicial o "Generando resumen...") muestra un indicador circular
+ * con su mensaje; si no, el mensaje de [summary]. El cambio entre ambos, y entre dos resúmenes, es un
+ * fundido cruzado, y el contenido reserva un alto mínimo para que la tarjeta no cambie de tamaño.
+ */
 @Composable
-fun SummaryCard(summary: PizzeriaSummary, modifier: Modifier = Modifier) {
+fun SummaryCard(summary: PizzeriaSummary?, modifier: Modifier = Modifier, progress: LoadingState.Loading? = null) {
     ElevatedCard(modifier = modifier.fillMaxWidth().testTag(SUMMARY_CARD_TAG)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -146,12 +165,38 @@ fun SummaryCard(summary: PizzeriaSummary, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
-            // El texto se calcula antes porque summaryMessage es @Composable; al cambiar, hace un fundido cruzado.
-            val message = summaryMessage(summary)
-            AnimatedContent(targetState = message, transitionSpec = { TextCrossfade }, label = "summary_text") {
-                Text(text = it, style = MaterialTheme.typography.bodyLarge)
+            // El texto se calcula antes porque summaryMessage es @Composable.
+            val content: Any? = progress?.let { SummaryProgress(it.messageRes) } ?: summary?.let { summaryMessage(it) }
+            AnimatedContent(
+                targetState = content,
+                transitionSpec = { TextCrossfade },
+                label = "summary_content",
+                modifier = Modifier.fillMaxWidth().heightIn(min = SUMMARY_CONTENT_MIN_HEIGHT)
+            ) { shown ->
+                when (shown) {
+                    is SummaryProgress -> SummaryProgressContent(shown.messageRes)
+                    is String -> Text(text = shown, style = MaterialTheme.typography.bodyLarge)
+                    else -> Unit
+                }
             }
         }
+    }
+}
+
+/** Indicador circular con el mensaje de la operación debajo, centrado en la tarjeta de resumen. */
+@Composable
+private fun SummaryProgressContent(@StringRes messageRes: Int) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(36.dp))
+        Text(
+            text = stringResource(messageRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -193,5 +238,13 @@ fun HomeSummaryScreenPreview() {
 fun HomeSummaryScreenEmptyPreview() {
     MaterialTheme {
         HomeSummaryScreen(PizzeriaSummary(0, 0, null), emptyList())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeSummaryScreenLoadingPreview() {
+    MaterialTheme {
+        HomeSummaryScreen(null, emptyList(), summaryProgress = LoadingState.Loading(R.string.progress_loading_data))
     }
 }

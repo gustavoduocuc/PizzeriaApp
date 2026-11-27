@@ -60,12 +60,14 @@ private val CustomerFormStateSaver: Saver<CustomerFormState, Any> = listSaver(
  * y llama a [onRegister], que recibe una función para limpiar el formulario si el registro tiene éxito.
  *
  * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
+ * Mientras [busy] es true (su operación está en curso), los botones de envío están deshabilitados.
  */
 @Composable
 fun CustomersScreen(
     customers: List<Customer>,
     onRegister: (state: CustomerFormState, onSuccess: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    busy: Boolean = false,
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {}
 ) {
@@ -82,7 +84,8 @@ fun CustomersScreen(
             CustomerForm(
                 state = formState,
                 onStateChange = { formState = it },
-                onSubmit = { onRegister(formState) { formState = CustomerFormState() } }
+                onSubmit = { onRegister(formState) { formState = CustomerFormState() } },
+                busy = busy
             )
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.customers_list_title)) }
@@ -92,13 +95,17 @@ fun CustomersScreen(
     }
 }
 
-/** Formulario de cliente sin estado: muestra [state], informa cada cambio y habilita el registro si es válido. */
+/**
+ * Formulario de cliente sin estado: muestra [state], informa cada cambio y habilita el registro si es válido
+ * y no hay un registro en curso ([busy]).
+ */
 @Composable
 fun CustomerForm(
     state: CustomerFormState,
     onStateChange: (CustomerFormState) -> Unit,
     onSubmit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    busy: Boolean = false
 ) {
     SectionCard(title = stringResource(R.string.new_customer_title), modifier = modifier) {
         ValidatedTextField(
@@ -135,7 +142,7 @@ fun CustomerForm(
         )
         Button(
             onClick = onSubmit,
-            enabled = state.isValid,
+            enabled = state.isValid && !busy,
             modifier = Modifier.fillMaxWidth().testTag(REGISTER_CUSTOMER_BUTTON_TAG)
         ) {
             Text(stringResource(R.string.register_button))

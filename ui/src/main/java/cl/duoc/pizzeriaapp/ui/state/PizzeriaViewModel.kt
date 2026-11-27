@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.state
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
@@ -14,25 +15,31 @@ import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
+import cl.duoc.pizzeriaapp.data.repository.PizzeriaDataSource
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaRepository
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
+import cl.duoc.pizzeriaapp.data.repository.SimulatedLatency
+import cl.duoc.pizzeriaapp.ui.BuildConfig
+import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.NavigationTarget
 import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
 import cl.duoc.pizzeriaapp.utils.result.OperationResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
  * Estado de la pizzería para la interfaz. Expone de solo lectura el resumen, los clientes, los productos,
- * los pedidos y el mensaje pendiente; cada acción se ejecuta en segundo plano con [repository] y,
- * al terminar, publica su mensaje y vuelve a cargar todos los datos.
+ * los pedidos, el mensaje pendiente y el estado de carga; cada operación asíncrona se ejecuta en segundo
+ * plano con [repository], con su mensaje de progreso, y al terminar publica su resultado y vuelve a cargar
+ * todos los datos.
  *
  * También es la única fuente de verdad de la navegación: el destino actual y el flag de la animación
  * de entrada se guardan en [savedStateHandle], así que sobreviven a la rotación y a la recreación del proceso.
  */
 class PizzeriaViewModel(
-    private val repository: PizzeriaRepository,
+    private val repository: PizzeriaDataSource,
     private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
@@ -58,6 +65,14 @@ class PizzeriaViewModel(
     /** Mensaje de éxito o error de la última acción; null cuando no hay ninguno pendiente. */
     val message: LiveData<String?> = _message
 
+    private val _loadingState = MutableLiveData<LoadingState>(LoadingState.Idle)
+
+    /** Operación asíncrona en curso (la más reciente, si hay varias) o [LoadingState.Idle]. */
+    val loadingState: LiveData<LoadingState> = _loadingState
+
+    /** Mensajes de las operaciones en curso, en orden de inicio; identifican cada operación. */
+    private val activeOperations = mutableListOf<Int>()
+
     private val _navigationTarget = MutableLiveData(restoreNavigationTarget())
 
     /** Pantalla y sección que la interfaz debe mostrar. */
@@ -68,7 +83,10 @@ class PizzeriaViewModel(
         get() = savedStateHandle[KEY_INTRO_PLAYED] ?: false
 
     init {
-        viewModelScope.launch { refresh() }
+        launchWithProgress(R.string.progress_loading_data) {
+            repository.loadInitialData()
+            refresh()
+        }
     }
 
     /** Navega a [target]. La barra de navegación y el menú usan esta misma función. */
@@ -87,10 +105,12 @@ class PizzeriaViewModel(
         if (current.section != ScreenSection.TOP) navigateTo(current.copy(section = ScreenSection.TOP))
     }
 
-    /** Navega a Inicio y vuelve a cargar todos los datos desde el repositorio ("Actualizar resumen"). */
+    /** Navega a Inicio, genera el resumen y vuelve a cargar todos los datos ("Actualizar resumen"). */
     fun refreshData() {
         navigateTo(NavigationTarget(AppDestination.HOME))
-        viewModelScope.launch { refresh() }
+        launchWithProgress(R.string.progress_generating_summary) {
+            refresh(summary = repository.generateSummary())
+        }
     }
 
     /** Marca la animación de entrada de Inicio como reproducida. */
@@ -112,6 +132,7 @@ class PizzeriaViewModel(
     /** Registra un cliente; el correo vacío significa sin correo. [onSuccess] se llama solo si se registró. */
     fun registerCustomer(name: String, address: String, phone: String, email: String, onSuccess: () -> Unit = {}) =
         runAction(
+            progressMessage = R.string.progress_registering_customer,
             action = { repository.registerCustomer(name, address, phone, email) },
             successMessage = { "Cliente registrado: ${it.name}" },
             onSuccess = { onSuccess() }
@@ -119,6 +140,7 @@ class PizzeriaViewModel(
 
     /** Agrega un producto al catálogo. [onSuccess] se llama solo si se agregó. */
     fun addProduct(name: String, price: Double, category: ProductCategory, onSuccess: () -> Unit = {}) = runAction(
+        progressMessage = R.string.progress_adding_product,
         action = { repository.addProduct(name, price, category) },
         successMessage = { "Producto agregado: ${it.name}" },
         onSuccess = { onSuccess() }
@@ -144,6 +166,7 @@ class PizzeriaViewModel(
     fun createOrder(customer: Customer, date: LocalDate, notes: String?, onSuccess: () -> Unit = {}) {
         val products = currentCart().products()
         runAction(
+            progressMessage = R.string.progress_processing_order,
             action = { repository.createOrder(customer, products, date, notes) },
             successMessage = { "Pedido #${it.id} creado" },
             onSuccess = {
@@ -157,6 +180,7 @@ class PizzeriaViewModel(
 
     /** Avanza el pedido al siguiente estado. */
     fun advanceOrderStatus(orderId: Int) = runAction(
+        progressMessage = R.string.progress_updating_order_status,
         action = { repository.advanceOrderStatus(orderId) },
         successMessage = { "Pedido #${it.id}: ${it.status.label}" }
     )
@@ -167,29 +191,56 @@ class PizzeriaViewModel(
     }
 
     /**
-     * Ejecuta [action] en segundo plano, publica su mensaje, llama a [onSuccess] si tuvo éxito
-     * y recarga los datos.
+     * Ejecuta [action] con el progreso [progressMessage], publica su mensaje, llama a [onSuccess] si tuvo
+     * éxito y recarga los datos.
      */
     private fun <T> runAction(
+        @StringRes progressMessage: Int,
         action: suspend () -> OperationResult<T>,
         successMessage: (T) -> String,
         onSuccess: (T) -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            when (val result = action()) {
-                is OperationResult.Success -> {
-                    _message.value = successMessage(result.value)
-                    onSuccess(result.value)
-                }
-                is OperationResult.Failure -> _message.value = result.message
+    ) = launchWithProgress(progressMessage) {
+        when (val result = action()) {
+            is OperationResult.Success -> {
+                _message.value = successMessage(result.value)
+                onSuccess(result.value)
             }
-            refresh()
+            is OperationResult.Failure -> _message.value = result.message
+        }
+        refresh()
+    }
+
+    /**
+     * Único camino para las operaciones asíncronas: publica [LoadingState.Loading] con [message], ejecuta
+     * [block] en viewModelScope y, al terminar (también ante un error), vuelve al estado anterior o a
+     * [LoadingState.Idle]. Una excepción inesperada publica su mensaje. Si la misma operación (el mismo
+     * mensaje) sigue en curso, la nueva llamada se ignora.
+     */
+    private fun launchWithProgress(@StringRes message: Int, block: suspend () -> Unit) {
+        if (message in activeOperations) return
+        activeOperations += message
+        publishLoadingState()
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _message.value = e.message ?: UNEXPECTED_ERROR_MESSAGE
+            } finally {
+                activeOperations -= message
+                publishLoadingState()
+            }
         }
     }
 
-    /** Vuelve a cargar todos los datos observables desde el repositorio. */
-    private suspend fun refresh() {
-        _summary.value = repository.summary()
+    private fun publishLoadingState() {
+        _loadingState.value = activeOperations.lastOrNull()?.let { LoadingState.Loading(it) } ?: LoadingState.Idle
+    }
+
+    /** Vuelve a cargar todos los datos observables desde el repositorio; [summary] si ya se generó. */
+    private suspend fun refresh(summary: PizzeriaSummary? = null) {
+        _summary.value = summary ?: repository.summary()
         _customers.value = repository.customers()
         _products.value = repository.products()
         _orders.value = repository.orders()
@@ -202,9 +253,18 @@ class PizzeriaViewModel(
         const val KEY_SECTION = "navigation_section"
         const val KEY_INTRO_PLAYED = "intro_played"
 
-        /** Crea el ViewModel con el repositorio por defecto y el estado guardado de la pantalla. */
+        /** Mensaje de una excepción sin texto propio. */
+        const val UNEXPECTED_ERROR_MESSAGE = "No se pudo completar la operación"
+
+        /**
+         * Crea el ViewModel con el repositorio y el estado guardado de la pantalla. En debug el repositorio
+         * simula la latencia de una fuente de datos real, para que el progreso se perciba.
+         */
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { PizzeriaViewModel(PizzeriaRepository(), createSavedStateHandle()) }
+            initializer {
+                val latency = if (BuildConfig.DEBUG) SimulatedLatency.DEBUG else SimulatedLatency.NONE
+                PizzeriaViewModel(PizzeriaRepository(simulatedLatency = latency), createSavedStateHandle())
+            }
         }
     }
 }

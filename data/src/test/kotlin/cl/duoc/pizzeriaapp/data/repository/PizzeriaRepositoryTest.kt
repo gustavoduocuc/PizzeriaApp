@@ -17,6 +17,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Pruebas del repositorio en memoria de la pizzería. */
 class PizzeriaRepositoryTest {
@@ -33,8 +35,9 @@ class PizzeriaRepositoryTest {
     @Before
     fun resetIds() = OrderIdGenerator.reset()
 
-    /** Repositorio que ejecuta sus operaciones en el planificador de la prueba. */
-    private fun TestScope.repository() = PizzeriaRepository(StandardTestDispatcher(testScheduler))
+    /** Repositorio con los datos de ejemplo cargados, que ejecuta sus operaciones en el planificador de la prueba. */
+    private suspend fun TestScope.repository() =
+        PizzeriaRepository(StandardTestDispatcher(testScheduler)).apply { loadInitialData() }
 
     /** Retorna el valor de un éxito o falla la prueba con el mensaje del fallo. */
     private fun <T> OperationResult<T>.value(): T = when (this) {
@@ -185,12 +188,53 @@ class PizzeriaRepositoryTest {
 
     @Test
     fun `los registros simultáneos no se pierden`() = runTest {
-        val repository = PizzeriaRepository(Dispatchers.Default)
+        val repository = PizzeriaRepository(Dispatchers.Default).apply { loadInitialData() }
         coroutineScope {
             (1..50).map { i ->
                 async { repository.registerCustomer("Cliente $i", "Calle $i", "569" + "%09d".format(i), "cliente$i@mail.com") }
             }.awaitAll()
         }
         assertEquals(53, repository.summary().totalCustomers)
+    }
+
+    @Test
+    fun `antes de la carga inicial no hay clientes, productos ni pedidos`() = runTest {
+        val repository = PizzeriaRepository(StandardTestDispatcher(testScheduler))
+        assertEquals(PizzeriaSummary(0, 0, null), repository.summary())
+        assertTrue(repository.products().isEmpty())
+        assertEquals(createInitialInventory(), repository.inventory())
+    }
+
+    @Test
+    fun `cargar los datos dos veces no los duplica`() = runTest {
+        val repository = repository()
+        repository.loadInitialData()
+        assertEquals(PizzeriaSummary(3, 3, "Pedro Soto"), repository.summary())
+        assertEquals(6, repository.products().size)
+    }
+
+    @Test
+    fun `el resumen generado es igual al consultado`() = runTest {
+        val repository = repository()
+        repository.registerCustomer("Ana Pérez", "Av. Siempre Viva 742", "569123456789", null)
+        assertEquals(repository.summary(), repository.generateSummary())
+    }
+
+    @Test
+    fun `la carga y el resumen esperan la latencia de lectura y los registros la de escritura`() = runTest {
+        val repository = PizzeriaRepository(
+            StandardTestDispatcher(testScheduler),
+            SimulatedLatency(read = 1200.milliseconds, write = 600.milliseconds)
+        )
+        val start = currentTime
+        repository.loadInitialData()
+        assertEquals(1200, currentTime - start)
+        repository.generateSummary()
+        assertEquals(2400, currentTime - start)
+        repository.registerCustomer("Ana Pérez", "Av. Siempre Viva 742", "569123456789", null)
+        assertEquals(3000, currentTime - start)
+        repository.customers()
+        assertEquals(3000, currentTime - start)
+        assertEquals(PizzeriaSummary(4, 3, "Ana Pérez"), repository.summary())
     }
 }

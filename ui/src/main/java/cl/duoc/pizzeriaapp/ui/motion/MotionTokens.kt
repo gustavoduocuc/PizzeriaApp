@@ -49,6 +49,12 @@ val ItemExit: ExitTransition =
     fadeOut(tween(MotionTokens.MEDIUM, easing = MotionTokens.Easing)) +
         shrinkVertically(tween(MotionTokens.MEDIUM, easing = MotionTokens.Easing))
 
+/** Entrada de un indicador de progreso. */
+val IndicatorEnter: EnterTransition = fadeIn(tween(MotionTokens.SHORT, easing = MotionTokens.Easing))
+
+/** Salida de un indicador de progreso. */
+val IndicatorExit: ExitTransition = fadeOut(tween(MotionTokens.SHORT, easing = MotionTokens.Easing))
+
 /** Cantidad de bloques de la entrada escalonada de Inicio: saludo, resumen y últimos pedidos. */
 const val HOME_ENTRANCE_BLOCKS = 3
 

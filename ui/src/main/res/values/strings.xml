@@ -19,6 +19,14 @@
     <string name="menu_refresh_summary">Actualizar resumen</string>
     <string name="menu_kotlin_concepts">Conceptos de Kotlin</string>
 
+    <!-- Progreso -->
+    <string name="progress_loading_data">Cargando datos...</string>
+    <string name="progress_generating_summary">Generando resumen...</string>
+    <string name="progress_registering_customer">Registrando cliente...</string>
+    <string name="progress_adding_product">Agregando producto...</string>
+    <string name="progress_processing_order">Procesando pedido...</string>
+    <string name="progress_updating_order_status">Actualizando estado del pedido...</string>
+
     <!-- Inicio -->
     <string name="summary_title">Resumen</string>
     <string name="summary_customers">Clientes registrados: %1$d</string>

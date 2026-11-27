@@ -34,16 +34,22 @@ class PizzeriaAppTest {
 
     private val initialSummary = "Clientes registrados: 3\nPedidos realizados: 3\nÚltimo cliente registrado: Pedro Soto"
 
+    /** Espera a que aparezca [text]; la carga inicial tiene latencia simulada en debug. */
+    private fun waitForText(text: String) = composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
     @Test
     fun inicioMuestraElSaludoYElResumen() {
         composeRule.onNodeWithText("Bienvenidos a la mejor pizzería de la ciudad").assertIsDisplayed()
         composeRule.onNodeWithTag(destinationTag(AppDestination.HOME)).assertIsSelected()
+        waitForText(initialSummary)
         composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
     }
 
     @Test
     fun registrarUnClienteActualizaElResumenDeInicio() {
-        composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
+        waitForText(initialSummary)
         composeRule.onNodeWithTag(destinationTag(AppDestination.CUSTOMERS)).performClick()
         composeRule.onNodeWithTag(REGISTER_CUSTOMER_BUTTON_TAG).assertIsNotEnabled()
         composeRule.onNodeWithTag(CUSTOMER_NAME_FIELD_TAG).performTextInput("Ana Pérez")
@@ -55,20 +61,17 @@ class PizzeriaAppTest {
         composeRule.onNodeWithTag(CUSTOMER_PHONE_FIELD_TAG).performTextInput("6789012")
         composeRule.onNodeWithTag(CUSTOMER_EMAIL_FIELD_TAG).performTextInput("ana@mail.com")
         composeRule.onNodeWithTag(REGISTER_CUSTOMER_BUTTON_TAG).assertIsEnabled().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Cliente registrado: Ana Pérez").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText("Cliente registrado: Ana Pérez")
 
         val expected = "Clientes registrados: 4\nPedidos realizados: 3\nÚltimo cliente registrado: Ana Pérez"
         composeRule.onNodeWithTag(destinationTag(AppDestination.HOME)).performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForText(expected)
         composeRule.onNodeWithText(expected).assertIsDisplayed()
     }
 
     @Test
     fun conceptosContieneTodosLosBloquesYSecciones() {
+        waitForText(initialSummary)
         composeRule.onNodeWithTag(destinationTag(AppDestination.CONCEPTS)).performClick()
         val texts = listOf(
             "Menú",

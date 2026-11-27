@@ -44,6 +44,7 @@ import cl.duoc.pizzeriaapp.utils.validation.isValidEmail
 import cl.duoc.pizzeriaapp.utils.validation.isValidQuantity
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,13 +52,21 @@ import java.time.LocalDate
 
 /**
  * Única fuente de verdad del estado de la pizzería, en memoria: clientes, catálogo, inventario,
- * repartidores y pedidos. Parte de los datos de ejemplo (menú, 3 clientes y 3 pedidos precargados).
+ * repartidores y pedidos. Empieza con el inventario y los repartidores; [loadInitialData] carga los
+ * datos de ejemplo (menú, 3 clientes y 3 pedidos precargados).
  *
  * Todas las funciones se ejecutan en [dispatcher] y de a una a la vez sobre el estado ([Mutex]),
  * así que es seguro llamarlas desde varias corrutinas. Las operaciones que pueden fallar retornan
  * [OperationResult] con un mensaje en español; las consultas retornan copias.
+ *
+ * [simulatedLatency] simula el tiempo de respuesta de una fuente de datos real: la carga inicial y el
+ * resumen generado esperan su latencia de lectura, y las operaciones que modifican datos, la de escritura.
+ * Las consultas no esperan.
  */
-class PizzeriaRepository(private val dispatcher: CoroutineDispatcher = Dispatchers.Default) {
+class PizzeriaRepository(
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val simulatedLatency: SimulatedLatency = SimulatedLatency.NONE
+) : PizzeriaDataSource {
 
     private val mutex = Mutex()
     private val customerRegistry = CustomerRegistry()
@@ -69,22 +78,47 @@ class PizzeriaRepository(private val dispatcher: CoroutineDispatcher = Dispatche
     /** Último cliente registrado con éxito; un registro rechazado no lo cambia. */
     private var lastCustomer: Customer? = null
 
-    init {
-        createMenu().forEach { catalog.add(it) }
-        orders += createPreloadedOrders(catalog.all.toList(), customerRegistry)
-        lastCustomer = customerRegistry.all.lastOrNull()
-    }
+    /** true cuando los datos de ejemplo ya se cargaron. */
+    private var initialDataLoaded = false
 
     /** Ejecuta [block] en [dispatcher] con acceso exclusivo al estado. */
     private suspend fun <T> locked(block: () -> T): T = withContext(dispatcher) { mutex.withLock { block() } }
+
+    /** Espera la latencia de escritura y luego ejecuta [block] con acceso exclusivo al estado. */
+    private suspend fun <T> lockedWrite(block: () -> T): T {
+        delay(simulatedLatency.write)
+        return locked(block)
+    }
+
+    /**
+     * Carga el menú, los 3 clientes y los 3 pedidos de ejemplo, solo la primera vez. Espera la latencia
+     * de lectura con el estado bloqueado: una escritura que llega durante la carga espera a que termine.
+     */
+    override suspend fun loadInitialData() = withContext(dispatcher) {
+        mutex.withLock {
+            if (!initialDataLoaded) {
+                delay(simulatedLatency.read)
+                createMenu().forEach { catalog.add(it) }
+                orders += createPreloadedOrders(catalog.all.toList(), customerRegistry)
+                lastCustomer = customerRegistry.all.lastOrNull()
+                initialDataLoaded = true
+            }
+        }
+    }
+
+    /** Genera el resumen tras la latencia de lectura (sin bloquear el estado mientras espera). */
+    override suspend fun generateSummary(): PizzeriaSummary {
+        delay(simulatedLatency.read)
+        return summary()
+    }
 
     /**
      * Registra un cliente: nombre y dirección obligatorios, teléfono con formato internacional de 12 dígitos
      * (se guarda formateado) y correo opcional (vacío significa sin correo). Si ya existe un cliente igual
      * (mismo nombre y correo), falla con "Cliente ya registrado: <nombre>" sin cambiar nada.
      */
-    suspend fun registerCustomer(name: String, address: String, phone: String, email: String?): OperationResult<Customer> =
-        locked {
+    override suspend fun registerCustomer(name: String, address: String, phone: String, email: String?): OperationResult<Customer> =
+        lockedWrite {
             runOperation {
                 require(isNotBlankText(name)) { NAME_REQUIRED_MESSAGE }
                 require(isNotBlankText(address)) { ADDRESS_REQUIRED_MESSAGE }
@@ -103,8 +137,8 @@ class PizzeriaRepository(private val dispatcher: CoroutineDispatcher = Dispatche
      * Agrega al catálogo un producto de la [category] indicada, sin ingredientes. Falla si el nombre está vacío,
      * si el precio no es mayor que 0 o si ya existe un producto igual (mismo nombre y categoría).
      */
-    suspend fun addProduct(name: String, price: Double, category: ProductCategory): OperationResult<Product> =
-        locked {
+    override suspend fun addProduct(name: String, price: Double, category: ProductCategory): OperationResult<Product> =
+        lockedWrite {
             runOperation {
                 require(isNotBlankText(name)) { NAME_REQUIRED_MESSAGE }
                 require(price > 0.0) { INVALID_PRICE_MESSAGE }
@@ -128,12 +162,12 @@ class PizzeriaRepository(private val dispatcher: CoroutineDispatcher = Dispatche
      * Si el inventario alcanza, descuenta los ingredientes; si no, falla indicando qué falta
      * sin modificar el inventario.
      */
-    suspend fun createOrder(
+    override suspend fun createOrder(
         customer: Customer,
         products: List<Product>,
         date: LocalDate,
         notes: String?
-    ): OperationResult<OrderSnapshot> = locked {
+    ): OperationResult<OrderSnapshot> = lockedWrite {
         runOperation {
             require(products.isNotEmpty()) { EMPTY_ORDER_MESSAGE }
             val registeredCustomer = requireNotNull(customerRegistry.all.find { it == customer }) {
@@ -158,7 +192,7 @@ class PizzeriaRepository(private val dispatcher: CoroutineDispatcher = Dispatche
      * Avanza el pedido al siguiente estado: En preparación → Listo → En camino. Al pasar a En camino
      * asigna el repartidor disponible más cercano; si no hay ninguno, falla y el pedido queda Listo.
      */
-    suspend fun advanceOrderStatus(orderId: Int): OperationResult<OrderSnapshot> = locked {
+    override suspend fun advanceOrderStatus(orderId: Int): OperationResult<OrderSnapshot> = lockedWrite {
         runOperation {
             val order = requireNotNull(orders.find { it.id == orderId }) { "$ORDER_NOT_FOUND_MESSAGE: #$orderId" }
             when (order.status) {
@@ -177,18 +211,18 @@ class PizzeriaRepository(private val dispatcher: CoroutineDispatcher = Dispatche
     }
 
     /** Clientes registrados, en orden de registro. */
-    suspend fun customers(): List<Customer> = locked { customerRegistry.all.toList() }
+    override suspend fun customers(): List<Customer> = locked { customerRegistry.all.toList() }
 
     /** Productos del catálogo, en orden de registro. */
-    suspend fun products(): List<Product> = locked { catalog.all.toList() }
+    override suspend fun products(): List<Product> = locked { catalog.all.toList() }
 
     /** Pedidos en orden de creación, como copias inmutables. */
-    suspend fun orders(): List<OrderSnapshot> = locked { orders.map { it.toSnapshot() } }
+    override suspend fun orders(): List<OrderSnapshot> = locked { orders.map { it.toSnapshot() } }
 
     /** Unidades disponibles de cada ingrediente (copia). */
-    suspend fun inventory(): Map<String, Int> = locked { inventory.toMap() }
+    override suspend fun inventory(): Map<String, Int> = locked { inventory.toMap() }
 
     /** Total de clientes, total de pedidos y último cliente registrado con éxito. */
-    suspend fun summary(): PizzeriaSummary =
+    override suspend fun summary(): PizzeriaSummary =
         locked { PizzeriaSummary(customerRegistry.all.size, orders.size, lastCustomer?.name) }
 }

@@ -59,12 +59,14 @@ private val ProductFormStateSaver: Saver<ProductFormState, Any> = listSaver(
  * promoción detectada por anotación. [onAddProduct] recibe una función para limpiar el formulario si tiene éxito.
  *
  * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
+ * Mientras [busy] es true (su operación está en curso), los botones de envío están deshabilitados.
  */
 @Composable
 fun ProductsScreen(
     products: List<Product>,
     onAddProduct: (name: String, price: Double, category: ProductCategory, onSuccess: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    busy: Boolean = false,
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {}
 ) {
@@ -84,7 +86,8 @@ fun ProductsScreen(
                 onSubmit = {
                     val price = formState.priceValue ?: return@ProductForm
                     onAddProduct(formState.name, price, formState.category) { formState = ProductFormState() }
-                }
+                },
+                busy = busy
             )
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.products_list_title)) }
@@ -94,13 +97,17 @@ fun ProductsScreen(
     }
 }
 
-/** Formulario de producto sin estado: nombre, precio y categoría; habilita el botón si los datos son válidos. */
+/**
+ * Formulario de producto sin estado: nombre, precio y categoría; habilita el botón si los datos son válidos
+ * y no hay un producto agregándose ([busy]).
+ */
 @Composable
 fun ProductForm(
     state: ProductFormState,
     onStateChange: (ProductFormState) -> Unit,
     onSubmit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    busy: Boolean = false
 ) {
     SectionCard(title = stringResource(R.string.new_product_title), modifier = modifier) {
         ValidatedTextField(
@@ -128,7 +135,7 @@ fun ProductForm(
         )
         Button(
             onClick = onSubmit,
-            enabled = state.isValid,
+            enabled = state.isValid && !busy,
             modifier = Modifier.fillMaxWidth().testTag(ADD_PRODUCT_BUTTON_TAG)
         ) {
             Text(stringResource(R.string.add_product_button))

@@ -20,6 +20,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG decide si el repositorio simula latencia.
+        buildConfig = true
     }
 }
 

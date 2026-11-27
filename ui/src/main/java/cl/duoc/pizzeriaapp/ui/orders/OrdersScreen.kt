@@ -85,6 +85,7 @@ private val OrderFormStateSaver: Saver<OrderFormState, Any> = listSaver(
  * [onConfirm] recibe una función para limpiar las notas si el pedido se crea.
  *
  * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
+ * Mientras [busy] es true (su operación está en curso), los botones de envío están deshabilitados.
  */
 @Composable
 fun OrdersScreen(
@@ -97,6 +98,7 @@ fun OrdersScreen(
     onConfirm: (customer: Customer, date: LocalDate, notes: String?, onSuccess: () -> Unit) -> Unit,
     onAdvanceStatus: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
+    busy: Boolean = false,
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {}
 ) {
@@ -128,17 +130,21 @@ fun OrdersScreen(
                     if (customer != null && date != null) {
                         onConfirm(customer, date, formState.notes) { formState = formState.copy(notes = "") }
                     }
-                }
+                },
+                busy = busy
             )
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.orders_list_title)) }
         items(orders.reversed(), key = { it.id }) { order ->
-            OrderCard(order, onAdvanceStatus = { onAdvanceStatus(order.id) })
+            OrderCard(order, onAdvanceStatus = { onAdvanceStatus(order.id) }, busy = busy)
         }
     }
 }
 
-/** Formulario de pedido sin estado: cliente, fecha, carrito, notas, vista previa y confirmación. */
+/**
+ * Formulario de pedido sin estado: cliente, fecha, carrito, notas, vista previa y confirmación
+ * (deshabilitada mientras hay un pedido procesándose, [busy]).
+ */
 @Composable
 fun OrderForm(
     state: OrderFormState,
@@ -149,7 +155,8 @@ fun OrderForm(
     onAddToCart: () -> Unit,
     onRemoveFromCart: (Product) -> Unit,
     onConfirm: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    busy: Boolean = false
 ) {
     SectionCard(title = stringResource(R.string.new_order_title), modifier = modifier) {
         OptionSelector(
@@ -209,7 +216,7 @@ fun OrderForm(
         }
         Button(
             onClick = onConfirm,
-            enabled = state.canConfirm(cart.isEmpty),
+            enabled = state.canConfirm(cart.isEmpty) && !busy,
             modifier = Modifier.fillMaxWidth().testTag(CONFIRM_ORDER_BUTTON_TAG)
         ) {
             Text(stringResource(R.string.confirm_order_button))
@@ -264,9 +271,12 @@ fun TotalsPreview(totals: OrderTotals, modifier: Modifier = Modifier) {
     }
 }
 
-/** Tarjeta de un pedido con sus datos y el botón para avanzar su estado (deshabilitado si ya está en camino). */
+/**
+ * Tarjeta de un pedido con sus datos y el botón para avanzar su estado (deshabilitado si ya está en camino
+ * o si hay una operación de pedidos en curso, [busy]).
+ */
 @Composable
-fun OrderCard(order: OrderSnapshot, onAdvanceStatus: () -> Unit, modifier: Modifier = Modifier) {
+fun OrderCard(order: OrderSnapshot, onAdvanceStatus: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
     ElevatedCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -283,7 +293,7 @@ fun OrderCard(order: OrderSnapshot, onAdvanceStatus: () -> Unit, modifier: Modif
             )
             OutlinedButton(
                 onClick = onAdvanceStatus,
-                enabled = order.status != OrderStatus.ON_THE_WAY,
+                enabled = order.status != OrderStatus.ON_THE_WAY && !busy,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.advance_status_button))
