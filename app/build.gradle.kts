@@ -51,6 +51,8 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    // SummaryRetryTest construye la tarjeta de resumen con tipos de :data (PizzeriaSummary).
+    androidTestImplementation(project(":data"))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

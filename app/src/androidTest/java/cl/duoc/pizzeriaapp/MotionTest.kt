@@ -33,6 +33,9 @@ class MotionTest {
     private val greeting = "Bienvenidos a la mejor pizzería de la ciudad"
     private val greetingBlock = "${HOME_ENTRANCE_TAG_PREFIX}0"
 
+    /** Lo que tarda la entrada completa de Inicio: el retraso del último bloque (2 × SHORT) más su fade (MEDIUM). */
+    private val homeEntranceMillis = (2 * MotionTokens.SHORT + MotionTokens.MEDIUM).toLong()
+
     @Before
     fun setUp() {
         composeRule.mainClock.autoAdvance = false
@@ -44,7 +47,7 @@ class MotionTest {
         // Frame 0: el bloque existe con alpha 0 (assertIsDisplayed no considera el alpha).
         composeRule.onNodeWithTag(greetingBlock).assert(SemanticsMatcher.expectValue(HomeEntranceVisible, false))
 
-        composeRule.mainClock.advanceTimeBy(MotionTokens.LONG.toLong())
+        composeRule.mainClock.advanceTimeBy(homeEntranceMillis)
 
         composeRule.onNodeWithTag(greetingBlock).assert(SemanticsMatcher.expectValue(HomeEntranceVisible, true))
         composeRule.onNodeWithText(greeting).assertIsDisplayed()
@@ -52,7 +55,7 @@ class MotionTest {
 
     @Test
     fun alCambiarDeInicioAPedidosInicioSaleYPedidosQuedaVisible() {
-        composeRule.mainClock.advanceTimeBy(MotionTokens.LONG.toLong())
+        composeRule.mainClock.advanceTimeBy(homeEntranceMillis)
         composeRule.onNodeWithText(greeting).assertIsDisplayed()
 
         composeRule.onNodeWithTag(destinationTag(AppDestination.ORDERS)).performClick()
