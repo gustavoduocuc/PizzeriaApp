@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +61,7 @@ private const val RECENT_ORDERS_LIMIT = 5
  * Pestaña Inicio: saludo, tarjeta de resumen y últimos pedidos (del más reciente al más antiguo).
  * [summary] es null mientras se cargan los datos. [summaryProgress] es la carga inicial o la generación del
  * resumen en curso (ya con el retraso anti-parpadeo); mientras exista, la tarjeta muestra el progreso.
+ * Si [summaryFailed], la tarjeta muestra el error con el botón "Reintentar", que llama a [onRetry].
  *
  * Si [animateEntrance] es true, los tres bloques aparecen con un Fade In escalonado y se llama a
  * [onEntranceStarted] para que la entrada no se repita; si es false, se muestran de inmediato.
@@ -70,6 +72,8 @@ fun HomeSummaryScreen(
     orders: List<OrderSnapshot>,
     modifier: Modifier = Modifier,
     summaryProgress: LoadingState.Loading? = null,
+    summaryFailed: Boolean = false,
+    onRetry: () -> Unit = {},
     animateEntrance: Boolean = false,
     onEntranceStarted: () -> Unit = {}
 ) {
@@ -93,7 +97,7 @@ fun HomeSummaryScreen(
         // Siempre presente, aunque el resumen aún no llegue, para que su bloque exista desde el primer frame.
         item(key = "summary") {
             EntranceBlock(entranceStates, index = 1) {
-                SummaryCard(summary, progress = summaryProgress)
+                SummaryCard(summary, progress = summaryProgress, failed = summaryFailed, onRetry = onRetry)
             }
         }
         item(key = "recent_orders") {
@@ -148,16 +152,38 @@ fun summaryMessage(summary: PizzeriaSummary): String {
 /** Alto mínimo del contenido de la tarjeta de resumen: el de sus 3 líneas, para que el indicador no la achique. */
 private val SUMMARY_CONTENT_MIN_HEIGHT = 80.dp
 
-/** Progreso que muestra la tarjeta de resumen en lugar del texto. */
-private data class SummaryProgress(@StringRes val messageRes: Int)
+/** Etiqueta de pruebas del botón "Reintentar" de la tarjeta de resumen. */
+const val SUMMARY_RETRY_BUTTON_TAG = "summary_retry_button"
+
+/** Lo que muestra la tarjeta de resumen. Es la clave de [AnimatedContent]: cada estado distinto se anima. */
+private sealed interface SummaryCardState {
+    /** Operación en curso, con su mensaje. */
+    data class Progress(@StringRes val messageRes: Int) : SummaryCardState
+
+    /** La carga o la generación del resumen falló. */
+    data object Error : SummaryCardState
+
+    /** Texto del resumen. */
+    data class Content(val text: String) : SummaryCardState
+
+    /** Aún no hay resumen. */
+    data object Empty : SummaryCardState
+}
 
 /**
  * Tarjeta de resumen. Con [progress] (carga inicial o "Generando resumen...") muestra un indicador circular
- * con su mensaje; si no, el mensaje de [summary]. El cambio entre ambos, y entre dos resúmenes, es un
- * fundido cruzado, y el contenido reserva un alto mínimo para que la tarjeta no cambie de tamaño.
+ * con su mensaje; si [failed], el error con "Reintentar" ([onRetry]); si no, el mensaje de [summary]. El
+ * progreso tiene prioridad sobre el error, así que durante un reintento se ve el progreso. El cambio entre
+ * estados es un fundido secuencial, y el contenido reserva un alto mínimo para que la tarjeta no cambie de tamaño.
  */
 @Composable
-fun SummaryCard(summary: PizzeriaSummary?, modifier: Modifier = Modifier, progress: LoadingState.Loading? = null) {
+fun SummaryCard(
+    summary: PizzeriaSummary?,
+    modifier: Modifier = Modifier,
+    progress: LoadingState.Loading? = null,
+    failed: Boolean = false,
+    onRetry: () -> Unit = {}
+) {
     ElevatedCard(modifier = modifier.fillMaxWidth().testTag(SUMMARY_CARD_TAG)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -166,19 +192,44 @@ fun SummaryCard(summary: PizzeriaSummary?, modifier: Modifier = Modifier, progre
                 color = MaterialTheme.colorScheme.primary
             )
             // El texto se calcula antes porque summaryMessage es @Composable.
-            val content: Any? = progress?.let { SummaryProgress(it.messageRes) } ?: summary?.let { summaryMessage(it) }
+            val state = when {
+                progress != null -> SummaryCardState.Progress(progress.messageRes)
+                failed -> SummaryCardState.Error
+                summary != null -> SummaryCardState.Content(summaryMessage(summary))
+                else -> SummaryCardState.Empty
+            }
             AnimatedContent(
-                targetState = content,
+                targetState = state,
                 transitionSpec = { TextCrossfade },
                 label = "summary_content",
                 modifier = Modifier.fillMaxWidth().heightIn(min = SUMMARY_CONTENT_MIN_HEIGHT)
             ) { shown ->
                 when (shown) {
-                    is SummaryProgress -> SummaryProgressContent(shown.messageRes)
-                    is String -> Text(text = shown, style = MaterialTheme.typography.bodyLarge)
-                    else -> Unit
+                    is SummaryCardState.Progress -> SummaryProgressContent(shown.messageRes)
+                    SummaryCardState.Error -> SummaryErrorContent(onRetry)
+                    is SummaryCardState.Content -> Text(text = shown.text, style = MaterialTheme.typography.bodyLarge)
+                    SummaryCardState.Empty -> Unit
                 }
             }
+        }
+    }
+}
+
+/** Mensaje de error y botón "Reintentar", centrados en la tarjeta de resumen. */
+@Composable
+private fun SummaryErrorContent(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.summary_error),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error
+        )
+        OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(SUMMARY_RETRY_BUTTON_TAG)) {
+            Text(stringResource(R.string.summary_retry))
         }
     }
 }
@@ -238,6 +289,14 @@ fun HomeSummaryScreenPreview() {
 fun HomeSummaryScreenEmptyPreview() {
     MaterialTheme {
         HomeSummaryScreen(PizzeriaSummary(0, 0, null), emptyList())
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeSummaryScreenErrorPreview() {
+    MaterialTheme {
+        HomeSummaryScreen(null, emptyList(), summaryFailed = true)
     }
 }
 

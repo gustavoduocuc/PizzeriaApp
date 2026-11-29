@@ -72,6 +72,14 @@ class PizzeriaViewModel(
     /** Operación asíncrona en curso (la más reciente, si hay varias) o [LoadingState.Idle]. */
     val loadingState: LiveData<LoadingState> = _loadingState
 
+    private val _summaryFailed = MutableLiveData(false)
+
+    /**
+     * true si la última carga inicial o generación del resumen falló; vuelve a false cuando una de ellas
+     * termina bien. Los fallos de las demás operaciones no lo activan.
+     */
+    val summaryFailed: LiveData<Boolean> = _summaryFailed
+
     /** Mensajes de las operaciones en curso, en orden de inicio; identifican cada operación. */
     private val activeOperations = mutableListOf<Int>()
 
@@ -85,9 +93,10 @@ class PizzeriaViewModel(
         get() = savedStateHandle[KEY_INTRO_PLAYED] ?: false
 
     init {
-        launchWithProgress(R.string.progress_loading_data) {
+        launchWithProgress(R.string.progress_loading_data, onFailure = { _summaryFailed.value = true }) {
             repository.loadInitialData()
             refresh()
+            _summaryFailed.value = false
         }
     }
 
@@ -107,11 +116,17 @@ class PizzeriaViewModel(
         if (current.section != ScreenSection.TOP) navigateTo(current.copy(section = ScreenSection.TOP))
     }
 
-    /** Navega a Inicio, genera el resumen y vuelve a cargar todos los datos ("Actualizar resumen"). */
+    /**
+     * Navega a Inicio, genera el resumen y vuelve a cargar todos los datos ("Actualizar resumen" y
+     * "Reintentar"). Antes asegura la carga inicial (pedirla de nuevo no hace nada), para que sirva también
+     * cuando la carga inicial falló.
+     */
     fun refreshData() {
         navigateTo(NavigationTarget(AppDestination.HOME))
-        launchWithProgress(R.string.progress_generating_summary) {
+        launchWithProgress(R.string.progress_generating_summary, onFailure = { _summaryFailed.value = true }) {
+            repository.loadInitialData()
             refresh(summary = repository.generateSummary())
+            _summaryFailed.value = false
         }
     }
 
@@ -216,9 +231,14 @@ class PizzeriaViewModel(
      * Único camino para las operaciones asíncronas: publica [LoadingState.Loading] con [message], ejecuta
      * [block] en viewModelScope y, al terminar (también ante un error), vuelve al estado anterior o a
      * [LoadingState.Idle]. Una excepción inesperada publica su mensaje. Si la misma operación (el mismo
-     * mensaje) sigue en curso, la nueva llamada se ignora.
+     * mensaje) sigue en curso, la nueva llamada se ignora. [onFailure] se llama si [block] falla con una
+     * excepción inesperada.
      */
-    private fun launchWithProgress(@StringRes message: Int, block: suspend () -> Unit) {
+    private fun launchWithProgress(
+        @StringRes message: Int,
+        onFailure: () -> Unit = {},
+        block: suspend () -> Unit
+    ) {
         if (message in activeOperations) return
         activeOperations += message
         publishLoadingState()
@@ -229,6 +249,7 @@ class PizzeriaViewModel(
                 throw e
             } catch (e: Exception) {
                 _message.value = e.message ?: UNEXPECTED_ERROR_MESSAGE
+                onFailure()
             } finally {
                 activeOperations -= message
                 publishLoadingState()
@@ -262,16 +283,21 @@ class PizzeriaViewModel(
         private var debugLatency: SimulatedLatency = SimulatedLatency.DEBUG
 
         /**
-         * Cambia la latencia de debug de los ViewModels que se creen desde ahora. Las pruebas instrumentadas la
-         * alargan antes de abrir la app, para observar los estados de progreso sin depender de la velocidad
-         * del dispositivo. Recibe milisegundos porque `:app` no depende de `:data`.
+         * Solo para pruebas: cambia la latencia simulada de los ViewModels que se creen desde ahora. Las
+         * pruebas instrumentadas la alargan antes de abrir la app, para observar los estados de progreso sin
+         * depender de la velocidad del dispositivo. No debe usarse en código de producción, y en release no
+         * tiene efecto porque la [Factory] ignora la latencia de debug. Recibe milisegundos porque `:app` no
+         * depende de `:data`.
          */
         @VisibleForTesting
         fun overrideDebugLatency(readMillis: Long, writeMillis: Long) {
             debugLatency = SimulatedLatency(read = readMillis.milliseconds, write = writeMillis.milliseconds)
         }
 
-        /** Vuelve a la latencia de debug por defecto. */
+        /**
+         * Solo para pruebas: vuelve a la latencia de debug por defecto ([SimulatedLatency.DEBUG]). Las pruebas
+         * instrumentadas la llaman al terminar, para no afectar a las siguientes.
+         */
         @VisibleForTesting
         fun resetDebugLatency() {
             debugLatency = SimulatedLatency.DEBUG

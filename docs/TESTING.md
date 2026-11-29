@@ -2,7 +2,25 @@
 
 Este documento contiene la validación manual de las animaciones, el menú desplegable y los indicadores de progreso en varios dispositivos. Registra los resultados, los ajustes que salieron de esas pruebas, las evidencias y la tabla de cumplimiento. Las pruebas automatizadas se describen en la sección 6 del [README](../README.md#6-cómo-correr-las-pruebas).
 
-Fecha de la validación: 2026-11-27. Compilación: `debug` (incluye la latencia simulada de 1200 ms en lecturas y 600 ms en escrituras).
+## Build validada
+
+| Dato | Valor |
+|---|---|
+| Commit de la validación original | `bd3c103` (feat: validate UX on multiple devices and document testing), validada el 2026-11-27 |
+| Commit que debe volver a validarse | El de la rama `feature/final-verification-fixes`, que agrega el estado de error con "Reintentar" en la tarjeta de resumen. **Pendiente: anotar aquí su hash** al confirmar los cambios (`git rev-parse --short HEAD`). |
+| Fecha de los cambios nuevos | 2026-11-28 |
+| Tipo de build | `debug` (incluye la latencia simulada de 1200 ms en lecturas y 600 ms en escrituras) |
+| `Small_Phone` | API 37, `google_apis_playstore` arm64 |
+| `Medium_Phone_API_37.0` | API 37, `google_apis_playstore` arm64 |
+| `Medium_Tablet` | API 36, `google_apis_playstore_tablet` arm64 |
+
+**Los resultados de la sección 3 deben volver a llenarse con el commit nuevo**, porque cambió la tarjeta de resumen (casos 4 y 5) y las pruebas instrumentadas (ahora 14). Hasta entonces, la tabla refleja la validación del commit `bd3c103`. Pasos para repetirla en cada AVD:
+
+1. `git checkout feature/final-verification-fixes` y anota `git rev-parse --short HEAD` en la tabla de arriba.
+2. `./gradlew installDebug` (con el AVD encendido).
+3. `./gradlew connectedDebugAndroidTest`: deben pasar las 14 pruebas (incluye `SummaryRetryTest`). Anota el resultado por dispositivo.
+4. Repite a mano los casos 1 a 7 de la sección 2, en especial el 4 (progreso de carga y de resumen) y el 6.
+5. Caso nuevo: **8 (error y reintento)**. No hay una forma de forzar un fallo en la app; la cubren `SummaryErrorTest` (lógica) y `SummaryRetryTest` (botón). Visualmente, para ver la tarjeta de error, abre la vista previa `HomeSummaryScreenErrorPreview` en Android Studio.
 
 ## 1. Dispositivos
 
@@ -49,6 +67,9 @@ Además se probaron los tres dispositivos en horizontal y el modo oscuro en el t
 | 5 | Progreso lineal y botones deshabilitados | Menú > "Registrar cliente". Completa nombre, dirección y teléfono (por ejemplo `569123456789`) y toca "Registrar". Luego menú > "Nuevo pedido": elige cliente y producto, toca "Agregar" y luego "Confirmar pedido". |
 | 6 | Resumen actualizado con animación | Después del caso 5, toca Inicio. |
 | 7 | Rendimiento | Con el perfil de GPU activo, recorre los 5 destinos, abre el menú dos veces y actualiza el resumen. |
+| 8 | Error de la tarjeta de resumen | No se puede forzar un fallo en la app: la lógica la cubre `SummaryErrorTest` (JVM) y el botón `SummaryRetryTest` (instrumentada). Para ver la tarjeta, abre la vista previa `HomeSummaryScreenErrorPreview` en Android Studio. |
+| Modo oscuro (tablet) | Pasos | `adb shell cmd uimode night yes` en el AVD `Medium_Tablet`; recorre Inicio, el menú (⋮), un formulario y el progreso (menú > "Actualizar resumen"); revisa que todo sea legible. Desactiva con `night no`. |
+| Horizontal (captura) | Pasos | En `Small_Phone`: `adb shell settings put system accelerometer_rotation 0`, `adb shell settings put system user_rotation 1`, abre Inicio y captura con `adb exec-out screencap -p > docs/evidencias/11-telefono-horizontal-riel.png`. Vuelve a vertical con `user_rotation 0`. |
 
 ## 3. Resultados
 
@@ -81,6 +102,9 @@ Los resultados que dicen "OK tras el ajuste N" se volvieron a verificar después
 | Horizontal | Teléfono mediano | Ídem | Se veían 4 de 5. Tras el ajuste 1 se ven los 5. | 1 |
 | Horizontal | Tablet | Ídem, con las etiquetas de todos los destinos | Como se esperaba. Contenido centrado de 840 dp tras el ajuste 4. | 4 |
 | Modo oscuro | Teléfono pequeño y mediano | Menú, formularios, indicadores y resumen legibles, con los colores del tema oscuro. | Como se esperaba | — |
+| Modo oscuro | Tablet | Ídem, en la tablet | **Pendiente.** Ver los pasos en la sección 2. | — |
+| Horizontal (captura) | Teléfono pequeño | Captura `11-telefono-horizontal-riel.png` con el riel compacto: solo el destino seleccionado lleva etiqueta | **Pendiente.** Ver los pasos en la sección 2. | — |
+| Pruebas instrumentadas (14, con `SummaryRetryTest`) | Los tres | Las 14 pasan con el commit nuevo. | **Pendiente de reejecutar** (ver "Build validada"). | — |
 | Pruebas instrumentadas | Los tres | Las 13 pasan. | Antes de los ajustes: 12/13 en el teléfono pequeño y 11/13 en el mediano y en la tablet. Después: 13/13 en los tres. | 5 |
 | Crashes | Los tres | Ningún `FATAL EXCEPTION` de la app en `logcat`. | Ninguno. Solo dos de apps del sistema del emulador de la tablet (`hotwordenrollment`). | — |
 
@@ -123,9 +147,11 @@ Los resultados que dicen "OK tras el ajuste N" se volvieron a verificar después
 | Dispositivo | Frames | Janky | p50 | p90 | p95 | p99 |
 |---|---|---|---|---|---|---|
 | Teléfono pequeño | 239 | 97,9 % | 77 ms | 150 ms | 250 ms | 400 ms |
-| Teléfono mediano | 430 | 56,7 % | 36 ms | 81 ms | — | — |
+| Teléfono mediano | 430 | 56,7 % | 36 ms | 81 ms | Pendiente | Pendiente |
 | Tablet | 319 | 97,8 % | 57 ms | 101 ms | 133 ms | 150 ms |
 
+- **Alcance de las mediciones:** son de emuladores con renderizado por software y compilación debug. No representan el rendimiento en un dispositivo real, y las cifras de un dispositivo no se pueden comparar con las de otro entorno.
+- **p95 y p99 del teléfono mediano (pendiente):** con el AVD encendido, `adb shell dumpsys gfxinfo cl.duoc.pizzeriaapp reset`, recorre los 5 destinos, abre el menú dos veces y actualiza el resumen, y luego `adb shell dumpsys gfxinfo cl.duoc.pizzeriaapp`. Copia los percentiles 95 y 99 de la sección "Frame times".
 - **Renderizado por software:** las imágenes API 36 y 37 del emulador lo fuerzan. El log del emulador dice `API level 37 requires GLES 3.1, forcing software rendering for GLES`. Además, la compilación es debug, sin R8. Con esa combinación casi cualquier app supera los 16 ms por frame, así que las cifras sirven solo para comparar dispositivos entre sí.
 - **Lo observado:**
   - las animaciones se ven fluidas a simple vista;
@@ -139,7 +165,7 @@ Los resultados que dicen "OK tras el ajuste N" se volvieron a verificar después
 
 ## 6. Evidencias
 
-Los archivos están en [`docs/evidencias/`](evidencias/). Se capturaron en el teléfono mediano en vertical, salvo la 09 (tablet horizontal), después de aplicar los ajustes de la fase 4. Las animaciones se grabaron en MP4 con `adb shell screenrecord`. Para convertirlas a GIF: `ffmpeg -i 01-fade-in-inicio.mp4 -vf "fps=15,scale=360:-1" 01-fade-in-inicio.gif`.
+Los archivos están en [`docs/evidencias/`](evidencias/). Se capturaron en el teléfono mediano en vertical, salvo la 09 (tablet horizontal), después de aplicar los ajustes de la fase 4. Las animaciones se grabaron en MP4 con `adb shell screenrecord`. Cada MP4 tiene su GIF (15 fps, 480 px de ancho, menos de 1 MB), que es el que muestra el README. Se generaron con: `ffmpeg -i 01-fade-in-inicio.mp4 -vf "fps=15,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" 01-fade-in-inicio.gif`.
 
 | Archivo | Qué muestra | Pasos |
 |---|---|---|
@@ -153,6 +179,7 @@ Los archivos están en [`docs/evidencias/`](evidencias/). Se capturaron en el te
 | `08-resumen-actualizado.mp4` / `.png` | Inicio con 4 clientes y "Ana Perez" | Después del 07, grabar mientras se toca Inicio |
 | `09-tablet-navigation-rail.png` | Riel lateral con etiquetas y contenido centrado de 840 dp | Tablet en horizontal, Inicio |
 | `10-modo-oscuro.png` | Menú y resumen en modo oscuro | `adb shell cmd uimode night yes`, luego abrir el menú |
+| `11-telefono-horizontal-riel.png` | Pendiente: teléfono pequeño en horizontal con el riel compacto | Ver "Horizontal (captura)" en la sección 2 |
 
 ## 7. Tabla de cumplimiento
 
@@ -162,7 +189,7 @@ Las rutas de código son relativas a `ui/src/main/java/cl/duoc/pizzeriaapp/ui/`,
 |---|---|---|---|
 | AnimatedVisibility en la carga inicial y en la navegación | `home/HomeSummaryScreen.kt` → `EntranceBlock` (`AnimatedVisibility` + `MutableTransitionState`, `HomeEntranceEnter`). `navigation/FadeScreenHost.kt` → `FadeScreenHost` (`ScreenEnter`/`ScreenExit`). `motion/MotionTokens.kt` → tokens y transiciones. | `MotionTest` (entrada escalonada y transición Inicio → Pedidos con reloj controlado). `NavigationStateTest` (la entrada no se repite). | 01, 02, 08 |
 | DropdownMenu con navegación e íconos | `navigation/PizzeriaTopBar.kt` → `PizzeriaMenu`, `MenuOptionItem`. `navigation/MenuOption.kt` → `menuOptions()`, `currentMenuOption()`. `navigation/ScrollToSectionEffect.kt` → desplazamiento a la sección. | `MenuTest` (8 opciones, opción actual, navegación, Atrás). `MenuOptionsTest` (ids, destinos, secciones, grupos y opción actual). | 03, 04, 10 |
-| Progress Indicator con mensajes y manejo de estado asíncrono | `state/LoadingState.kt`. `state/PizzeriaViewModel.kt` → `loadingState` (LiveData) y `launchWithProgress`. `components/ProgressIndicators.kt` → `ProgressBanner`, `rememberDelayedLoading`. `home/HomeSummaryScreen.kt` → `SummaryCard`. | `LoadingStateTest` (carga, fallo, concurrencia, operaciones distintas). `ProgressTest` (los tres mensajes en la interfaz y el botón deshabilitado). | 05, 06, 07 |
+| Progress Indicator con mensajes y manejo de estado asíncrono | `state/LoadingState.kt`. `state/PizzeriaViewModel.kt` → `loadingState` (LiveData), `summaryFailed` y `launchWithProgress`. `components/ProgressIndicators.kt` → `ProgressBanner`, `rememberDelayedLoading`. `home/HomeSummaryScreen.kt` → `SummaryCard` (progreso, error con "Reintentar" y resumen). | `LoadingStateTest` (carga, fallo, concurrencia, operaciones distintas). `SummaryErrorTest` (fallo → error → reintento). `ProgressTest` (los tres mensajes en la interfaz y el botón deshabilitado). `SummaryRetryTest` (botón "Reintentar"). | 05, 06, 07 |
 | Integración coherente | `navigation/PizzeriaApp.kt` → un único `PizzeriaViewModel` como fuente de verdad. La barra, el riel y el menú usan `navigateTo`, y los indicadores se derivan de `loadingState`. Todas las duraciones salen de `MotionTokens`. | `PizzeriaAppTest` (registrar un cliente actualiza Inicio). `NavigationStateTest` (destino y sección sobreviven a la recreación). | 02, 04, 08 |
-| Pruebas en varios dispositivos con ajustes documentados | Ajustes 1 a 5 de la fase 4: `navigation/DestinationNavigation.kt`, `orders/OrdersScreen.kt`, `motion/MotionTokens.kt`, `navigation/PizzeriaApp.kt`, `app/src/androidTest/.../SlowLatencyRule.kt`. | 13/13 pruebas instrumentadas en el teléfono pequeño, el mediano y la tablet. | 09, más esta matriz (secciones 3 y 4) |
-| Entrega completa con documentación y capturas | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (165) y `./gradlew assembleDebug` en verde. | 01 a 10 |
+| Pruebas en varios dispositivos con ajustes documentados | Ajustes 1 a 5 de la fase 4: `navigation/DestinationNavigation.kt`, `orders/OrdersScreen.kt`, `motion/MotionTokens.kt`, `navigation/PizzeriaApp.kt`, `app/src/androidTest/.../SlowLatencyRule.kt`. | 13/13 pruebas instrumentadas en el teléfono pequeño, el mediano y la tablet con `bd3c103`; las 14 con el commit nuevo están pendientes de reejecutar (ver "Build validada"). | 09, más esta matriz (secciones 3 y 4). Pendientes: modo oscuro en la tablet y 11 |
+| Entrega completa con documentación y capturas | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (168) y `./gradlew assembleDebug` en verde. | 01 a 10 (11 pendiente), con GIF de las animaciones |

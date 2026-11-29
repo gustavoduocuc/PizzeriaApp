@@ -16,7 +16,6 @@ import androidx.compose.animation.togetherWith
 object MotionTokens {
     const val SHORT = 150
     const val MEDIUM = 300
-    const val LONG = 600
     val Easing: Easing = FastOutSlowInEasing
 }
 
@@ -68,7 +67,7 @@ const val HOME_ENTRANCE_BLOCKS = 3
 
 /**
  * Fade In de cada bloque de la entrada de Inicio, con [MotionTokens.SHORT] ms de retraso entre uno y otro:
- * el último empieza a los 300 ms y termina a los 600 ms ([MotionTokens.LONG]).
+ * el último empieza a los 300 ms y termina a los 600 ms (2 × [MotionTokens.SHORT] + [MotionTokens.MEDIUM]).
  */
 val HomeEntranceEnter: List<EnterTransition> = List(HOME_ENTRANCE_BLOCKS) { index ->
     fadeIn(tween(MotionTokens.MEDIUM, delayMillis = index * MotionTokens.SHORT, easing = MotionTokens.Easing))

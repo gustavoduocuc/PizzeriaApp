@@ -32,6 +32,8 @@
     <string name="summary_customers">Clientes registrados: %1$d</string>
     <string name="summary_orders">Pedidos realizados: %1$d</string>
     <string name="summary_last_customer">Último cliente registrado: %1$s</string>
+    <string name="summary_error">No se pudieron cargar los datos</string>
+    <string name="summary_retry">Reintentar</string>
     <string name="summary_empty">Aún no hay clientes registrados</string>
     <string name="recent_orders_title">Últimos pedidos</string>
     <string name="no_orders">Aún no hay pedidos</string>

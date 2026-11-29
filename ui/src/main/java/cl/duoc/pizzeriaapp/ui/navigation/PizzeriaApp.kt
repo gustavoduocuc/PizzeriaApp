@@ -59,6 +59,7 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
     val message by pizzeriaViewModel.message.observeAsState()
     val navigationTarget by pizzeriaViewModel.navigationTarget.observeAsState(NavigationTarget(AppDestination.HOME))
     val loadingState by pizzeriaViewModel.loadingState.observeAsState(LoadingState.Idle)
+    val summaryFailed by pizzeriaViewModel.summaryFailed.observeAsState(false)
     // Los indicadores aparecen solo si la operación dura más de 150 ms; los botones se bloquean de inmediato.
     val shownLoading = rememberDelayedLoading(loadingState) as? LoadingState.Loading
 
@@ -115,6 +116,7 @@ fun PizzeriaApp(modifier: Modifier = Modifier) {
                         cart = cart,
                         loadingState = loadingState,
                         summaryProgress = if (destination == AppDestination.HOME) summaryProgress else null,
+                        summaryFailed = summaryFailed,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -137,6 +139,7 @@ private fun AppContent(
     cart: Cart,
     loadingState: LoadingState,
     summaryProgress: LoadingState.Loading?,
+    summaryFailed: Boolean,
     modifier: Modifier = Modifier
 ) {
     val activeMessage = (loadingState as? LoadingState.Loading)?.messageRes
@@ -152,6 +155,8 @@ private fun AppContent(
                     summary = summary,
                     orders = orders,
                     summaryProgress = summaryProgress,
+                    summaryFailed = summaryFailed,
+                    onRetry = pizzeriaViewModel::refreshData,
                     animateEntrance = !pizzeriaViewModel.introPlayed,
                     onEntranceStarted = pizzeriaViewModel::onIntroPlayed
                 )

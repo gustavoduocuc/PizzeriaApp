@@ -85,8 +85,9 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 
 | Paquete | Contenido |
 |---|---|
-| `navigation` | `PizzeriaApp()` (composable raíz con `Scaffold`, `NavigationBar` y `SnackbarHost`) y `PizzeriaTab` |
-| `state` | `PizzeriaViewModel` con sus LiveData y su `Factory` |
+| `navigation` | `PizzeriaApp()` (composable raíz con `Scaffold`, barra inferior o riel lateral y `SnackbarHost`), `AppDestination` (los 5 destinos), `PizzeriaTopBar` y `PizzeriaMenu` (barra superior con el menú desplegable), `MenuOption` (las 8 opciones), `DestinationNavigationBar` y `DestinationNavigationRail` (`NavigationBar` y `NavigationRail`), `FadeScreenHost` (transición Fade Out / Fade In entre destinos) y `ScrollToSectionEffect` (desplazamiento a la sección elegida) |
+| `motion` | `MotionTokens.kt`: duraciones (`SHORT`, `MEDIUM`), curva y transiciones reutilizables |
+| `state` | `PizzeriaViewModel` con sus LiveData y su `Factory`, y `LoadingState.kt` (`Idle` / `Loading`) |
 | `home` | Inicio (`HomeSummaryScreen`, `Greeting`) y Conceptos (`ConceptsScreen`, `HomeContent`, `HomeViewModel`) |
 | `customers`, `products`, `orders` | Pantallas de gestión y el estado de sus formularios |
 | `components` | `ValidatedTextField`, `SectionCard` y `OptionSelector` |
@@ -175,11 +176,11 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 165 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 168 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
 | `./gradlew :data:test` | 100 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 40 pruebas de `:ui` |
-| `./gradlew connectedDebugAndroidTest` | 13 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :ui:testDebugUnitTest` | 43 pruebas de `:ui` |
+| `./gradlew connectedDebugAndroidTest` | 14 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 
 | Módulo | Clase de prueba | Cubre |
@@ -193,14 +194,16 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
 | `:ui` | `PizzeriaViewModelTest` | LiveData iniciales, registrar cliente, mensaje de una sola vez, carrito y creación de pedidos (con y sin stock) |
 | `:ui` | `CustomerFormStateTest`, `ProductFormStateTest`, `OrderFormStateTest` | Errores, campos tocados y validez de cada formulario |
-| `:ui` | `HomeContentTest` | Contenido de la pestaña Conceptos |
+| `:ui` | `HomeContentTest` | Contenido de la pantalla Conceptos |
 | `:ui` | `NavigationStateTest` | Destino y sección guardados y restaurados, entrada de Inicio una sola vez, "Actualizar resumen" |
 | `:ui` | `MenuOptionsTest` | Las 8 opciones del menú: ids, destinos, secciones, grupos y opción actual |
+| `:ui` | `SummaryErrorTest` | Indicador de fallo del resumen: carga inicial fallida, reintento exitoso, fallo al generar el resumen y fallo de otra operación |
 | `:ui` | `LoadingStateTest` | Estado de carga: carga inicial, fallo de la fuente de datos, llamada repetida y operaciones simultáneas |
 | `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; registrar un cliente desde la app y ver el resumen actualizado; contenido de Conceptos |
 | `:app` (instrumentada) | `MotionTest` | Fade In de la entrada de Inicio y transición Inicio → Pedidos, con el reloj de Compose controlado |
 | `:app` (instrumentada) | `MenuTest` | Menú: 8 opciones, opción actual, navegación al formulario y a la lista, cierre con Atrás |
-| `:app` (instrumentada) | `ProgressTest` | "Cargando datos...", "Generando resumen..." y "Registrando cliente..." con el botón deshabilitado; usa `SlowLatencyRule` |
+| `:app` (instrumentada) | `ProgressTest` | "Cargando datos..." y luego el resumen; "Generando resumen..." y luego el resumen; "Registrando cliente..." con el botón deshabilitado y el Snackbar "Cliente registrado"; usa `SlowLatencyRule` |
+| `:app` (instrumentada) | `SummaryRetryTest` | Tarjeta de resumen con error: muestra "No se pudieron cargar los datos" y "Reintentar" llama al callback |
 
 ## 7. Experiencia de usuario
 
@@ -208,14 +211,14 @@ La app tiene animaciones de entrada y de transición, un menú desplegable en la
 
 ### Animaciones
 
-Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionTokens.kt`): `SHORT` 150 ms, `MEDIUM` 300 ms, `LONG` 600 ms y la curva `FastOutSlowInEasing`. Las transiciones son valores inmutables definidos una sola vez, y cada animación tiene una etiqueta (`label`) para el inspector de animaciones de Android Studio.
+Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionTokens.kt`): `SHORT` 150 ms, `MEDIUM` 300 ms y la curva `FastOutSlowInEasing`. Los 600 ms de la entrada completa de Inicio resultan de combinarlas (retraso de 2 × `SHORT` del último bloque más su fade de `MEDIUM`), por eso no hay un token propio. Las transiciones son valores inmutables definidos una sola vez, y cada animación tiene una etiqueta (`label`) para el inspector de animaciones de Android Studio.
 
 | Dónde | Componente | Transición | Etiqueta |
 |---|---|---|---|
 | Entrada de Inicio: saludo, resumen y últimos pedidos, en cascada | `AnimatedVisibility` con `MutableTransitionState` (`HomeSummaryScreen`) | `HomeEntranceEnter`: Fade In `MEDIUM`, con 0, 150 y 300 ms de retraso. Solo la primera vez: no se repite al rotar. | `home_entrance_<i>` |
 | Cambio de pantalla, desde la barra, el riel o el menú | `AnimatedVisibility` por destino (`FadeScreenHost`) | `ScreenEnter` / `ScreenExit`: Fade In y Fade Out `MEDIUM` | `screen_<destino>` |
 | Título de la barra superior | `AnimatedContent` (`PizzeriaTopBar`) | `TextCrossfade`: sale el texto anterior en `SHORT` y entra el nuevo en `MEDIUM` | `top_bar_title` |
-| Tarjeta de resumen: progreso ↔ resumen | `AnimatedContent` (`SummaryCard`) | `TextCrossfade`, con un alto mínimo para que la tarjeta no cambie de tamaño | `summary_content` |
+| Tarjeta de resumen: progreso ↔ error ↔ resumen | `AnimatedContent` (`SummaryCard`) | `TextCrossfade`, con un alto mínimo para que la tarjeta no cambie de tamaño | `summary_content` |
 | Errores de validación bajo los campos | `AnimatedVisibility` (`FieldError`) | `FieldErrorEnter` / `FieldErrorExit`: fade y expansión `SHORT` | `field_error` |
 | Líneas del carrito | `FadingColumnItems` | `ItemEnter` / `ItemExit`: fade y expansión `MEDIUM` | `cart_line` |
 | "El carrito está vacío" | `AnimatedVisibility` (`CartLines`) | `EmptyStateEnter`: entra después de la salida de la última línea | `cart_empty` |
@@ -249,8 +252,9 @@ Al elegir una opción con sección (formulario o lista), la pantalla se desplaza
   - `Loading(messageRes)`, con el mensaje de la operación en curso.
 - **Un único camino:** toda operación asíncrona pasa por `launchWithProgress`, que hace lo siguiente:
   1. publica `Loading` antes de lanzar la corrutina en `viewModelScope`;
-  2. vuelve a `Idle` en `finally`, también ante un error, cuyo mensaje se muestra en el Snackbar;
-  3. ignora una segunda ejecución de la misma operación mientras la primera sigue en curso.
+  2. al terminar, también ante un error (cuyo mensaje se muestra en el Snackbar), la saca de `activeOperations`: `loadingState` publica la última operación que sigue activa y vuelve a `Idle` solo cuando no queda ninguna;
+  3. ignora una segunda ejecución de la misma operación (el mismo mensaje) mientras la primera sigue en curso.
+- **Error de la carga del resumen:** `PizzeriaViewModel.summaryFailed` es un `LiveData<Boolean>` que se activa si falla la carga inicial o "Generando resumen..." y se desactiva cuando una de ellas termina bien; los fallos de las demás operaciones no lo activan. Con él, la tarjeta de resumen muestra "No se pudieron cargar los datos" y el botón "Reintentar", que llama a `refreshData()`; `refreshData()` asegura antes la carga inicial, así que sirve también si esta falló. Durante el reintento, el progreso tiene prioridad sobre el error.
 - **En la interfaz:** `PizzeriaApp` observa el estado con `observeAsState`. `rememberDelayedLoading` muestra el indicador solo si la operación dura más de 150 ms, para que no parpadee.
 
 | Operación | Mensaje | Indicador |
@@ -270,12 +274,53 @@ En debug, el repositorio simula la latencia de una fuente de datos real (`Simula
   - `MotionTest`: animaciones con el reloj de Compose controlado;
   - `MenuTest`: menú;
   - `ProgressTest`: indicadores en la interfaz;
-  - `NavigationStateTest`, `MenuOptionsTest` y `LoadingStateTest`: estado, en JVM.
-- **Validación manual** en un teléfono pequeño, un teléfono mediano y una tablet, en vertical, horizontal y modo oscuro: los 7 casos, los resultados, los 12 ajustes realizados, el rendimiento y las 10 evidencias están en [`docs/TESTING.md`](docs/TESTING.md).
+  - `SummaryRetryTest`: error de la tarjeta de resumen y botón "Reintentar";
+  - `NavigationStateTest`, `MenuOptionsTest`, `LoadingStateTest` y `SummaryErrorTest`: estado, en JVM.
+- **Validación manual** en un teléfono pequeño, un teléfono mediano y una tablet, en vertical, horizontal y modo oscuro: los 7 casos, los resultados, los 12 ajustes realizados, el rendimiento y las evidencias están en [`docs/TESTING.md`](docs/TESTING.md).
 
-## 8. Funcionalidades por pestaña
+### Evidencias
 
-| Pestaña | Qué hace |
+Las capturas y grabaciones están en [`docs/evidencias/`](docs/evidencias/). Cada animación tiene su GIF (que se ve aquí) y su MP4 original.
+
+| Menú desplegable | Progreso: "Cargando datos..." |
+|---|---|
+| <img src="docs/evidencias/03-menu-desplegable-abierto.png" alt="Menú desplegable abierto" width="260"> | <img src="docs/evidencias/05-progreso-cargando-datos.png" alt="Indicador circular con Cargando datos..." width="260"> |
+
+| Progreso: "Generando resumen..." | Progreso: "Registrando cliente..." |
+|---|---|
+| <img src="docs/evidencias/06-progreso-generando-resumen.png" alt="Indicador circular con Generando resumen..." width="260"> | <img src="docs/evidencias/07-progreso-registrando-cliente.png" alt="Barra lineal con Registrando cliente..." width="260"> |
+
+Tablet en horizontal, con el riel lateral:
+
+<img src="docs/evidencias/09-tablet-navigation-rail.png" alt="Tablet en horizontal con riel de navegación" width="560">
+
+Animaciones:
+
+| Fade In de Inicio | Fade Out / Fade In entre pantallas |
+|---|---|
+| ![Fade In escalonado de Inicio](docs/evidencias/01-fade-in-inicio.gif) | ![Transición entre pantallas](docs/evidencias/02-fade-transicion-pantallas.gif) |
+
+| Menú > "Nuevo pedido" | Resumen actualizado |
+|---|---|
+| ![Navegación desde el menú](docs/evidencias/04-menu-navegacion-nuevo-pedido.gif) | ![Resumen actualizado](docs/evidencias/08-resumen-actualizado.gif) |
+
+| Evidencia | Qué demuestra |
+|---|---|
+| [`01-fade-in-inicio`](docs/evidencias/01-fade-in-inicio.gif) ([MP4](docs/evidencias/01-fade-in-inicio.mp4)) | Fade In escalonado del saludo, el resumen y los últimos pedidos al abrir la app |
+| [`02-fade-transicion-pantallas`](docs/evidencias/02-fade-transicion-pantallas.gif) ([MP4](docs/evidencias/02-fade-transicion-pantallas.mp4)) | Fade Out / Fade In al navegar desde la barra y desde el menú |
+| [`03-menu-desplegable-abierto`](docs/evidencias/03-menu-desplegable-abierto.png) | Menú con 8 opciones, íconos, grupos y la opción actual marcada |
+| [`04-menu-navegacion-nuevo-pedido`](docs/evidencias/04-menu-navegacion-nuevo-pedido.gif) ([MP4](docs/evidencias/04-menu-navegacion-nuevo-pedido.mp4), [PNG](docs/evidencias/04-menu-navegacion-nuevo-pedido.png)) | El menú lleva al formulario de pedidos con la misma transición que la barra |
+| [`05-progreso-cargando-datos`](docs/evidencias/05-progreso-cargando-datos.png) | Indicador circular con "Cargando datos..." en la tarjeta de resumen |
+| [`06-progreso-generando-resumen`](docs/evidencias/06-progreso-generando-resumen.png) | Indicador circular con "Generando resumen..." al actualizar el resumen |
+| [`07-progreso-registrando-cliente`](docs/evidencias/07-progreso-registrando-cliente.png) | Barra lineal con "Registrando cliente..." y el botón deshabilitado |
+| [`08-resumen-actualizado`](docs/evidencias/08-resumen-actualizado.gif) ([MP4](docs/evidencias/08-resumen-actualizado.mp4), [PNG](docs/evidencias/08-resumen-actualizado.png)) | Inicio con el resumen actualizado tras registrar un cliente |
+| [`09-tablet-navigation-rail`](docs/evidencias/09-tablet-navigation-rail.png) | Riel lateral con etiquetas y contenido centrado en la tablet en horizontal |
+| [`10-modo-oscuro`](docs/evidencias/10-modo-oscuro.png) | Menú y resumen en modo oscuro |
+| `11-telefono-horizontal-riel` | Pendiente: teléfono en horizontal con el riel compacto (ver [`docs/TESTING.md`](docs/TESTING.md)) |
+
+## 8. Funcionalidades por destino
+
+| Destino | Qué hace |
 |---|---|
 | **Inicio** | El saludo "Bienvenidos a la mejor pizzería de la ciudad", la tarjeta de resumen ("Clientes registrados: X / Pedidos realizados: Y / Último cliente registrado: <nombre>", o "Aún no hay clientes registrados") y los últimos 5 pedidos con id, cliente, total y estado. Se actualiza sola. |
 | **Clientes** | Formulario con nombre, dirección, teléfono y correo opcional. Cada campo muestra su error en cuanto se escribe en él, y "Registrar" se habilita solo con datos válidos. Debajo, la lista de clientes registrados. |
@@ -330,7 +375,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Funciones genéricas e `inline` | `:utils/validation/Validations.kt`, `isWithinRange<T : Comparable<T>>`; `:utils/result/OperationResult.kt`, `inline fun <T> runOperation` |
 | Colecciones | `:data/service/Inventory.kt` (`flatMap`, `groupBy`, `mapNotNull`); `:data/repository/PizzeriaRepository.kt` (`groupingBy().eachCount()`); `:data/cart/Cart.kt` (`flatMap`, `filterNot`) |
 | POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:ui/home/HomeContent.kt` |
-| `enum class` | `:data/model/OrderStatus.kt`, `ProductCategory.kt`; `:ui/navigation/PizzeriaTab.kt` (con `@StringRes` y `@DrawableRes`) |
+| `enum class` | `:data/model/OrderStatus.kt`, `ProductCategory.kt`; `:ui/navigation/AppDestination.kt` (con `@StringRes` e `ImageVector`) |
 | `object` y `companion object` | `:data/service/OrderIdGenerator.kt`; `:ui/state/PizzeriaViewModel.kt`, `Factory` |
 | `data class` | `:data/repository/PizzeriaSummary.kt`, `OrderSnapshot.kt`; `:data/cart/Cart.kt`; estados de formularios en `:ui` |
 | `sealed class` / `sealed interface` | `:utils/result/OperationResult.kt`; `:data/service/OrderOperations.kt`, `OrderAcceptance` |
@@ -372,7 +417,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Copia de un pedido para la interfaz | `OrderSnapshot` | `:data/repository/OrderSnapshot.kt` |
 | Resultado de una operación | `OperationResult` (`Success`, `Failure`) | `:utils/result/OperationResult.kt` |
 | Estado de la app (ViewModel) | `PizzeriaViewModel` | `:ui/state/PizzeriaViewModel.kt` |
-| Pestaña / pantalla de inicio | `PizzeriaTab.HOME`, `HomeSummaryScreen` | `:ui/navigation/PizzeriaTab.kt`, `:ui/home/HomeSummaryScreen.kt` |
+| Destino de navegación / pantalla de inicio | `AppDestination.HOME`, `HomeSummaryScreen` | `:ui/navigation/AppDestination.kt`, `:ui/home/HomeSummaryScreen.kt` |
 | Pantallas de clientes, productos y pedidos | `CustomersScreen`, `ProductsScreen`, `OrdersScreen` | `:ui/customers/`, `:ui/products/`, `:ui/orders/` |
 
 Ingredientes del inventario (clave → etiqueta): `dough` → masa, `sauce` → salsa, `cheese` → queso, `pepperoni` → pepperoni, `vegetables` → verduras.
