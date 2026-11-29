@@ -276,6 +276,7 @@ En debug, el repositorio simula la latencia de una fuente de datos real (`Simula
   - `ProgressTest`: indicadores en la interfaz;
   - `SummaryRetryTest`: error de la tarjeta de resumen y botón "Reintentar";
   - `NavigationStateTest`, `MenuOptionsTest`, `LoadingStateTest` y `SummaryErrorTest`: estado, en JVM.
+- **Pruebas instrumentadas en los 3 dispositivos:** 14/14 en `Small_Phone`, `Medium_Phone_API_37.0` y `Medium_Tablet`, con 0 fallos y 0 omitidas (commit `bfe403c`, 2026-11-29). Los reportes están en [`docs/evidencias/reportes/`](docs/evidencias/reportes/).
 - **Validación manual** en un teléfono pequeño, un teléfono mediano y una tablet, en vertical, horizontal y modo oscuro: los 7 casos, los resultados, los 12 ajustes realizados, el rendimiento y las evidencias están en [`docs/TESTING.md`](docs/TESTING.md).
 
 ### Evidencias
@@ -290,9 +291,15 @@ Las capturas y grabaciones están en [`docs/evidencias/`](docs/evidencias/). Cad
 |---|---|
 | <img src="docs/evidencias/06-progreso-generando-resumen.png" alt="Indicador circular con Generando resumen..." width="260"> | <img src="docs/evidencias/07-progreso-registrando-cliente.png" alt="Barra lineal con Registrando cliente..." width="260"> |
 
-Tablet en horizontal, con el riel lateral:
+Tablet en horizontal, con el riel lateral, y en modo oscuro:
 
-<img src="docs/evidencias/09-tablet-navigation-rail.png" alt="Tablet en horizontal con riel de navegación" width="560">
+| Riel lateral | Modo oscuro |
+|---|---|
+| <img src="docs/evidencias/09-tablet-navigation-rail.png" alt="Tablet en horizontal con riel de navegación" width="420"> | <img src="docs/evidencias/10b-tablet-modo-oscuro-inicio.png" alt="Tablet en modo oscuro, Inicio" width="420"> |
+
+Teléfono pequeño en horizontal, con el riel compacto (la etiqueta solo en el destino seleccionado):
+
+<img src="docs/evidencias/11-telefono-horizontal-riel.png" alt="Teléfono pequeño en horizontal con el riel compacto" width="520">
 
 Animaciones:
 
@@ -316,7 +323,11 @@ Animaciones:
 | [`08-resumen-actualizado`](docs/evidencias/08-resumen-actualizado.gif) ([MP4](docs/evidencias/08-resumen-actualizado.mp4), [PNG](docs/evidencias/08-resumen-actualizado.png)) | Inicio con el resumen actualizado tras registrar un cliente |
 | [`09-tablet-navigation-rail`](docs/evidencias/09-tablet-navigation-rail.png) | Riel lateral con etiquetas y contenido centrado en la tablet en horizontal |
 | [`10-modo-oscuro`](docs/evidencias/10-modo-oscuro.png) | Menú y resumen en modo oscuro |
-| `11-telefono-horizontal-riel` | Pendiente: teléfono en horizontal con el riel compacto (ver [`docs/TESTING.md`](docs/TESTING.md)) |
+| [`10b-tablet-modo-oscuro-inicio`](docs/evidencias/10b-tablet-modo-oscuro-inicio.png) | Tablet en modo oscuro: Inicio, con el riel y el contenido centrado |
+| [`10c-tablet-modo-oscuro-nuevo-cliente`](docs/evidencias/10c-tablet-modo-oscuro-nuevo-cliente.png) | Tablet en modo oscuro: formulario de cliente y lista |
+| [`10d-tablet-modo-oscuro-conceptos`](docs/evidencias/10d-tablet-modo-oscuro-conceptos.png) | Tablet en modo oscuro: pantalla Conceptos (no es el menú desplegable) |
+| [`11-telefono-horizontal-riel`](docs/evidencias/11-telefono-horizontal-riel.png) | `Small_Phone` en horizontal: riel compacto, barra superior y menú ⋮ accesibles |
+| [`reportes/`](docs/evidencias/reportes/) | Reportes de `connectedDebugAndroidTest` en los 3 dispositivos: 14 pruebas, 0 fallos ([pequeño](docs/evidencias/reportes/pruebas-instrumentadas-small-phone.png), [mediano](docs/evidencias/reportes/pruebas-instrumentadas-medium-phone.png), [tablet](docs/evidencias/reportes/pruebas-instrumentadas-tablet.png)) |
 
 ## 8. Funcionalidades por destino
 
