@@ -4,17 +4,9 @@ Este documento contiene la validación manual de las animaciones, el menú despl
 
 ## Build validada
 
-| Dato | Valor |
-|---|---|
-| Commit validado | `bfe403c` (fix: apply final verification fixes). Agrega el estado de error con "Reintentar" en la tarjeta de resumen. |
-| Fecha de la validación | 2026-11-29 |
-| Tipo de build | `debug` (incluye la latencia simulada de 1200 ms en lecturas y 600 ms en escrituras) |
-| Gradle | 9.6.0 |
-| `Small_Phone` | API 37, `google_apis_playstore` arm64 |
-| `Medium_Phone_API_37.0` | API 37, `google_apis_playstore` arm64 |
-| `Medium_Tablet` | API 36, `google_apis_playstore_tablet` arm64 |
+La validación se hizo el 2026-11-29 sobre el commit `bfe403c`, con una build `debug` (latencia simulada de 1200 ms en lecturas y 600 ms en escrituras) y Gradle 9.6.0. Los dispositivos están en la sección 1.
 
-Con `bfe403c` se ejecutaron de nuevo: las pruebas instrumentadas en los tres AVD, los casos manuales 1 a 7 en los tres, el modo oscuro en la tablet, el horizontal del teléfono pequeño y la medición de rendimiento del teléfono mediano. El resto de las filas de las secciones 3 y 5 (horizontal del teléfono mediano y de la tablet, modo oscuro en los teléfonos, "Crashes" y el rendimiento del teléfono pequeño y de la tablet) se midió con el commit anterior, `bd3c103` (2026-11-27). Entre los dos commits solo cambia la tarjeta de resumen cuando hay un error, que no aparece en esos casos.
+Con ese commit se repitieron las pruebas instrumentadas, los casos 1 a 7, el modo oscuro en la tablet, el horizontal del teléfono pequeño y el rendimiento del teléfono mediano. El resto viene de la validación del 2026-11-27 (`bd3c103`) y está marcado.
 
 ## 1. Dispositivos
 
@@ -61,47 +53,47 @@ Además se probaron los tres dispositivos en horizontal y el modo oscuro en los 
 | 5 | Progreso lineal y botones deshabilitados | Menú > "Registrar cliente". Completa nombre, dirección y teléfono (por ejemplo `569123456789`) y toca "Registrar". Luego menú > "Nuevo pedido": elige cliente y producto, toca "Agregar" y luego "Confirmar pedido". |
 | 6 | Resumen actualizado con animación | Después del caso 5, toca Inicio. |
 | 7 | Rendimiento | Con el perfil de GPU activo, recorre los 5 destinos, abre el menú dos veces y actualiza el resumen. |
-| 8 | Error de la tarjeta de resumen | No se puede forzar un fallo en la app: la lógica la cubre `SummaryErrorTest` (JVM) y el botón `SummaryRetryTest` (instrumentada). Para ver la tarjeta, abre la vista previa `HomeSummaryScreenErrorPreview` en Android Studio. |
-| Modo oscuro (tablet) | Pasos | `adb shell cmd uimode night yes` en el AVD `Medium_Tablet`; recorre Inicio, el menú (⋮), un formulario y el progreso (menú > "Actualizar resumen"); revisa que todo sea legible. Desactiva con `night no`. |
-| Horizontal (captura) | Pasos | En `Small_Phone`: `adb shell settings put system accelerometer_rotation 0`, `adb shell settings put system user_rotation 1`, abre Inicio y captura con `adb exec-out screencap -p > docs/evidencias/11-telefono-horizontal-riel.png`. Vuelve a vertical con `user_rotation 0`. |
+| 8 | Error de la tarjeta de resumen | No hay forma de forzar un fallo desde la app. Se cubre con `SummaryErrorTest` y `SummaryRetryTest`, y la tarjeta se ve en la vista previa `HomeSummaryScreenErrorPreview` de Android Studio. |
+| 9 | Modo oscuro | Activa el modo oscuro (`adb shell cmd uimode night yes`) y recorre Inicio, el menú (⋮), un formulario y el progreso (menú > "Actualizar resumen"). |
+| 10 | Horizontal | Rota el dispositivo (ver Preparación), abre Inicio y revisa el riel, la barra superior y el menú. |
 
 ## 3. Resultados
 
-Los resultados dicen "OK con `bfe403c`" cuando se obtuvieron con la build validada (ver "Build validada"). La columna "Ajuste realizado" indica el ajuste de la sección 4 que resolvió un problema de ese caso en la validación anterior.
+La columna "Ajuste realizado" indica el ajuste de la sección 4 que resolvió un problema de ese caso. "OK (27-nov)" es un resultado de la validación anterior.
 
 | Caso | Dispositivo | Resultado esperado | Resultado obtenido | Ajuste realizado |
 |---|---|---|---|---|
-| 1 | Teléfono pequeño | El saludo, el resumen y los últimos pedidos aparecen con Fade In escalonado (0, 150 y 300 ms). Al rotar, no se repite. | OK con `bfe403c`. | — |
-| 1 | Teléfono mediano | Ídem | OK con `bfe403c`. | — |
-| 1 | Tablet | Ídem | OK con `bfe403c`. | — |
-| 2 | Teléfono pequeño | La pantalla saliente hace Fade Out y la entrante Fade In en 300 ms, desde la barra y desde el menú. | OK con `bfe403c`. | — |
-| 2 | Teléfono mediano | Ídem | OK con `bfe403c`. | — |
-| 2 | Tablet | Ídem | OK con `bfe403c`. | — |
-| 3 | Teléfono pequeño | El menú abre y cierra con su animación. "Nuevo pedido" lleva al formulario y "Ver pedidos" a la lista. La opción actual está en negrita con ✓. | OK con `bfe403c`. | — |
-| 3 | Teléfono mediano | Ídem | OK con `bfe403c`. | — |
-| 3 | Tablet | Ídem | OK con `bfe403c`. | — |
-| 4 | Teléfono pequeño | La tarjeta muestra un indicador circular con "Cargando datos..." y luego "Generando resumen...", sin cambiar de tamaño ni superponer textos. | OK con `bfe403c`. | 3 |
-| 4 | Teléfono mediano | Ídem | OK con `bfe403c`. | 3 |
-| 4 | Tablet | Ídem | OK con `bfe403c`. | 3 |
-| 5 | Teléfono pequeño | Barra lineal con "Registrando cliente..." o "Procesando pedido...", el botón deshabilitado y luego el Snackbar. | OK con `bfe403c`. | 2 |
-| 5 | Teléfono mediano | Ídem | OK con `bfe403c`. | 2 |
-| 5 | Tablet | Ídem | OK con `bfe403c`. | 2, 4 |
-| 6 | Teléfono pequeño | Inicio muestra 4 clientes, 4 pedidos y "Ana Perez" como último cliente, con fundido. | OK con `bfe403c`. | — |
-| 6 | Teléfono mediano | Ídem | OK con `bfe403c`. | — |
-| 6 | Tablet | Ídem | OK con `bfe403c`. | — |
-| 7 | Teléfono pequeño | Animaciones sin tirones visibles. | OK con `bfe403c`: fluidas a simple vista. La medición `gfxinfo` de la sección 5 es de `bd3c103`. | — |
-| 7 | Teléfono mediano | Ídem | OK con `bfe403c`: fluidas a simple vista. Medición `gfxinfo` en la sección 5. | — |
-| 7 | Tablet | Ídem | OK con `bfe403c`: fluidas a simple vista. La medición `gfxinfo` de la sección 5 es de `bd3c103`. | — |
-| Horizontal | Teléfono pequeño | El riel lateral muestra los destinos y la pantalla actual sigue seleccionada. | OK con `bfe403c` ([captura 11](evidencias/11-telefono-horizontal-riel.png)): el riel compacto muestra la etiqueta solo en el destino seleccionado, y la barra superior y el menú ⋮ quedan accesibles. Se ven 4 de 5 destinos; "Conceptos" se alcanza desplazando el riel. | 1 |
-| Horizontal | Teléfono mediano | Ídem | Con `bd3c103`: se veían 4 de 5. Tras el ajuste 1 se ven los 5. | 1 |
-| Horizontal | Tablet | Ídem, con las etiquetas de todos los destinos | Con `bd3c103`: como se esperaba. Contenido centrado de 840 dp tras el ajuste 4. | 4 |
-| Modo oscuro | Teléfono pequeño y mediano | Menú, formularios, indicadores y resumen legibles, con los colores del tema oscuro. | Con `bd3c103`: como se esperaba | — |
-| Modo oscuro | Tablet | Ídem, en la tablet | OK con `bfe403c`. Inicio ([10b](evidencias/10b-tablet-modo-oscuro-inicio.png)), el formulario de cliente ([10c](evidencias/10c-tablet-modo-oscuro-nuevo-cliente.png)) y Conceptos ([10d](evidencias/10d-tablet-modo-oscuro-conceptos.png)) se leen bien, con buen contraste en los textos de acento (por ejemplo, "Promocionable") y sin fondos claros sueltos. El riel y el contenido centrado (máximo 840 dp) se ven bien en horizontal. | — |
-| Pruebas instrumentadas (`./gradlew connectedDebugAndroidTest`, 14 con `SummaryRetryTest`) | Teléfono pequeño | Las 14 pasan. | OK con `bfe403c`: 14 pruebas, 0 fallos, 0 omitidas, 44,788 s (reporte de las 21:41:34). [Captura](evidencias/reportes/pruebas-instrumentadas-small-phone.png). | — |
-| Pruebas instrumentadas (ídem) | Teléfono mediano | Ídem | OK con `bfe403c`: 14 pruebas, 0 fallos, 0 omitidas, 1 min 2,45 s (21:48:58). [Captura](evidencias/reportes/pruebas-instrumentadas-medium-phone.png). | — |
-| Pruebas instrumentadas (ídem) | Tablet | Ídem | OK con `bfe403c`: 14 pruebas, 0 fallos, 0 omitidas, 1 min 6,57 s (22:18:25). [Captura](evidencias/reportes/pruebas-instrumentadas-tablet.png). | — |
-| Pruebas instrumentadas (13, validación anterior con `bd3c103`) | Los tres | Las 13 pasan. | Antes de los ajustes: 12/13 en el teléfono pequeño y 11/13 en el mediano y en la tablet. Después: 13/13 en los tres. | 5 |
-| Crashes (con `bd3c103`) | Los tres | Ningún `FATAL EXCEPTION` de la app en `logcat`. | Ninguno. Solo dos de apps del sistema del emulador de la tablet (`hotwordenrollment`). | — |
+| 1 | Teléfono pequeño | El saludo, el resumen y los últimos pedidos aparecen con Fade In escalonado (0, 150 y 300 ms). Al rotar, no se repite. | OK | — |
+| 1 | Teléfono mediano | Ídem | OK | — |
+| 1 | Tablet | Ídem | OK | — |
+| 2 | Teléfono pequeño | La pantalla saliente hace Fade Out y la entrante Fade In en 300 ms, desde la barra y desde el menú. | OK | — |
+| 2 | Teléfono mediano | Ídem | OK | — |
+| 2 | Tablet | Ídem | OK | — |
+| 3 | Teléfono pequeño | El menú abre y cierra con su animación. "Nuevo pedido" lleva al formulario y "Ver pedidos" a la lista. La opción actual está en negrita con ✓. | OK | — |
+| 3 | Teléfono mediano | Ídem | OK | — |
+| 3 | Tablet | Ídem | OK | — |
+| 4 | Teléfono pequeño | La tarjeta muestra un indicador circular con "Cargando datos..." y luego "Generando resumen...", sin cambiar de tamaño ni superponer textos. | OK | 3 |
+| 4 | Teléfono mediano | Ídem | OK | 3 |
+| 4 | Tablet | Ídem | OK | 3 |
+| 5 | Teléfono pequeño | Barra lineal con "Registrando cliente..." o "Procesando pedido...", el botón deshabilitado y luego el Snackbar. | OK | 2 |
+| 5 | Teléfono mediano | Ídem | OK | 2 |
+| 5 | Tablet | Ídem | OK | 2, 4 |
+| 6 | Teléfono pequeño | Inicio muestra 4 clientes, 4 pedidos y "Ana Perez" como último cliente, con fundido. | OK | — |
+| 6 | Teléfono mediano | Ídem | OK | — |
+| 6 | Tablet | Ídem | OK | — |
+| 7 | Teléfono pequeño | Animaciones sin tirones visibles. | Fluidas a simple vista. Medición en la sección 5 (27-nov). | — |
+| 7 | Teléfono mediano | Ídem | Fluidas a simple vista. Medición en la sección 5. | — |
+| 7 | Tablet | Ídem | Fluidas a simple vista. Medición en la sección 5 (27-nov). | — |
+| Horizontal | Teléfono pequeño | El riel lateral muestra los destinos y la pantalla actual sigue seleccionada. | OK ([captura 11](evidencias/11-telefono-horizontal-riel.png)). El riel compacto muestra la etiqueta solo en el destino seleccionado, y la barra superior y el menú ⋮ quedan accesibles. Se ven 4 de 5 destinos; "Conceptos" se alcanza desplazando el riel. | 1 |
+| Horizontal | Teléfono mediano | Ídem | OK (27-nov). Se veían 4 de 5. Tras el ajuste 1 se ven los 5. | 1 |
+| Horizontal | Tablet | Ídem, con las etiquetas de todos los destinos | OK (27-nov). Contenido centrado de 840 dp tras el ajuste 4. | 4 |
+| Modo oscuro | Teléfono pequeño y mediano | Menú, formularios, indicadores y resumen legibles, con los colores del tema oscuro. | OK (27-nov) | — |
+| Modo oscuro | Tablet | Ídem, en la tablet | OK. Inicio ([10b](evidencias/10b-tablet-modo-oscuro-inicio.png)), el formulario de cliente ([10c](evidencias/10c-tablet-modo-oscuro-nuevo-cliente.png)) y Conceptos ([10d](evidencias/10d-tablet-modo-oscuro-conceptos.png)) se leen bien, con buen contraste en los textos de acento (por ejemplo, "Promocionable") y sin fondos claros sueltos. El riel y el contenido centrado (máximo 840 dp) se ven bien en horizontal. | — |
+| Pruebas instrumentadas (14) | Teléfono pequeño | Las 14 pasan. | 14 pruebas, 0 fallos, 0 omitidas, 44,788 s. [Reporte](evidencias/reportes/pruebas-instrumentadas-small-phone.png) | — |
+| Pruebas instrumentadas (14) | Teléfono mediano | Ídem | 14 pruebas, 0 fallos, 0 omitidas, 1 min 2,45 s. [Reporte](evidencias/reportes/pruebas-instrumentadas-medium-phone.png) | — |
+| Pruebas instrumentadas (14) | Tablet | Ídem | 14 pruebas, 0 fallos, 0 omitidas, 1 min 6,57 s. [Reporte](evidencias/reportes/pruebas-instrumentadas-tablet.png) | — |
+| Pruebas instrumentadas (13, 27-nov) | Los tres | Las 13 pasan. | Antes de los ajustes: 12/13 en el teléfono pequeño y 11/13 en el mediano y en la tablet. Después: 13/13 en los tres. | 5 |
+| Crashes (27-nov) | Los tres | Ningún `FATAL EXCEPTION` de la app en `logcat`. | Ninguno. Solo dos de apps del sistema del emulador de la tablet (`hotwordenrollment`). | — |
 
 ## 4. Ajustes realizados
 
@@ -139,14 +131,14 @@ Los resultados dicen "OK con `bfe403c`" cuando se obtuvieron con la build valida
 
 ## 5. Rendimiento
 
-| Dispositivo | Build | Frames | Janky | p50 | p90 | p95 | p99 |
+| Dispositivo | Commit | Frames | Janky | p50 | p90 | p95 | p99 |
 |---|---|---|---|---|---|---|---|
 | Teléfono pequeño | `bd3c103` | 239 | 97,9 % | 77 ms | 150 ms | 250 ms | 400 ms |
 | Teléfono mediano | `bfe403c` | 1245 | 55,82 % | 42 ms | 69 ms | 81 ms | 150 ms |
 | Tablet | `bd3c103` | 319 | 97,8 % | 57 ms | 101 ms | 133 ms | 150 ms |
 
-- **Alcance de las mediciones:** son de emuladores con renderizado por software y compilación debug. No representan el rendimiento en un dispositivo real, y las cifras de un dispositivo no se pueden comparar con las de otro entorno.
-- **Teléfono mediano (2026-11-29, `bfe403c`):** `dumpsys gfxinfo` tras unos 60 s de uso: destinos, menú, "Actualizar resumen" y un pedido. Además del 55,82 % de frames janky, `gfxinfo` informa 89,24 % con el criterio legacy. Los percentiles de GPU (4950 ms) se descartan: son el tope del histograma, porque el emulador no tiene GPU por hardware. No hubo bloqueos visibles. Esta fila reemplaza a la medición anterior (430 frames, p50 36 ms, p90 81 ms).
+- **Alcance de las mediciones:** son de emuladores con renderizado por software y compilación debug. No representan el rendimiento en un dispositivo real.
+- **Teléfono mediano:** `dumpsys gfxinfo` tras unos 60 s de uso (destinos, menú, "Actualizar resumen" y un pedido). Con el criterio legacy, el 89,24 % de los frames es janky. Los percentiles de GPU (4950 ms) se descartan: son el tope del histograma, porque el emulador no tiene GPU por hardware. No hubo bloqueos visibles. Reemplaza la medición anterior (430 frames, p50 36 ms, p90 81 ms).
 - **Renderizado por software:** las imágenes API 36 y 37 del emulador lo fuerzan. El log del emulador dice `API level 37 requires GLES 3.1, forcing software rendering for GLES`. Además, la compilación es debug, sin R8. Con esa combinación casi cualquier app supera los 16 ms por frame, así que las cifras sirven solo para comparar dispositivos entre sí.
 - **Lo observado:**
   - las animaciones se ven fluidas a simple vista;
@@ -156,11 +148,11 @@ Los resultados dicen "OK con `bfe403c`" cuando se obtuvieron con la build valida
   - las transiciones son valores inmutables creados una sola vez;
   - `fadeIn` y `fadeOut` animan solo el alpha, en la capa gráfica y sin volver a medir;
   - solo la pantalla actual y la saliente están compuestas.
-- **Recomendación:** las cifras son referenciales; para una medición representativa, repetirla en un dispositivo físico con una compilación release y las barras de "Profile GPU Rendering". La línea verde marca los 16 ms.
+- **Recomendación:** para una medición representativa, repetirla en un dispositivo físico con una compilación release y las barras de "Profile GPU Rendering". La línea verde marca los 16 ms.
 
 ## 6. Evidencias
 
-Los archivos están en [`docs/evidencias/`](evidencias/). Se capturaron en el teléfono mediano en vertical, salvo la 09 y las 10b a 10d (tablet en horizontal) y la 11 (teléfono pequeño en horizontal). Las capturas 01 a 10 son de la validación anterior, después de aplicar los ajustes de la fase 4; las 10b, 10c, 10d y 11, y los reportes, son de la validación con `bfe403c` (2026-11-29). Las animaciones se grabaron en MP4 con `adb shell screenrecord`. Cada MP4 tiene su GIF (15 fps, 480 px de ancho, menos de 1 MB), que es el que muestra el README. Se generaron con: `ffmpeg -i 01-fade-in-inicio.mp4 -vf "fps=15,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" 01-fade-in-inicio.gif`.
+Los archivos están en [`docs/evidencias/`](evidencias/). Se capturaron en el teléfono mediano en vertical, salvo la 09 y la 10b a 10d (tablet en horizontal) y la 11 (teléfono pequeño en horizontal). Las animaciones se grabaron en MP4 con `adb shell screenrecord`. Cada MP4 tiene su GIF (15 fps, 480 px de ancho, menos de 1 MB), que es el que muestra el README. Se generaron con: `ffmpeg -i 01-fade-in-inicio.mp4 -vf "fps=15,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" 01-fade-in-inicio.gif`.
 
 | Archivo | Qué muestra | Pasos |
 |---|---|---|
