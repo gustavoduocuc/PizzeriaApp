@@ -49,7 +49,8 @@ class RegistrationViewModel(
 
     val customers: LiveData<List<Customer>> = customerRepository.customers.asLiveData()
     val products: LiveData<List<Product>> = productRepository.products.map { list -> list.map { it.product } }.asLiveData()
-    val orders: LiveData<List<OrderSnapshot>> = orderRepository.orders.asLiveData()
+    /** Pedidos del más reciente al más antiguo. */
+    val orders: LiveData<List<OrderSnapshot>> = orderRepository.orders.map { it.reversed() }.asLiveData()
 
     /** Formulario de cliente; `busy` mientras se registra uno. */
     val customerForm: LiveData<CustomerFormUiState> = combine(customerPresenter.state, progress.activeOperations) { form, active ->

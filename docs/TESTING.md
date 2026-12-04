@@ -53,7 +53,7 @@ Además se probaron los tres dispositivos en horizontal y el modo oscuro en los 
 | 5 | Progreso lineal y botones deshabilitados | Menú > "Registrar cliente". Completa nombre, dirección y teléfono (por ejemplo `569123456789`) y toca "Registrar". Luego menú > "Nuevo pedido": elige cliente y producto, toca "Agregar" y luego "Confirmar pedido". |
 | 6 | Resumen actualizado con animación | Después del caso 5, toca Inicio. |
 | 7 | Rendimiento | Con el perfil de GPU activo, recorre los 5 destinos, abre el menú dos veces y actualiza el resumen. |
-| 8 | Error de la tarjeta de resumen | No hay forma de forzar un fallo desde la app. Se cubre con `SummaryErrorTest` y `SummaryRetryTest`, y la tarjeta se ve en la vista previa `HomeSummaryScreenErrorPreview` de Android Studio. |
+| 8 | Error de la tarjeta de resumen | No hay forma de forzar un fallo desde la app. Se cubre con `MainViewModelTest` y `SummaryRetryTest`, y la tarjeta se ve en la vista previa `HomeScreenErrorPreview` de Android Studio. |
 | 9 | Modo oscuro | Activa el modo oscuro (`adb shell cmd uimode night yes`) y recorre Inicio, el menú (⋮), un formulario y el progreso (menú > "Actualizar resumen"). |
 | 10 | Horizontal | Rota el dispositivo (ver Preparación), abre Inicio y revisa el riel, la barra superior y el menú. |
 
@@ -101,7 +101,7 @@ La columna "Ajuste realizado" indica el ajuste de la sección 4 que resolvió un
 
 | Problema | Causa | Solución |
 |---|---|---|
-| La prueba de la entrada de Inicio no podía comprobar que un bloque aún no se veía. | `assertIsNotDisplayed` ignora el alpha: un bloque con alpha 0 cuenta como visible. | Cada bloque expone la propiedad semántica `HomeEntranceVisible` (transición terminada y visible) y una etiqueta `home_entrance_<i>`, y la prueba usa esa propiedad (`HomeSummaryScreen.kt`). |
+| La prueba de la entrada de Inicio no podía comprobar que un bloque aún no se veía. | `assertIsNotDisplayed` ignora el alpha: un bloque con alpha 0 cuenta como visible. | Cada bloque expone la propiedad semántica `HomeEntranceVisible` (transición terminada y visible) y una etiqueta `home_entrance_<i>`, y la prueba usa esa propiedad (`view/home/HomeScreen.kt`). |
 | La prueba de la transición entre pantallas fallaba al avanzar el reloj `MEDIUM + 16 ms`. | La animación empieza en el frame siguiente al cambio de destino, no en el mismo. | `MotionTest` avanza un frame, luego `MEDIUM` y luego otro frame. |
 
 ### Fase 2: menú desplegable
@@ -117,7 +117,7 @@ La columna "Ajuste realizado" indica el ajuste de la sección 4 que resolvió un
 | Problema | Causa | Solución |
 |---|---|---|
 | Al aparecer la barra lineal, todo el contenido bajaba unos 22 dp y subía al terminar. | La barra estaba dentro del `topBar` del Scaffold, que cambiaba de alto. | La barra se superpone al borde superior del contenido, en un `Box` alineado arriba con fondo opaco (`PizzeriaApp.kt`, `ProgressIndicators.kt`). |
-| Durante la carga inicial, Inicio decía "Aún no hay pedidos". | La lista de pedidos está vacía hasta que termina la carga. | El aviso se muestra solo cuando ya hay un resumen, es decir, cuando la carga terminó (`HomeSummaryScreen.kt`). |
+| Durante la carga inicial, Inicio decía "Aún no hay pedidos". | La lista de pedidos está vacía hasta que termina la carga. | El aviso se muestra solo cuando ya hay un resumen, es decir, cuando la carga terminó (`view/home/HomeScreen.kt`). |
 
 ### Fase 4: validación en dispositivos
 
@@ -180,12 +180,12 @@ Las rutas de código son relativas a `ui/src/main/java/cl/duoc/pizzeriaapp/ui/`,
 
 | Criterio | Estado | Evidencia en código (archivo → componente) | Prueba automatizada | Evidencia visual |
 |---|---|---|---|---|
-| AnimatedVisibility en la carga inicial y en la navegación | Cumple | `home/HomeSummaryScreen.kt` → `EntranceBlock` (`AnimatedVisibility` + `MutableTransitionState`, `HomeEntranceEnter`). `navigation/FadeScreenHost.kt` → `FadeScreenHost` (`ScreenEnter`/`ScreenExit`). `motion/MotionTokens.kt` → tokens y transiciones. | `MotionTest` (entrada escalonada y transición Inicio → Pedidos con reloj controlado). `AppNavigationViewModelTest` (la entrada no se repite). | 01, 02, 08 |
+| AnimatedVisibility en la carga inicial y en la navegación | Cumple | `view/home/HomeScreen.kt` → `EntranceBlock` (`AnimatedVisibility` + `MutableTransitionState`, `HomeEntranceEnter`). `navigation/FadeScreenHost.kt` → `FadeScreenHost` (`ScreenEnter`/`ScreenExit`). `motion/MotionTokens.kt` → tokens y transiciones. | `MotionTest` (entrada escalonada y transición Inicio → Pedidos con reloj controlado). `AppNavigationViewModelTest` (la entrada no se repite). | 01, 02, 08 |
 | DropdownMenu con navegación e íconos | Cumple | `navigation/PizzeriaTopBar.kt` → `PizzeriaMenu`, `MenuOptionItem`. `navigation/MenuOption.kt` → `menuOptions()`, `currentMenuOption()`. `navigation/ScrollToSectionEffect.kt` → desplazamiento a la sección. | `MenuTest` (8 opciones, opción actual, navegación, Atrás). `MenuOptionsTest` (ids, destinos, secciones, grupos y opción actual). | 03, 04, 10 |
-| Progress Indicator con mensajes y manejo de estado asíncrono | Cumple | `state/LoadingState.kt`, `state/ProgressTracker.kt` y `viewmodel/MainViewModel.kt` (`SummaryCardState.Error`). `components/ProgressIndicators.kt` → `ProgressBanner`, `rememberDelayedLoading`. `home/HomeSummaryScreen.kt` → `SummaryCard` (progreso, error con "Reintentar" y resumen). | `ProgressTrackerTest` (concurrencia, operación repetida). `MainViewModelTest` (carga, fallo → error → reintento). `ProgressTest` (los tres mensajes en la interfaz y el botón deshabilitado). `SummaryRetryTest` (botón "Reintentar"). | 05, 06, 07 |
+| Progress Indicator con mensajes y manejo de estado asíncrono | Cumple | `state/LoadingState.kt`, `state/ProgressTracker.kt` y `viewmodel/MainViewModel.kt` (`SummaryCardState.Error`). `components/ProgressIndicators.kt` → `ProgressBanner`, `rememberDelayedLoading`. `view/home/HomeScreen.kt` → `SummaryCard` (progreso, error con "Reintentar" y resumen). | `ProgressTrackerTest` (concurrencia, operación repetida). `MainViewModelTest` (carga, fallo → error → reintento). `ProgressTest` (los tres mensajes en la interfaz y el botón deshabilitado). `SummaryRetryTest` (botón "Reintentar"). | 05, 06, 07 |
 | Integración coherente | Cumple | `navigation/PizzeriaApp.kt` → los ViewModels (`AppNavigationViewModel` para el destino) como fuente de verdad. La barra, el riel y el menú usan `navigateTo`, y los indicadores se derivan de `AppNavigationViewModel.loadingState`. Todas las duraciones salen de `MotionTokens`. | `PizzeriaAppTest` (registrar un cliente actualiza Inicio). `AppNavigationViewModelTest` (destino y sección sobreviven a la recreación). | 02, 04, 08 |
 | Pruebas en varios dispositivos con ajustes documentados | Cumple | Ajustes 1 a 5 de la fase 4: `navigation/DestinationNavigation.kt`, `orders/OrdersScreen.kt`, `motion/MotionTokens.kt`, `navigation/PizzeriaApp.kt`, `app/src/androidTest/.../SlowLatencyRule.kt`. | 14/14 pruebas instrumentadas en el teléfono pequeño, el mediano y la tablet con `bfe403c` (reportes en `evidencias/reportes/`). | 09, 10b, 10c, 10d, 11 y los reportes, más esta matriz (secciones 3 y 4). Cubre horizontal y modo oscuro en los tres dispositivos. |
-| Entrega completa con documentación y capturas | Cumple | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (186) y `./gradlew assembleDebug` en verde. | 01 a 11 y los reportes, con GIF de las animaciones |
+| Entrega completa con documentación y capturas | Cumple | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (191) y `./gradlew assembleDebug` en verde. | 01 a 11 y los reportes, con GIF de las animaciones |
 
 ## 8. Independencia de `:data` y `:utils`
 

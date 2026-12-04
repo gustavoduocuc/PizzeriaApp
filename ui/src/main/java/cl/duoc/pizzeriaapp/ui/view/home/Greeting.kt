@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.home
+package cl.duoc.pizzeriaapp.ui.view.home
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

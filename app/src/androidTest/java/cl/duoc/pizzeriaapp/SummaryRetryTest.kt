@@ -6,8 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.ui.home.SUMMARY_RETRY_BUTTON_TAG
-import cl.duoc.pizzeriaapp.ui.home.SummaryCard
+import cl.duoc.pizzeriaapp.ui.view.home.SUMMARY_RETRY_BUTTON_TAG
+import cl.duoc.pizzeriaapp.ui.view.home.SummaryCard
 import cl.duoc.pizzeriaapp.ui.state.SummaryCardState
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import org.junit.Assert.assertEquals

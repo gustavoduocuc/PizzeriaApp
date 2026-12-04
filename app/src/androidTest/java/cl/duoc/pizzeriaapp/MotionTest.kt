@@ -8,8 +8,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.ui.home.HOME_ENTRANCE_TAG_PREFIX
-import cl.duoc.pizzeriaapp.ui.home.HomeEntranceVisible
+import cl.duoc.pizzeriaapp.ui.view.home.HOME_ENTRANCE_TAG_PREFIX
+import cl.duoc.pizzeriaapp.ui.view.home.HomeEntranceVisible
 import cl.duoc.pizzeriaapp.ui.motion.MotionTokens
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.PizzeriaApp

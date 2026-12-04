@@ -189,6 +189,14 @@ class RegistrationViewModelTest : ViewModelTestBase() {
     }
 
     @Test
+    fun `los pedidos se emiten del mas reciente al mas antiguo`() = runTest(dispatcher) {
+        orders.state.value = listOf(snapshot(1), snapshot(2), snapshot(3))
+        val list = viewModel().orders.observe()
+        advanceUntilIdle()
+        assertEquals(listOf(3, 2, 1), list.value.map { it.id })
+    }
+
+    @Test
     fun `avanzar el estado de un pedido emite el mensaje con el estado nuevo`() = runTest(dispatcher) {
         val viewModel = viewModel()
         val list = viewModel.orders.observe()

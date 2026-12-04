@@ -42,6 +42,14 @@ class OrderFormUiStateTest {
     }
 
     @Test
+    fun `las lineas del carrito traen su subtotal y el IVA se informa en porcentaje`() {
+        val withCart = state.copy(cart = Cart(listOf(CartLine(Beverage("Bebida", 1500.0), 3))))
+        assertEquals(listOf(CartLineUi(withCart.cart.lines.single().product, 3, 4500.0)), withCart.cartLines)
+        assertEquals(19, state.taxPercent)
+        assertTrue(state.cartLines.isEmpty())
+    }
+
+    @Test
     fun `confirmar requiere cliente, fecha válida y carrito con productos`() {
         assertFalse(state.copy(cart = cart).canConfirm)
         assertFalse(state.copy(customerIndex = 0).canConfirm)

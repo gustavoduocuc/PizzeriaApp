@@ -21,16 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.pizzeriaapp.ui.components.ProgressBanner
 import cl.duoc.pizzeriaapp.ui.components.rememberDelayedLoading
-import cl.duoc.pizzeriaapp.ui.customers.CustomersScreen
-import cl.duoc.pizzeriaapp.ui.home.ConceptsScreen
-import cl.duoc.pizzeriaapp.ui.home.HomeSummaryScreen
-import cl.duoc.pizzeriaapp.ui.orders.OrdersScreen
-import cl.duoc.pizzeriaapp.ui.products.ProductsScreen
-import cl.duoc.pizzeriaapp.ui.state.CustomerFormUiState
-import cl.duoc.pizzeriaapp.ui.state.HomeUiState
+import cl.duoc.pizzeriaapp.ui.view.concepts.ConceptsRoute
+import cl.duoc.pizzeriaapp.ui.view.customers.CustomersRoute
+import cl.duoc.pizzeriaapp.ui.view.home.HomeRoute
+import cl.duoc.pizzeriaapp.ui.view.orders.OrdersRoute
+import cl.duoc.pizzeriaapp.ui.view.products.ProductsRoute
 import cl.duoc.pizzeriaapp.ui.state.LoadingState
-import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
-import cl.duoc.pizzeriaapp.ui.state.ProductFormUiState
 import cl.duoc.pizzeriaapp.ui.view.asText
 import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.CatalogViewModel
@@ -138,6 +134,7 @@ private fun AppContent(
     modifier: Modifier = Modifier
 ) {
     val section = navigationTarget.section
+    val onSectionShown = navigationViewModel::onSectionShown
     // En pantallas anchas el contenido no pasa de CONTENT_MAX_WIDTH y queda centrado, para que se lea bien.
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         FadeScreenHost(
@@ -145,68 +142,11 @@ private fun AppContent(
             modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth()
         ) { destination ->
             when (destination) {
-                AppDestination.HOME -> {
-                    val state by mainViewModel.uiState.observeAsState(HomeUiState())
-                    HomeSummaryScreen(
-                        state = state,
-                        onRetry = mainViewModel::onRetryClicked,
-                        animateEntrance = !navigationViewModel.introPlayed,
-                        onEntranceStarted = navigationViewModel::onIntroPlayed
-                    )
-                }
-                AppDestination.CUSTOMERS -> {
-                    val customers by registrationViewModel.customers.observeAsState(emptyList())
-                    val form by registrationViewModel.customerForm.observeAsState(CustomerFormUiState())
-                    CustomersScreen(
-                        customers = customers,
-                        form = form,
-                        onNameChanged = registrationViewModel::onNameChanged,
-                        onAddressChanged = registrationViewModel::onAddressChanged,
-                        onPhoneChanged = registrationViewModel::onPhoneChanged,
-                        onEmailChanged = registrationViewModel::onEmailChanged,
-                        onRegister = registrationViewModel::onRegisterClicked,
-                        section = section,
-                        onSectionShown = navigationViewModel::onSectionShown
-                    )
-                }
-                AppDestination.PRODUCTS -> {
-                    val products by catalogViewModel.products.observeAsState(emptyList())
-                    val form by catalogViewModel.productForm.observeAsState(ProductFormUiState())
-                    ProductsScreen(
-                        products = products,
-                        form = form,
-                        onNameChanged = catalogViewModel::onNameChanged,
-                        onPriceChanged = catalogViewModel::onPriceChanged,
-                        onCategorySelected = catalogViewModel::onCategorySelected,
-                        onAddProduct = catalogViewModel::onAddClicked,
-                        section = section,
-                        onSectionShown = navigationViewModel::onSectionShown
-                    )
-                }
-                AppDestination.ORDERS -> {
-                    val customers by registrationViewModel.customers.observeAsState(emptyList())
-                    val products by registrationViewModel.products.observeAsState(emptyList())
-                    val orders by registrationViewModel.orders.observeAsState(emptyList())
-                    val form by registrationViewModel.orderForm.observeAsState(OrderFormUiState())
-                    OrdersScreen(
-                        customers = customers,
-                        products = products,
-                        orders = orders,
-                        form = form,
-                        onCustomerSelected = registrationViewModel::onCustomerSelected,
-                        onDateChanged = registrationViewModel::onDateChanged,
-                        onProductSelected = registrationViewModel::onProductSelected,
-                        onQuantityChanged = registrationViewModel::onQuantityChanged,
-                        onNotesChanged = registrationViewModel::onNotesChanged,
-                        onAddToCart = registrationViewModel::onAddToCartClicked,
-                        onRemoveFromCart = registrationViewModel::onRemoveFromCartClicked,
-                        onConfirm = registrationViewModel::onConfirmOrderClicked,
-                        onAdvanceStatus = registrationViewModel::onAdvanceStatusClicked,
-                        section = section,
-                        onSectionShown = navigationViewModel::onSectionShown
-                    )
-                }
-                AppDestination.CONCEPTS -> ConceptsScreen(conceptsViewModel.content)
+                AppDestination.HOME -> HomeRoute(mainViewModel, navigationViewModel)
+                AppDestination.CUSTOMERS -> CustomersRoute(registrationViewModel, section, onSectionShown)
+                AppDestination.PRODUCTS -> ProductsRoute(catalogViewModel, section, onSectionShown)
+                AppDestination.ORDERS -> OrdersRoute(registrationViewModel, section, onSectionShown)
+                AppDestination.CONCEPTS -> ConceptsRoute(conceptsViewModel)
             }
         }
     }
