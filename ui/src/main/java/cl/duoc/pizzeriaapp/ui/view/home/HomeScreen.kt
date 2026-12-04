@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.home
+package cl.duoc.pizzeriaapp.ui.view.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -35,6 +35,7 @@ import cl.duoc.pizzeriaapp.data.model.OrderStatus
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.components.BlockHeader
 import cl.duoc.pizzeriaapp.ui.motion.HOME_ENTRANCE_BLOCKS
 import cl.duoc.pizzeriaapp.ui.motion.HomeEntranceEnter
 import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
@@ -67,7 +68,7 @@ val HomeEntranceVisible = SemanticsPropertyKey<Boolean>("HomeEntranceVisible")
  * [onEntranceStarted] para que la entrada no se repita; si es false, se muestran de inmediato.
  */
 @Composable
-fun HomeSummaryScreen(
+fun HomeScreen(
     state: HomeUiState,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
@@ -133,9 +134,10 @@ private fun EntranceBlock(
 
 /** Texto del resumen: totales y último cliente en líneas separadas, o el aviso de que no hay clientes. */
 @Composable
-fun summaryMessage(summary: PizzeriaSummary): String {
-    val lastCustomerName = summary.lastCustomerName
-    return if (summary.totalCustomers == 0 || lastCustomerName == null) {
+fun summaryMessage(content: SummaryCardState.Content): String {
+    val summary = content.summary
+    val lastCustomerName = content.lastCustomerName
+    return if (lastCustomerName == null) {
         stringResource(R.string.summary_empty)
     } else {
         listOf(
@@ -176,7 +178,7 @@ fun SummaryCard(card: SummaryCardState, modifier: Modifier = Modifier, onRetry: 
                 when (shown) {
                     is SummaryCardState.Loading -> SummaryProgressContent(shown.operation.messageRes)
                     SummaryCardState.Error -> SummaryErrorContent(onRetry)
-                    is SummaryCardState.Content -> Text(text = summaryMessage(shown.summary), style = MaterialTheme.typography.bodyLarge)
+                    is SummaryCardState.Content -> Text(text = summaryMessage(shown), style = MaterialTheme.typography.bodyLarge)
                     SummaryCardState.Empty -> Unit
                 }
             }
@@ -247,32 +249,32 @@ private val previewOrders = listOf(
 
 @Preview(showBackground = true)
 @Composable
-fun HomeSummaryScreenPreview() {
+fun HomeScreenPreview() {
     MaterialTheme {
-        HomeSummaryScreen(HomeUiState(SummaryCardState.Content(PizzeriaSummary(3, 3, "Pedro Soto")), previewOrders))
+        HomeScreen(HomeUiState(SummaryCardState.Content(PizzeriaSummary(3, 3, "Pedro Soto")), previewOrders))
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun HomeSummaryScreenEmptyPreview() {
+fun HomeScreenEmptyPreview() {
     MaterialTheme {
-        HomeSummaryScreen(HomeUiState(SummaryCardState.Content(PizzeriaSummary(0, 0, null))))
+        HomeScreen(HomeUiState(SummaryCardState.Content(PizzeriaSummary(0, 0, null))))
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun HomeSummaryScreenErrorPreview() {
+fun HomeScreenErrorPreview() {
     MaterialTheme {
-        HomeSummaryScreen(HomeUiState(SummaryCardState.Error))
+        HomeScreen(HomeUiState(SummaryCardState.Error))
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun HomeSummaryScreenLoadingPreview() {
+fun HomeScreenLoadingPreview() {
     MaterialTheme {
-        HomeSummaryScreen(HomeUiState(SummaryCardState.Loading(LoadingOperation.LOADING_DATA)))
+        HomeScreen(HomeUiState(SummaryCardState.Loading(LoadingOperation.LOADING_DATA)))
     }
 }

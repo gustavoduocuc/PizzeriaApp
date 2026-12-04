@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.orders
+package cl.duoc.pizzeriaapp.ui.view.orders
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +33,6 @@ import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.sample.createMenu
 import cl.duoc.pizzeriaapp.data.service.OrderTotals
-import cl.duoc.pizzeriaapp.data.service.TAX_RATE
 import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
 import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.components.FadingColumnItems
@@ -43,13 +42,15 @@ import cl.duoc.pizzeriaapp.ui.motion.EmptyStateEnter
 import cl.duoc.pizzeriaapp.ui.motion.ItemEnter
 import cl.duoc.pizzeriaapp.ui.motion.ItemExit
 import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.state.CartLineUi
 import cl.duoc.pizzeriaapp.ui.state.OrderField
+import cl.duoc.pizzeriaapp.ui.state.canAdvance
 import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.OptionSelector
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
 import cl.duoc.pizzeriaapp.ui.components.ValidatedTextField
-import cl.duoc.pizzeriaapp.ui.home.BlockHeader
+import cl.duoc.pizzeriaapp.ui.components.BlockHeader
 import cl.duoc.pizzeriaapp.utils.format.formatAmount
 import java.time.LocalDate
 
@@ -110,7 +111,7 @@ fun OrdersScreen(
             )
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.orders_list_title)) }
-        items(orders.reversed(), key = { it.id }) { order ->
+        items(orders, key = { it.id }) { order ->
             OrderCard(order, onAdvanceStatus = { onAdvanceStatus(order.id) }, busy = form.busy)
         }
     }
@@ -176,7 +177,7 @@ fun OrderForm(
         ) {
             Text(stringResource(R.string.add_to_cart_button))
         }
-        CartLines(state.cart, onRemoveFromCart)
+        CartLines(state.cartLines, onRemoveFromCart)
         ValidatedTextField(
             value = state.notes,
             onValueChange = onNotesChanged,
@@ -188,7 +189,7 @@ fun OrderForm(
         // Mientras sale, sigue mostrando los últimos totales calculados.
         val shownTotals = rememberLastNonNull(totals)
         AnimatedVisibility(visible = totals != null, enter = ItemEnter, exit = ItemExit, label = "totals_preview") {
-            shownTotals?.let { TotalsPreview(it) }
+            shownTotals?.let { TotalsPreview(it, state.taxPercent) }
         }
         Button(
             onClick = onConfirm,
@@ -205,21 +206,21 @@ fun OrderForm(
  * Las líneas y el aviso aparecen y desaparecen con fade.
  */
 @Composable
-fun CartLines(cart: Cart, onRemove: (Product) -> Unit, modifier: Modifier = Modifier) {
+fun CartLines(lines: List<CartLineUi>, onRemove: (Product) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(text = stringResource(R.string.cart_title), style = MaterialTheme.typography.titleSmall)
         // El aviso entra después de que termina la salida de la última línea, para no superponerse con ella.
-        AnimatedVisibility(visible = cart.isEmpty, enter = EmptyStateEnter, exit = ItemExit, label = "cart_empty") {
+        AnimatedVisibility(visible = lines.isEmpty(), enter = EmptyStateEnter, exit = ItemExit, label = "cart_empty") {
             Text(text = stringResource(R.string.cart_empty), style = MaterialTheme.typography.bodyMedium)
         }
-        FadingColumnItems(items = cart.lines, key = { it.product }, label = "cart_line") { line ->
+        FadingColumnItems(items = lines, key = { it.product }, label = "cart_line") { line ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(
                         R.string.cart_line,
                         line.product.name,
                         line.quantity,
-                        formatAmount(line.product.price * line.quantity)
+                        formatAmount(line.subtotal)
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
@@ -234,13 +235,13 @@ fun CartLines(cart: Cart, onRemove: (Product) -> Unit, modifier: Modifier = Modi
 
 /** Vista previa de los totales del carrito, calculada con las mismas reglas que un pedido confirmado. */
 @Composable
-fun TotalsPreview(totals: OrderTotals, modifier: Modifier = Modifier) {
+fun TotalsPreview(totals: OrderTotals, taxPercent: Int, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(text = stringResource(R.string.totals_preview_title), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.totals_subtotal, formatAmount(totals.subtotal)))
         Text(stringResource(R.string.totals_quantity_discount, formatAmount(totals.quantityDiscount)))
         Text(stringResource(R.string.totals_promotion_discount, formatAmount(totals.promotionDiscount)))
-        Text(stringResource(R.string.totals_tax, (TAX_RATE * 100).toInt(), formatAmount(totals.tax)))
+        Text(stringResource(R.string.totals_tax, taxPercent, formatAmount(totals.tax)))
         Text(
             text = stringResource(R.string.totals_total, formatAmount(totals.total)),
             style = MaterialTheme.typography.titleMedium
@@ -270,7 +271,7 @@ fun OrderCard(order: OrderSnapshot, onAdvanceStatus: () -> Unit, modifier: Modif
             )
             OutlinedButton(
                 onClick = onAdvanceStatus,
-                enabled = order.status != OrderStatus.ON_THE_WAY && !busy,
+                enabled = order.canAdvance && !busy,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.advance_status_button))

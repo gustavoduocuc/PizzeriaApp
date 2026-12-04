@@ -10,10 +10,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_ADDRESS_FIELD_TAG
-import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_NAME_FIELD_TAG
-import cl.duoc.pizzeriaapp.ui.customers.CUSTOMER_PHONE_FIELD_TAG
-import cl.duoc.pizzeriaapp.ui.customers.REGISTER_CUSTOMER_BUTTON_TAG
+import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_ADDRESS_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_NAME_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_PHONE_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.view.customers.REGISTER_CUSTOMER_BUTTON_TAG
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.MENU_OPTION_TAG_PREFIX
 import cl.duoc.pizzeriaapp.ui.navigation.destinationTag

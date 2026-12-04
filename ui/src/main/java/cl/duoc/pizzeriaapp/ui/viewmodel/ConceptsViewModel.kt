@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import cl.duoc.pizzeriaapp.ui.home.HomeContent
-import cl.duoc.pizzeriaapp.ui.home.buildHomeContent
+import cl.duoc.pizzeriaapp.ui.view.concepts.HomeContent
+import cl.duoc.pizzeriaapp.ui.view.concepts.buildHomeContent
 
 /**
  * Conserva el contenido de la pantalla Conceptos durante recomposiciones y rotaciones, para que se calcule

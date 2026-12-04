@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.customers
+package cl.duoc.pizzeriaapp.ui.view.customers
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +27,7 @@ import cl.duoc.pizzeriaapp.ui.state.CustomerFormUiState
 import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
 import cl.duoc.pizzeriaapp.ui.components.ValidatedTextField
-import cl.duoc.pizzeriaapp.ui.home.BlockHeader
+import cl.duoc.pizzeriaapp.ui.components.BlockHeader
 
 /** Etiquetas de pruebas de los campos y el botón del formulario de cliente. */
 const val CUSTOMER_NAME_FIELD_TAG = "customer_name_field"

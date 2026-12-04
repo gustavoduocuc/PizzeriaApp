@@ -1,7 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.state
 
 import cl.duoc.pizzeriaapp.data.cart.Cart
+import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.service.OrderTotals
+import cl.duoc.pizzeriaapp.data.service.TAX_RATE
 import cl.duoc.pizzeriaapp.utils.validation.DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.QUANTITY_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.isValidQuantity
@@ -10,6 +12,9 @@ import java.time.LocalDate
 
 /** Campos con texto del formulario de pedido que se validan. */
 enum class OrderField { DATE, QUANTITY }
+
+/** Línea del carrito lista para mostrar: [subtotal] es el precio del producto por la cantidad. */
+data class CartLineUi(val product: Product, val quantity: Int, val subtotal: Double)
 
 /**
  * Estado de la pantalla del formulario de pedido: cliente y producto elegidos (por índice en sus listas, que
@@ -28,6 +33,13 @@ data class OrderFormUiState(
     val totals: OrderTotals? = null,
     val busy: Boolean = false
 ) {
+
+    /** Líneas del carrito con su subtotal, en el orden en que se agregaron. */
+    val cartLines: List<CartLineUi>
+        get() = cart.lines.map { CartLineUi(it.product, it.quantity, it.product.price * it.quantity) }
+
+    /** Porcentaje del IVA que se muestra en la vista previa de totales. */
+    val taxPercent: Int get() = (TAX_RATE * 100).toInt()
 
     /** Retorna el estado con [value] en [field], marcando el campo como tocado. */
     fun update(field: OrderField, value: String): OrderFormUiState = when (field) {

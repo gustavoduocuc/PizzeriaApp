@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.home
+package cl.duoc.pizzeriaapp.ui.view.concepts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +20,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.report.ReportSection
 import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.components.BlockHeader
+import cl.duoc.pizzeriaapp.ui.components.MenuItem
+import cl.duoc.pizzeriaapp.ui.components.MenuItemCard
 
 /** Etiqueta de pruebas de la lista desplazable de la pantalla de conceptos. */
 const val CONCEPTS_LIST_TAG = "concepts_list"
@@ -46,35 +49,6 @@ fun ConceptsScreen(content: HomeContent, modifier: Modifier = Modifier) {
         item(key = "integrated_title") { BlockHeader(stringResource(R.string.integrated_summary_title)) }
         itemsIndexed(content.integratedSummary, key = { index, section -> "summary_${index}_${section.title}" }) { _, section ->
             ReportSectionCard(section)
-        }
-    }
-}
-
-/** Título de un bloque de la pantalla. */
-@Composable
-fun BlockHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = 16.dp, bottom = 4.dp)
-    )
-}
-
-/** Tarjeta de un producto del menú: nombre, categoría, precio y la marca de promoción si la tiene. */
-@Composable
-fun MenuItemCard(item: MenuItem, modifier: Modifier = Modifier) {
-    ElevatedCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = item.name, style = MaterialTheme.typography.titleMedium)
-            Text(text = "${item.category} · ${item.price}", style = MaterialTheme.typography.bodyMedium)
-            item.promotion?.let {
-                Text(
-                    text = stringResource(R.string.promotional_label, it),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-            }
         }
     }
 }
@@ -106,14 +80,6 @@ private val previewSection = ReportSection(
     "RESUMEN DEL PEDIDO #4",
     listOf("Cliente", "  Nombre: Ana Pérez", "Totales", "  Total: $35664.30", "Estado: En camino")
 )
-
-@Preview(showBackground = true)
-@Composable
-fun MenuItemCardPreview() {
-    MaterialTheme {
-        MenuItemCard(previewMenuItem)
-    }
-}
 
 @Preview(showBackground = true)
 @Composable

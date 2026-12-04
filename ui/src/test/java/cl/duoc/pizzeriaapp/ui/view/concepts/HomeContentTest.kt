@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.home
+package cl.duoc.pizzeriaapp.ui.view.concepts
 
 import cl.duoc.pizzeriaapp.data.service.CLASS_STRUCTURE_HEADER
 import cl.duoc.pizzeriaapp.data.service.COMBINED_ORDERS_HEADER
@@ -6,6 +6,7 @@ import cl.duoc.pizzeriaapp.data.service.DESTRUCTURING_HEADER
 import cl.duoc.pizzeriaapp.data.service.EQUALITY_HEADER
 import cl.duoc.pizzeriaapp.data.service.INPUT_VALIDATIONS_HEADER
 import cl.duoc.pizzeriaapp.data.service.PROMOTIONAL_PRODUCTS_HEADER
+import cl.duoc.pizzeriaapp.ui.components.MenuItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

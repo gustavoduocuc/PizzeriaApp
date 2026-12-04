@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.products
+package cl.duoc.pizzeriaapp.ui.view.products
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,9 +30,9 @@ import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.OptionSelector
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
 import cl.duoc.pizzeriaapp.ui.components.ValidatedTextField
-import cl.duoc.pizzeriaapp.ui.home.BlockHeader
-import cl.duoc.pizzeriaapp.ui.home.MenuItemCard
-import cl.duoc.pizzeriaapp.ui.home.toMenuItem
+import cl.duoc.pizzeriaapp.ui.components.BlockHeader
+import cl.duoc.pizzeriaapp.ui.components.MenuItemCard
+import cl.duoc.pizzeriaapp.ui.components.toMenuItem
 
 /** Etiquetas de pruebas de los campos y el botón del formulario de producto. */
 const val PRODUCT_NAME_FIELD_TAG = "product_name_field"

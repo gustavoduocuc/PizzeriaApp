@@ -93,8 +93,7 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | `container` | `AppContainer` (inyección manual: repositorios, `ProgressTracker` y `UserMessages`) y `AppContainerProvider`, que implementa `PizzeriaApplication` en `:app` |
 | `state` | Estados de UI inmutables (`HomeUiState`, `CustomerFormUiState`, `ProductFormUiState`, `OrderFormUiState`), `LoadingState` / `LoadingOperation`, `UiMessage` semántico, `ProgressTracker` y `UserMessages` |
 | `view` | `UiTexts.kt`: traduce `LoadingOperation` y `UiMessage` a textos de `strings.xml` |
-| `home` | Inicio (`HomeSummaryScreen`, `Greeting`) y Conceptos (`ConceptsScreen`, `HomeContent`) |
-| `customers`, `products`, `orders` | Pantallas de gestión y el estado de sus formularios |
+| `view/<pantalla>` | `home`, `customers`, `products`, `orders` y `concepts`: cada una con un `XxxRoute` (obtiene el ViewModel, observa sus LiveData y conecta los eventos) y un `XxxScreen` sin estado de negocio (solo UiState y lambdas, con su `@Preview`) |
 | `components` | `ValidatedTextField`, `SectionCard` y `OptionSelector` |
 
 **`:app`**: el punto de entrada. `MainActivity` aplica el tema `PizzeriaAppTheme` (`ui/theme`) y muestra `PizzeriaApp()`. También contiene el manifiesto, los íconos y `app_name`.
@@ -209,6 +208,7 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:app` (instrumentada) | `MotionTest` | Fade In de la entrada de Inicio y transición Inicio → Pedidos, con el reloj de Compose controlado |
 | `:app` (instrumentada) | `MenuTest` | Menú: 8 opciones, opción actual, navegación al formulario y a la lista, cierre con Atrás |
 | `:app` (instrumentada) | `ProgressTest` | "Cargando datos..." y luego el resumen; "Generando resumen..." y luego el resumen; "Registrando cliente..." con el botón deshabilitado y el Snackbar "Cliente registrado"; usa `SlowLatencyRule` |
+| `:app` (instrumentada) | `HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest`, `ConceptsScreenTest` (`screens/`) | Cada `XxxScreen` sin ViewModel, con las variantes de su UiState (contenido, vacío, error, cargando) y sus eventos |
 | `:app` (instrumentada) | `SummaryRetryTest` | Tarjeta de resumen con error: muestra "No se pudieron cargar los datos" y "Reintentar" llama al callback |
 
 ## 7. Experiencia de usuario
@@ -221,7 +221,7 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 
 | Dónde | Componente | Transición | Etiqueta |
 |---|---|---|---|
-| Entrada de Inicio: saludo, resumen y últimos pedidos, en cascada | `AnimatedVisibility` con `MutableTransitionState` (`HomeSummaryScreen`) | `HomeEntranceEnter`: Fade In `MEDIUM`, con 0, 150 y 300 ms de retraso. Solo la primera vez: no se repite al rotar. | `home_entrance_<i>` |
+| Entrada de Inicio: saludo, resumen y últimos pedidos, en cascada | `AnimatedVisibility` con `MutableTransitionState` (`HomeScreen`) | `HomeEntranceEnter`: Fade In `MEDIUM`, con 0, 150 y 300 ms de retraso. Solo la primera vez: no se repite al rotar. | `home_entrance_<i>` |
 | Cambio de pantalla, desde la barra, el riel o el menú | `AnimatedVisibility` por destino (`FadeScreenHost`) | `ScreenEnter` / `ScreenExit`: Fade In y Fade Out `MEDIUM` | `screen_<destino>` |
 | Título de la barra superior | `AnimatedContent` (`PizzeriaTopBar`) | `TextCrossfade`: sale el texto anterior en `SHORT` y entra el nuevo en `MEDIUM` | `top_bar_title` |
 | Tarjeta de resumen: progreso ↔ error ↔ resumen | `AnimatedContent` (`SummaryCard`) | `TextCrossfade`, con un alto mínimo para que la tarjeta no cambie de tamaño | `summary_content` |
@@ -401,21 +401,21 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Funciones de extensión y referencias | `:data/repository/OrderSnapshot.kt`, `Order.toSnapshot()`; `:ui/navigation/PizzeriaApp.kt` (`catalogViewModel::onAddClicked`) |
 | Funciones genéricas e `inline` | `:utils/validation/Validations.kt`, `isWithinRange<T : Comparable<T>>`; `:utils/result/OperationResult.kt`, `inline fun <T> runOperation` |
 | Colecciones | `:data/service/Inventory.kt` (`flatMap`, `groupBy`, `mapNotNull`); `:data/repository/PizzeriaRepository.kt` (`groupingBy().eachCount()`); `:data/cart/Cart.kt` (`flatMap`, `filterNot`) |
-| POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:ui/home/HomeContent.kt` |
+| POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:ui/view/concepts/HomeContent.kt` |
 | `enum class` | `:data/model/OrderStatus.kt`, `ProductCategory.kt`; `:ui/navigation/AppDestination.kt` (con `@StringRes` e `ImageVector`) |
 | `object` y `companion object` | `:data/service/OrderIdGenerator.kt`; `:ui/viewmodel/MainViewModel.kt`, `Factory` |
 | `data class` | `:data/repository/PizzeriaSummary.kt`, `OrderSnapshot.kt`; `:data/cart/Cart.kt`; estados de formularios en `:ui` |
 | `sealed class` / `sealed interface` | `:utils/result/OperationResult.kt`; `:data/service/OrderOperations.kt`, `OrderAcceptance` |
 | Inmutabilidad | `:data/cart/Cart.kt` (cada operación retorna un carrito nuevo); `OrderSnapshot` |
 | Excepciones, `require` y `check` | `:data/repository/PizzeriaRepository.kt` (`require`, `requireNotNull`, `checkNotNull`); `:data/model/Order.kt`, `plus` |
-| Null safety | `:data/model/Order.kt`, `deliveryPerson: DeliveryPerson?`; `:ui/home/HomeSummaryScreen.kt`, `summaryMessage` |
+| Null safety | `:data/model/Order.kt`, `deliveryPerson: DeliveryPerson?`; `:ui/view/home/HomeScreen.kt`, `summaryMessage` |
 | Regex y ranges | `:utils/validation/ValidationConstants.kt`, `EMAIL_REGEX`, `PHONE_REGEX`, `QUANTITY_RANGE`; `:data/service/Constants.kt`, `PROMOTION_PERIOD` |
 | Anotaciones y reflection | `:data/annotations/Promotional.kt`; `:data/service/Promotions.kt` (`findAnnotation`); `:utils/reflection/ClassInspector.kt` (`memberProperties`, `memberFunctions`) |
 | Sobrecarga de operadores y desestructuración | `:data/model/Order.kt` (`operator fun plus`, `component1..3`); `:data/model/Customer.kt` |
 | Igualdad `==` y `===` | `:data/model/Product.kt` y `Customer.kt` (`equals`, `hashCode`); `:data/repository/PizzeriaRepository.kt`, `registerCustomer` (`===`) |
 | Coroutines | `:data/repository/PizzeriaRepository.kt` (`suspend`, `withContext`, `Mutex.withLock`); `:ui/viewmodel/RegistrationViewModel.kt` (`viewModelScope.launch`) |
 | ViewModel y LiveData | `:ui/viewmodel/` (`MutableLiveData` privados, `LiveData` públicos con `asLiveData()`); `:ui/navigation/PizzeriaApp.kt` (`observeAsState`) |
-| Compose y state hoisting | `:ui/customers/CustomersScreen.kt` (`CustomerForm` sin estado, estado en el ViewModel); `:ui/components/` |
+| Compose y state hoisting | `:ui/view/customers/CustomersScreen.kt` (`CustomerForm` sin estado, estado en el ViewModel); `:ui/components/` |
 
 ## 11. Equivalencias de nombres
 
@@ -444,8 +444,8 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Copia de un pedido para la interfaz | `OrderSnapshot` | `:data/repository/OrderSnapshot.kt` |
 | Resultado de una operación | `OperationResult` (`Success`, `Failure`) | `:utils/result/OperationResult.kt` |
 | Estado de la app (ViewModel) | `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel`, `AppNavigationViewModel` | `:ui/viewmodel/` |
-| Destino de navegación / pantalla de inicio | `AppDestination.HOME`, `HomeSummaryScreen` | `:ui/navigation/AppDestination.kt`, `:ui/home/HomeSummaryScreen.kt` |
-| Pantallas de clientes, productos y pedidos | `CustomersScreen`, `ProductsScreen`, `OrdersScreen` | `:ui/customers/`, `:ui/products/`, `:ui/orders/` |
+| Destino de navegación / pantalla de inicio | `AppDestination.HOME`, `HomeScreen` | `:ui/navigation/AppDestination.kt`, `:ui/view/home/HomeScreen.kt` |
+| Pantallas de clientes, productos y pedidos | `CustomersScreen`, `ProductsScreen`, `OrdersScreen` | `:ui/view/customers/`, `:ui/view/products/`, `:ui/view/orders/` |
 
 Ingredientes del inventario (clave → etiqueta): `dough` → masa, `sauce` → salsa, `cheese` → queso, `pepperoni` → pepperoni, `vegetables` → verduras.
 

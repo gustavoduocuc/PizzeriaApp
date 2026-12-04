@@ -14,7 +14,7 @@ import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.MENU_OPTION_TAG_PREFIX
 import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import cl.duoc.pizzeriaapp.ui.navigation.menuOptions
-import cl.duoc.pizzeriaapp.ui.orders.ORDER_QUANTITY_FIELD_TAG
+import cl.duoc.pizzeriaapp.ui.view.orders.ORDER_QUANTITY_FIELD_TAG
 import org.junit.Rule
 import org.junit.rules.RuleChain
 import org.junit.Test

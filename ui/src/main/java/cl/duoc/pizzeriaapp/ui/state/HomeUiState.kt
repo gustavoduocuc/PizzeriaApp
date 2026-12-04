@@ -13,7 +13,11 @@ sealed interface SummaryCardState {
     data object Error : SummaryCardState
 
     /** Resumen de la pizzería. */
-    data class Content(val summary: PizzeriaSummary) : SummaryCardState
+    data class Content(val summary: PizzeriaSummary) : SummaryCardState {
+
+        /** Nombre del último cliente registrado, o null si todavía no hay clientes. */
+        val lastCustomerName: String? get() = summary.lastCustomerName.takeIf { summary.totalCustomers > 0 }
+    }
 
     /** Aún no hay resumen. */
     data object Empty : SummaryCardState
