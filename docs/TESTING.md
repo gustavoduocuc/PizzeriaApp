@@ -201,9 +201,9 @@ Para confirmar que la capa Model no depende de Android ni de `:ui`, se revisa su
 
 Las pruebas de ambos módulos corren en la JVM, sin emulador.
 
-## 9. Semana 7 – MVVM
+## 9. Arquitectura MVVM: verificación
 
-Resultados de la verificación de esta semana: `./gradlew test` con **199 pruebas, 0 fallos** (`:utils` 25, `:data` 106, `:ui` 68) y `./gradlew :app:connectedDebugAndroidTest` con **37 pruebas, 0 fallos** en `Medium_Phone_API_37.0`. Las pruebas instrumentadas se ejecutaron solo en ese emulador; en `Small_Phone` y `Medium_Tablet` quedan pendientes. Las rutas son relativas al módulo de cada prueba (`data/src/test/kotlin/cl/duoc/pizzeriaapp/data/`, `ui/src/test/java/cl/duoc/pizzeriaapp/ui/` y `app/src/androidTest/java/cl/duoc/pizzeriaapp/`).
+Resultados de la verificación de la arquitectura MVVM: `./gradlew test` con **199 pruebas, 0 fallos** (`:utils` 25, `:data` 106, `:ui` 68) y `./gradlew :app:connectedDebugAndroidTest` con **37 pruebas, 0 fallos** en `Medium_Phone_API_37.0`. Las pruebas instrumentadas se ejecutaron solo en ese emulador; en `Small_Phone` y `Medium_Tablet` quedan pendientes. Las rutas son relativas al módulo de cada prueba (`data/src/test/kotlin/cl/duoc/pizzeriaapp/data/`, `ui/src/test/java/cl/duoc/pizzeriaapp/ui/` y `app/src/androidTest/java/cl/duoc/pizzeriaapp/`).
 
 ### 9.1 Matriz de escenarios
 
@@ -260,4 +260,4 @@ El total de `:ui` es bajo (20 % de instrucciones) porque las pantallas de Compos
 
 ### 9.4 Evidencias
 
-Las capturas de esta semana van en [`docs/evidencias/semana-7/`](evidencias/semana-7/); su lista y los pasos para tomarlas están en el `README.md` de esa carpeta.
+Las capturas de la arquitectura MVVM van en [`docs/evidencias/mvvm/`](evidencias/mvvm/); su lista y los pasos para tomarlas están en el `README.md` de esa carpeta.

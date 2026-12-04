@@ -1,4 +1,4 @@
-# Evidencias de la semana 7 (MVVM)
+# Evidencias de la arquitectura MVVM
 
 Capturas que deben guardarse en esta carpeta con estos nombres. Las tomó o debe tomarlas el equipo en su emulador (`Medium_Phone_API_37.0`, vertical, salvo que se indique otra cosa). Antes de los recorridos manuales: `./gradlew installDebug`.
 
