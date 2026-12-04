@@ -77,7 +77,9 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` |
 | `service` | Constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido e inspección de las clases del dominio |
 | `cart` | `Cart` y `CartLine`: carrito inmutable de un pedido |
-| `repository` | `PizzeriaRepository`, `PizzeriaSummary` y `OrderSnapshot` |
+| `repository` | Interfaces `CustomerRepository`, `ProductRepository` (con `ProductListing`), `OrderRepository` y `DataInitializer`, más `PizzeriaSummary` (con `buildSummary`) y `OrderSnapshot` |
+| `repository/inmemory` | Implementaciones `InMemory*` de esas interfaces y `createInMemoryRepositories`, todas sobre el mismo almacén |
+| `store` | `PizzeriaStore`, la lista local en memoria (única clase que sabe dónde viven los datos), y `SimulatedLatency` |
 | `report` | Reportes como datos (`ReportSection`) y el resumen integrado |
 | `sample` | Datos de ejemplo: menú, inventario, repartidores, clientes y pedidos precargados |
 
@@ -135,20 +137,19 @@ Todas las versiones están en `gradle/libs.versions.toml`.
 ## 4. Flujo de datos
 
 ```text
- Pantalla (Compose)            PizzeriaViewModel (:ui)        PizzeriaRepository (:data)       :data / :utils
+ Pantalla (Compose)            PizzeriaViewModel (:ui)        Repositorios (:data)             :data / :utils
  ──────────────────            ───────────────────────        ──────────────────────────       ──────────────
  observeAsState(LiveData) ◄─── LiveData de solo lectura
  onRegister(...) ───────────►  registerCustomer(...)
-                               viewModelScope.launch ───────► registerCustomer(...)  suspend
-                                                              withContext(dispatcher)
-                                                              mutex.withLock {
+                               viewModelScope.launch ───────► CustomerRepository.register(...)  suspend
+                                                              PizzeriaStore.write {  (dispatcher + mutex.withLock)
                                                                 runOperation { ───────────────► formatPhone, isValidEmail,
                                                                                                 CustomerRegistry.register
                                                                 } }
                                ◄──────────────────────────── OperationResult<Customer>
                                message = "Cliente registrado: …" (o el motivo del fallo)
                                onSuccess() → limpia el formulario
-                               refresh(): summary, customers, products, orders
+                               refresh(): lee los flujos y deriva el resumen con buildSummary
  Inicio y Clientes se ◄─────── LiveData actualizados
  recomponen solos
  Snackbar muestra el mensaje ─► onMessageShown()
@@ -176,9 +177,9 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 168 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 173 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
-| `./gradlew :data:test` | 100 pruebas de `:data` |
+| `./gradlew :data:test` | 105 pruebas de `:data` |
 | `./gradlew :ui:testDebugUnitTest` | 43 pruebas de `:ui` |
 | `./gradlew connectedDebugAndroidTest` | 14 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
@@ -188,7 +189,8 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:utils` | `InputValidationTest` | Correo, teléfono, cantidad, texto obligatorio, número positivo, fecha y rangos |
 | `:utils` | `OperationResultTest` | Conversión de cada tipo de error en un mensaje en español |
 | `:utils` | `ClassInspectorTest`, `FormattingTest` | Inspector con una clase propia; formato de montos y textos |
-| `:data` | `PizzeriaRepositoryTest` | Carga inicial (una sola vez), registro de clientes, productos y pedidos, stock, avance de estado, resumen generado, latencia simulada y 50 registros en paralelo |
+| `:data` | `CustomerRepositoryTest`, `ProductRepositoryTest`, `OrderRepositoryTest` | Registro de clientes, productos y pedidos con el almacén real, stock, avance de estado, estado compartido, marca de promocionable y registros en paralelo |
+| `:data` | `DataInitializerTest`, `PizzeriaSummaryTest` | Carga inicial (una sola vez), latencia simulada y resumen derivado (`buildSummary`) |
 | `:data` | `CartTest` | Agregar, agrupar, quitar, expandir y rango de cantidad |
 | `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
@@ -266,7 +268,7 @@ Al elegir una opción con sección (formulario o lista), la pantalla se desplaza
 | Crear pedido | "Procesando pedido..." | Lineal; "Confirmar pedido" y "Avanzar estado" deshabilitados |
 | Avanzar estado | "Actualizando estado del pedido..." | Lineal; ídem |
 
-En debug, el repositorio simula la latencia de una fuente de datos real (`SimulatedLatency.DEBUG`): 1200 ms en lecturas y 600 ms en escrituras, para que el progreso se perciba en el emulador. En release y en las pruebas unitarias no hay latencia.
+En debug, el almacén simula la latencia de una fuente de datos real (`SimulatedLatency.DEBUG`): 1200 ms en lecturas y 600 ms en escrituras, para que el progreso se perciba en el emulador. En release y en las pruebas unitarias no hay latencia.
 
 ### Pruebas realizadas
 

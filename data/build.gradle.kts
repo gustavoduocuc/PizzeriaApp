@@ -10,7 +10,7 @@ kotlin {
 dependencies {
     // api: la API pública de :data expone tipos de :utils (por ejemplo, OperationResult).
     api(project(":utils"))
-    // api: el constructor público de PizzeriaRepository recibe un CoroutineDispatcher.
+    // api: la función createInMemoryRepositories recibe un CoroutineDispatcher.
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlin.reflect)
     testImplementation(libs.junit)

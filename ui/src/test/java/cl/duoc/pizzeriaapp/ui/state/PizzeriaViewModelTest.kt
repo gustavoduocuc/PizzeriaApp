@@ -1,7 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.state
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaRepository
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.data.cart.CartLine
 import cl.duoc.pizzeriaapp.utils.validation.QUANTITY_ERROR_MESSAGE
@@ -40,7 +39,7 @@ class PizzeriaViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** ViewModel cuyo repositorio usa el mismo planificador que la prueba. */
-    private fun viewModel() = PizzeriaViewModel(PizzeriaRepository(dispatcher))
+    private fun viewModel() = testViewModel(testRepositories(dispatcher))
 
     @Test
     fun `al crearse carga el resumen inicial`() = runTest(dispatcher) {

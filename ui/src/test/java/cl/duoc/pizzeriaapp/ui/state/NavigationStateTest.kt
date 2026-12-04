@@ -2,7 +2,6 @@ package cl.duoc.pizzeriaapp.ui.state
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaRepository
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.NavigationTarget
@@ -42,7 +41,7 @@ class NavigationStateTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        PizzeriaViewModel(PizzeriaRepository(dispatcher), handle)
+        testViewModel(testRepositories(dispatcher), handle)
 
     @Test
     fun `sin estado guardado abre en Inicio`() {
@@ -106,12 +105,12 @@ class NavigationStateTest {
 
     @Test
     fun `refreshData navega a Inicio y recarga lo que cambio en el repositorio`() = runTest(dispatcher) {
-        val repository = PizzeriaRepository(dispatcher)
-        val viewModel = PizzeriaViewModel(repository, SavedStateHandle())
+        val repositories = testRepositories(dispatcher)
+        val viewModel = testViewModel(repositories)
         viewModel.navigateTo(NavigationTarget(AppDestination.ORDERS))
         advanceUntilIdle()
         // Un cambio que no pasa por el ViewModel.
-        repository.registerCustomer("Ana Pérez", "Av. Siempre Viva 742", "569123456789", null)
+        repositories.customers.register("Ana Pérez", "Av. Siempre Viva 742", "569123456789", null)
         assertEquals(3, viewModel.summary.value?.totalCustomers)
 
         viewModel.refreshData()

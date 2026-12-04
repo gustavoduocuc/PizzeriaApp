@@ -1,11 +1,16 @@
 package cl.duoc.pizzeriaapp.ui.state
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaDataSource
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaRepository
+import cl.duoc.pizzeriaapp.data.model.Customer
+import cl.duoc.pizzeriaapp.data.repository.CustomerRepository
+import cl.duoc.pizzeriaapp.data.repository.DataInitializer
+import cl.duoc.pizzeriaapp.data.repository.inmemory.InMemoryRepositories
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -37,35 +42,46 @@ class SummaryErrorTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    /** Fuente de datos que falla mientras [failLoad] o [failSummary] sean true; el resto delega en el repositorio real. */
-    private class FlakyDataSource(private val real: PizzeriaDataSource) : PizzeriaDataSource by real {
+    /**
+     * Dobles que fallan mientras [failLoad] (carga inicial) o [failSummary] (lectura de los clientes para el
+     * resumen) sean true; el resto delega en los repositorios reales.
+     */
+    private class Flaky(private val real: InMemoryRepositories) {
         var failLoad = true
         var failSummary = false
 
-        override suspend fun loadInitialData() {
-            if (failLoad) throw IOException("Sin conexión")
-            real.loadInitialData()
+        val initializer = object : DataInitializer {
+            override suspend fun loadInitialData() {
+                if (failLoad) throw IOException("Sin conexión")
+                real.initializer.loadInitialData()
+            }
         }
 
-        override suspend fun generateSummary(): PizzeriaSummary {
-            if (failSummary) throw IOException("Sin conexión")
-            return real.generateSummary()
+        val customers = object : CustomerRepository by real.customers {
+            override val customers: Flow<List<Customer>> = flow {
+                if (failSummary) throw IOException("Sin conexión")
+                emitAll(real.customers.customers)
+            }
         }
     }
 
-    private fun repository() = PizzeriaRepository(dispatcher)
+    private fun repositories() = testRepositories(dispatcher)
+
+    private fun viewModel(repositories: InMemoryRepositories, flaky: Flaky) =
+        testViewModel(repositories, customers = flaky.customers, initializer = flaky.initializer)
 
     @Test
     fun `si falla la carga inicial se activa el error y el reintento lo desactiva con el resumen cargado`() =
         runTest(dispatcher) {
-            val dataSource = FlakyDataSource(repository())
-            val viewModel = PizzeriaViewModel(dataSource)
+            val repositories = repositories()
+            val flaky = Flaky(repositories)
+            val viewModel = viewModel(repositories, flaky)
             advanceUntilIdle()
             assertTrue(viewModel.summaryFailed.value == true)
             assertEquals("Sin conexión", viewModel.message.value)
             assertNull(viewModel.summary.value)
 
-            dataSource.failLoad = false
+            flaky.failLoad = false
             viewModel.refreshData()
             advanceUntilIdle()
 
@@ -77,17 +93,18 @@ class SummaryErrorTest {
     @Test
     fun `si falla la generacion del resumen se activa el error y un reintento exitoso lo desactiva`() =
         runTest(dispatcher) {
-            val dataSource = FlakyDataSource(repository()).apply { failLoad = false }
-            val viewModel = PizzeriaViewModel(dataSource)
+            val repositories = repositories()
+            val flaky = Flaky(repositories).apply { failLoad = false }
+            val viewModel = viewModel(repositories, flaky)
             advanceUntilIdle()
             assertFalse(viewModel.summaryFailed.value == true)
 
-            dataSource.failSummary = true
+            flaky.failSummary = true
             viewModel.refreshData()
             advanceUntilIdle()
             assertTrue(viewModel.summaryFailed.value == true)
 
-            dataSource.failSummary = false
+            flaky.failSummary = false
             viewModel.refreshData()
             advanceUntilIdle()
             assertFalse(viewModel.summaryFailed.value == true)
@@ -95,7 +112,8 @@ class SummaryErrorTest {
 
     @Test
     fun `el fallo de otra operacion no activa el error del resumen`() = runTest(dispatcher) {
-        val viewModel = PizzeriaViewModel(FlakyDataSource(repository()).apply { failLoad = false })
+        val repositories = repositories()
+        val viewModel = viewModel(repositories, Flaky(repositories).apply { failLoad = false })
         advanceUntilIdle()
 
         // Un nombre duplicado: el registro falla con un Failure, sin excepción.

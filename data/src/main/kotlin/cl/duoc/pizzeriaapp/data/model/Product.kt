@@ -14,6 +14,9 @@ import java.util.Objects
  * Dos productos son iguales (==) si tienen el mismo nombre normalizado y la misma categoría,
  * sin importar el precio, la clase concreta ni la instancia. Las subclases no deben sobrescribir
  * [equals] para no romper la simetría.
+ *
+ * [describeProduct] arma un texto para el reporte de Conceptos (`data/report`); se deja aquí porque ese
+ * reporte es la única presentación del Model y el formateo del monto vive en `:utils`.
  */
 abstract class Product(
     val name: String,
