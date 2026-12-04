@@ -16,6 +16,7 @@ import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import cl.duoc.pizzeriaapp.ui.navigation.menuOptions
 import cl.duoc.pizzeriaapp.ui.orders.ORDER_QUANTITY_FIELD_TAG
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -23,8 +24,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MenuTest {
 
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(FreshStateRule()).around(composeRule)
 
     private fun openMenu() = composeRule.onNodeWithContentDescription("Abrir menú").performClick()
 

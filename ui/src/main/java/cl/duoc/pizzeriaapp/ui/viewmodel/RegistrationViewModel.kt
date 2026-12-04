@@ -1,0 +1,127 @@
+package cl.duoc.pizzeriaapp.ui.viewmodel
+
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.asLiveData
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.duoc.pizzeriaapp.data.model.Customer
+import cl.duoc.pizzeriaapp.data.model.Product
+import cl.duoc.pizzeriaapp.data.repository.CustomerRepository
+import cl.duoc.pizzeriaapp.data.repository.OrderRepository
+import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
+import cl.duoc.pizzeriaapp.data.repository.ProductRepository
+import cl.duoc.pizzeriaapp.ui.container.appContainer
+import cl.duoc.pizzeriaapp.ui.state.CustomerField
+import cl.duoc.pizzeriaapp.ui.state.CustomerFormUiState
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.PROCESSING_ORDER
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.REGISTERING_CUSTOMER
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.UPDATING_ORDER_STATUS
+import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
+import cl.duoc.pizzeriaapp.ui.state.ProgressTracker
+import cl.duoc.pizzeriaapp.ui.state.UiMessage
+import cl.duoc.pizzeriaapp.ui.state.UserMessages
+import cl.duoc.pizzeriaapp.ui.state.report
+import cl.duoc.pizzeriaapp.ui.state.toUiMessage
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/**
+ * Equivale a RegistroViewModel: formularios de registro de Cliente y Pedido. Además expone la lista de
+ * clientes, productos y pedidos, y permite avanzar el estado de un pedido. Los formularios los mantienen
+ * [CustomerFormPresenter] y [OrderFormPresenter]; este ViewModel solo conecta repositorios, progreso y mensajes.
+ */
+class RegistrationViewModel(
+    private val customerRepository: CustomerRepository,
+    private val productRepository: ProductRepository,
+    private val orderRepository: OrderRepository,
+    private val progress: ProgressTracker,
+    private val messages: UserMessages
+) : ViewModel() {
+
+    private val customerPresenter = CustomerFormPresenter()
+    private val orderPresenter = OrderFormPresenter()
+
+    val customers: LiveData<List<Customer>> = customerRepository.customers.asLiveData()
+    val products: LiveData<List<Product>> = productRepository.products.map { list -> list.map { it.product } }.asLiveData()
+    val orders: LiveData<List<OrderSnapshot>> = orderRepository.orders.asLiveData()
+
+    /** Formulario de cliente; `busy` mientras se registra uno. */
+    val customerForm: LiveData<CustomerFormUiState> = combine(customerPresenter.state, progress.activeOperations) { form, active ->
+        form.copy(busy = REGISTERING_CUSTOMER in active)
+    }.asLiveData()
+
+    /** Formulario de pedido con carrito y totales; `busy` mientras se procesa o se actualiza un pedido. */
+    val orderForm: LiveData<OrderFormUiState> = combine(orderPresenter.state, progress.activeOperations) { form, active ->
+        form.copy(busy = PROCESSING_ORDER in active || UPDATING_ORDER_STATUS in active)
+    }.asLiveData()
+
+    fun onNameChanged(value: String) = customerPresenter.onChanged(CustomerField.NAME, value)
+    fun onAddressChanged(value: String) = customerPresenter.onChanged(CustomerField.ADDRESS, value)
+    fun onPhoneChanged(value: String) = customerPresenter.onChanged(CustomerField.PHONE, value)
+    fun onEmailChanged(value: String) = customerPresenter.onChanged(CustomerField.EMAIL, value)
+
+    /** Registra el cliente del formulario si es válido, y lo limpia al terminar con éxito. */
+    fun onRegisterClicked() {
+        val form = customerPresenter.state.value.takeIf { it.isValid } ?: return
+        launch(REGISTERING_CUSTOMER) {
+            customerRepository.register(form.name, form.address, form.phone, form.email)
+                .report(messages, { UiMessage.CustomerRegistered(it.name) }) { customerPresenter.clear() }
+        }
+    }
+
+    fun onCustomerSelected(index: Int) = orderPresenter.onCustomerSelected(index)
+    fun onProductSelected(index: Int) = orderPresenter.onProductSelected(index)
+    fun onDateChanged(value: String) = orderPresenter.onDateChanged(value)
+    fun onQuantityChanged(value: String) = orderPresenter.onQuantityChanged(value)
+    fun onNotesChanged(value: String) = orderPresenter.onNotesChanged(value)
+    fun onRemoveFromCartClicked(product: Product) = orderPresenter.removeFromCart(product)
+
+    /** Agrega al carrito el producto elegido con la cantidad escrita; un error se informa como mensaje. */
+    fun onAddToCartClicked() {
+        val form = orderPresenter.state.value
+        val index = form.productIndex ?: return
+        viewModelScope.launch {
+            val product = productRepository.products.first().getOrNull(index)?.product ?: return@launch
+            orderPresenter.addToCart(product, form.quantityValue)?.let { messages.show(UiMessage.Failure(it)) }
+        }
+    }
+
+    /** Crea el pedido con el carrito; si se crea, vacía el carrito y las notas, y si falla los conserva. */
+    fun onConfirmOrderClicked() {
+        val form = orderPresenter.state.value
+        val index = form.customerIndex ?: return
+        val date = form.dateValue?.takeIf { form.canConfirm } ?: return
+        launch(PROCESSING_ORDER) {
+            val customer = customerRepository.customers.first().getOrNull(index) ?: return@launch
+            orderRepository.create(customer, form.cart.products(), date, form.notes)
+                .report(messages, { UiMessage.OrderCreated(it.id) }) { orderPresenter.onOrderCreated() }
+        }
+    }
+
+    /** Avanza el pedido [orderId] al siguiente estado. */
+    fun onAdvanceStatusClicked(orderId: Int) = launch(UPDATING_ORDER_STATUS) {
+        orderRepository.advanceStatus(orderId).report(messages, { UiMessage.OrderAdvanced(it.id, it.status) })
+    }
+
+    private fun launch(operation: LoadingOperation, block: suspend () -> Unit) =
+        progress.launch(viewModelScope, operation, { messages.show(it.toUiMessage()) }, block)
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val container = appContainer()
+                val repositories = container.repositories
+                RegistrationViewModel(
+                    repositories.customers, repositories.products, repositories.orders,
+                    container.progressTracker, container.userMessages
+                )
+            }
+        }
+    }
+}

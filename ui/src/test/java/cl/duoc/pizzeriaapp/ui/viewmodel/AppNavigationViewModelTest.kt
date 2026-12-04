@@ -1,47 +1,34 @@
-package cl.duoc.pizzeriaapp.ui.state
+package cl.duoc.pizzeriaapp.ui.viewmodel
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.NavigationTarget
 import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
-import cl.duoc.pizzeriaapp.ui.state.PizzeriaViewModel.Companion.KEY_DESTINATION
-import cl.duoc.pizzeriaapp.ui.state.PizzeriaViewModel.Companion.KEY_INTRO_PLAYED
-import cl.duoc.pizzeriaapp.ui.state.PizzeriaViewModel.Companion.KEY_SECTION
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestDispatcher
+import cl.duoc.pizzeriaapp.ui.state.ProgressTracker
+import cl.duoc.pizzeriaapp.ui.state.UserMessages
+import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel.Companion.KEY_DESTINATION
+import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel.Companion.KEY_INTRO_PLAYED
+import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel.Companion.KEY_SECTION
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
+import cl.duoc.pizzeriaapp.ui.fakes.observe
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation
+import cl.duoc.pizzeriaapp.ui.state.LoadingState
+import cl.duoc.pizzeriaapp.ui.state.UiMessage
+import kotlinx.coroutines.CoroutineScope
 
-/** Pruebas del estado de navegación de [PizzeriaViewModel] y su restauración desde SavedStateHandle. */
-@OptIn(ExperimentalCoroutinesApi::class)
-class NavigationStateTest {
+/** Pruebas de [AppNavigationViewModel]: navegación, sección, animación de entrada y restauración desde SavedStateHandle. */
+class AppNavigationViewModelTest : ViewModelTestBase() {
 
-    @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule()
+    private val progress = ProgressTracker()
+    private val messages = UserMessages()
 
-    private val dispatcher: TestDispatcher = StandardTestDispatcher()
-
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        testViewModel(testRepositories(dispatcher), handle)
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = AppNavigationViewModel(progress, messages, handle)
 
     @Test
     fun `sin estado guardado abre en Inicio`() {
@@ -104,19 +91,24 @@ class NavigationStateTest {
     }
 
     @Test
-    fun `refreshData navega a Inicio y recarga lo que cambio en el repositorio`() = runTest(dispatcher) {
-        val repositories = testRepositories(dispatcher)
-        val viewModel = testViewModel(repositories)
-        viewModel.navigateTo(NavigationTarget(AppDestination.ORDERS))
+    fun `expone el progreso global y los mensajes del contenedor`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val loading = viewModel.loadingState.observe()
+        val message = viewModel.message.observe()
         advanceUntilIdle()
-        // Un cambio que no pasa por el ViewModel.
-        repositories.customers.register("Ana Pérez", "Av. Siempre Viva 742", "569123456789", null)
-        assertEquals(3, viewModel.summary.value?.totalCustomers)
+        assertEquals(LoadingState.Idle, loading.value)
 
-        viewModel.refreshData()
+        progress.launch(CoroutineScope(dispatcher), LoadingOperation.PROCESSING_ORDER) { kotlinx.coroutines.delay(100) }
+        advanceTimeBy(50)
+        assertEquals(LoadingState.Loading(LoadingOperation.PROCESSING_ORDER), loading.value)
         advanceUntilIdle()
+        assertEquals(LoadingState.Idle, loading.value)
 
-        assertEquals(NavigationTarget(AppDestination.HOME), viewModel.navigationTarget.value)
-        assertEquals(PizzeriaSummary(4, 3, "Ana Pérez"), viewModel.summary.value)
+        messages.show(UiMessage.OrderCreated(5))
+        advanceUntilIdle()
+        assertEquals(UiMessage.OrderCreated(5), message.value?.message)
+        viewModel.onMessageShown()
+        advanceUntilIdle()
+        assertEquals(null, message.value)
     }
 }

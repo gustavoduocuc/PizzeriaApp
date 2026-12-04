@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.products
+package cl.duoc.pizzeriaapp.ui.state
 
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.service.INVALID_PRICE_MESSAGE
@@ -10,11 +10,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pruebas de la validación del formulario de producto. */
-class ProductFormStateTest {
+class ProductFormUiStateTest {
 
     @Test
     fun `el precio debe ser un número mayor que 0`() {
-        val state = ProductFormState().update(ProductField.NAME, "Hawaiana")
+        val state = ProductFormUiState().update(ProductField.NAME, "Hawaiana")
         assertEquals(INVALID_PRICE_MESSAGE, state.update(ProductField.PRICE, "0").visibleError(ProductField.PRICE))
         assertEquals(INVALID_NUMBER_MESSAGE, state.update(ProductField.PRICE, "abc").visibleError(ProductField.PRICE))
         assertFalse(state.update(ProductField.PRICE, "-5").isValid)
@@ -25,8 +25,8 @@ class ProductFormStateTest {
 
     @Test
     fun `sin tocar no hay errores visibles`() {
-        assertNull(ProductFormState().visibleError(ProductField.PRICE))
-        assertFalse(ProductFormState().isValid)
+        assertNull(ProductFormUiState().visibleError(ProductField.PRICE))
+        assertFalse(ProductFormUiState().isValid)
     }
 
     @Test

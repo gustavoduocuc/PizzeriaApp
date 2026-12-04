@@ -20,11 +20,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.motion.IndicatorEnter
 import cl.duoc.pizzeriaapp.ui.motion.IndicatorExit
 import cl.duoc.pizzeriaapp.ui.motion.MotionTokens
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation
 import cl.duoc.pizzeriaapp.ui.state.LoadingState
+import cl.duoc.pizzeriaapp.ui.state.SummaryCardState
+import cl.duoc.pizzeriaapp.ui.view.messageRes
 import kotlinx.coroutines.delay
 
 /** Etiqueta de pruebas del indicador lineal bajo la barra superior. */
@@ -41,6 +43,21 @@ fun rememberDelayedLoading(state: LoadingState): LoadingState {
     LaunchedEffect(state) {
         if (state is LoadingState.Loading) delay(MotionTokens.SHORT.toLong())
         shown = state
+    }
+    return shown
+}
+
+/**
+ * [card] con retraso: un [SummaryCardState.Loading] se muestra recién cuando lleva [MotionTokens.SHORT] ms
+ * publicado; mientras tanto sigue el estado anterior (vacío en el primer frame). Los demás estados se muestran
+ * de inmediato.
+ */
+@Composable
+fun rememberDelayedCard(card: SummaryCardState): SummaryCardState {
+    var shown by remember { mutableStateOf(if (card is SummaryCardState.Loading) SummaryCardState.Empty else card) }
+    LaunchedEffect(card) {
+        if (card is SummaryCardState.Loading) delay(MotionTokens.SHORT.toLong())
+        shown = card
     }
     return shown
 }
@@ -65,7 +82,7 @@ fun ProgressBanner(loading: LoadingState.Loading?, modifier: Modifier = Modifier
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             shown?.let {
                 Text(
-                    text = stringResource(it.messageRes),
+                    text = stringResource(it.operation.messageRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -81,6 +98,6 @@ fun ProgressBanner(loading: LoadingState.Loading?, modifier: Modifier = Modifier
 @Composable
 fun ProgressBannerPreview() {
     MaterialTheme {
-        ProgressBanner(LoadingState.Loading(R.string.progress_registering_customer))
+        ProgressBanner(LoadingState.Loading(LoadingOperation.REGISTERING_CUSTOMER))
     }
 }

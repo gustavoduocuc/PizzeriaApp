@@ -1,5 +1,8 @@
-package cl.duoc.pizzeriaapp.ui.orders
+package cl.duoc.pizzeriaapp.ui.state
 
+import cl.duoc.pizzeriaapp.data.cart.Cart
+import cl.duoc.pizzeriaapp.data.cart.CartLine
+import cl.duoc.pizzeriaapp.data.model.Beverage
 import cl.duoc.pizzeriaapp.utils.validation.DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.QUANTITY_ERROR_MESSAGE
 import org.junit.Assert.assertEquals
@@ -10,20 +13,21 @@ import org.junit.Test
 import java.time.LocalDate
 
 /** Pruebas de la validación del formulario de pedido. */
-class OrderFormStateTest {
+class OrderFormUiStateTest {
 
-    private val state = OrderFormState(date = "2026-11-20")
+    private val state = OrderFormUiState(date = "2026-11-20")
+    private val cart = Cart(listOf(CartLine(Beverage("Bebida", 1500.0), 1)))
 
     @Test
     fun `la fecha por defecto es hoy y es válida`() {
-        assertEquals(LocalDate.now(), OrderFormState().dateValue)
+        assertEquals(LocalDate.now(), OrderFormUiState().dateValue)
     }
 
     @Test
     fun `una fecha inválida muestra su error y no permite confirmar`() {
-        val invalid = state.copy(customerIndex = 0).update(OrderField.DATE, "2026-13-40")
+        val invalid = state.copy(customerIndex = 0, cart = cart).update(OrderField.DATE, "2026-13-40")
         assertEquals(DATE_ERROR_MESSAGE, invalid.visibleError(OrderField.DATE))
-        assertFalse(invalid.canConfirm(cartIsEmpty = false))
+        assertFalse(invalid.canConfirm)
     }
 
     @Test
@@ -39,8 +43,9 @@ class OrderFormStateTest {
 
     @Test
     fun `confirmar requiere cliente, fecha válida y carrito con productos`() {
-        assertFalse(state.canConfirm(cartIsEmpty = false))
-        assertFalse(state.copy(customerIndex = 0).canConfirm(cartIsEmpty = true))
-        assertTrue(state.copy(customerIndex = 0).canConfirm(cartIsEmpty = false))
+        assertFalse(state.copy(cart = cart).canConfirm)
+        assertFalse(state.copy(customerIndex = 0).canConfirm)
+        assertTrue(state.copy(customerIndex = 0, cart = cart).canConfirm)
+        assertFalse(state.copy(customerIndex = 0, cart = cart, busy = true).canConfirm)
     }
 }
