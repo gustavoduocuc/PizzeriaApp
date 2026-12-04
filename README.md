@@ -179,11 +179,11 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 186 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 191 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
 | `./gradlew :data:test` | 105 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 55 pruebas de `:ui` |
-| `./gradlew connectedDebugAndroidTest` | 14 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :ui:testDebugUnitTest` | 60 pruebas de `:ui` |
+| `./gradlew connectedDebugAndroidTest` | 36 pruebas de UI (14 de flujo y 22 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 
 | Módulo | Clase de prueba | Cubre |
