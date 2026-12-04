@@ -185,4 +185,18 @@ Las rutas de código son relativas a `ui/src/main/java/cl/duoc/pizzeriaapp/ui/`,
 | Progress Indicator con mensajes y manejo de estado asíncrono | Cumple | `state/LoadingState.kt`. `state/PizzeriaViewModel.kt` → `loadingState` (LiveData), `summaryFailed` y `launchWithProgress`. `components/ProgressIndicators.kt` → `ProgressBanner`, `rememberDelayedLoading`. `home/HomeSummaryScreen.kt` → `SummaryCard` (progreso, error con "Reintentar" y resumen). | `LoadingStateTest` (carga, fallo, concurrencia, operaciones distintas). `SummaryErrorTest` (fallo → error → reintento). `ProgressTest` (los tres mensajes en la interfaz y el botón deshabilitado). `SummaryRetryTest` (botón "Reintentar"). | 05, 06, 07 |
 | Integración coherente | Cumple | `navigation/PizzeriaApp.kt` → un único `PizzeriaViewModel` como fuente de verdad. La barra, el riel y el menú usan `navigateTo`, y los indicadores se derivan de `loadingState`. Todas las duraciones salen de `MotionTokens`. | `PizzeriaAppTest` (registrar un cliente actualiza Inicio). `NavigationStateTest` (destino y sección sobreviven a la recreación). | 02, 04, 08 |
 | Pruebas en varios dispositivos con ajustes documentados | Cumple | Ajustes 1 a 5 de la fase 4: `navigation/DestinationNavigation.kt`, `orders/OrdersScreen.kt`, `motion/MotionTokens.kt`, `navigation/PizzeriaApp.kt`, `app/src/androidTest/.../SlowLatencyRule.kt`. | 14/14 pruebas instrumentadas en el teléfono pequeño, el mediano y la tablet con `bfe403c` (reportes en `evidencias/reportes/`). | 09, 10b, 10c, 10d, 11 y los reportes, más esta matriz (secciones 3 y 4). Cubre horizontal y modo oscuro en los tres dispositivos. |
-| Entrega completa con documentación y capturas | Cumple | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (168) y `./gradlew assembleDebug` en verde. | 01 a 11 y los reportes, con GIF de las animaciones |
+| Entrega completa con documentación y capturas | Cumple | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (173) y `./gradlew assembleDebug` en verde. | 01 a 11 y los reportes, con GIF de las animaciones |
+
+## 8. Independencia de `:data` y `:utils`
+
+Para confirmar que la capa Model no depende de Android ni de `:ui`, se revisa su classpath de ejecución:
+
+```bash
+./gradlew :data:dependencies --configuration runtimeClasspath
+./gradlew :utils:dependencies --configuration runtimeClasspath
+```
+
+- `:data` depende solo de `:utils`, `kotlinx-coroutines-core`, `kotlin-stdlib` y `kotlin-reflect`.
+- `:utils` depende solo de `kotlin-stdlib` y `kotlin-reflect`.
+
+Las pruebas de ambos módulos corren en la JVM, sin emulador.

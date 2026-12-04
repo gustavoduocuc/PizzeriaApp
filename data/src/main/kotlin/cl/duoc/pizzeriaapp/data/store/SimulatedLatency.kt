@@ -1,10 +1,10 @@
-package cl.duoc.pizzeriaapp.data.repository
+package cl.duoc.pizzeriaapp.data.store
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Latencia artificial del repositorio, que simula el tiempo de respuesta de una fuente de datos real
+ * Latencia artificial del almacén, que simula el tiempo de respuesta de una fuente de datos real
  * (una API en red o una base de datos). [read] se aplica a la carga inicial y al resumen generado;
  * [write] a las operaciones que modifican datos. No cambia ningún resultado.
  */

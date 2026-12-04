@@ -1,10 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.state
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaDataSource
-import cl.duoc.pizzeriaapp.data.repository.PizzeriaRepository
+import cl.duoc.pizzeriaapp.data.repository.DataInitializer
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
-import cl.duoc.pizzeriaapp.data.repository.SimulatedLatency
+import cl.duoc.pizzeriaapp.data.store.SimulatedLatency
 import cl.duoc.pizzeriaapp.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,26 +38,26 @@ class LoadingStateTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    /** Fuente de datos cuya carga inicial falla; el resto delega en un repositorio real. */
-    private class FailingDataSource(real: PizzeriaDataSource) : PizzeriaDataSource by real {
+    /** Inicializador cuya carga falla. */
+    private class FailingInitializer : DataInitializer {
         override suspend fun loadInitialData() = throw IOException("Sin conexión")
     }
 
-    /** Fuente de datos que cuenta cuántas veces se genera el resumen. */
-    private class CountingDataSource(private val real: PizzeriaDataSource) : PizzeriaDataSource by real {
-        var summariesGenerated = 0
+    /** Inicializador que cuenta cuántas veces se pide la carga; cada carga o regeneración del resumen la pide una vez. */
+    private class CountingInitializer(private val real: DataInitializer) : DataInitializer {
+        var loads = 0
 
-        override suspend fun generateSummary(): PizzeriaSummary {
-            summariesGenerated++
-            return real.generateSummary()
+        override suspend fun loadInitialData() {
+            loads++
+            real.loadInitialData()
         }
     }
 
-    private fun repository() = PizzeriaRepository(dispatcher)
+    private fun repositories(latency: SimulatedLatency = SimulatedLatency.NONE) = testRepositories(dispatcher, latency)
 
     @Test
     fun `durante la carga inicial el estado es Cargando datos y al terminar es Idle`() = runTest(dispatcher) {
-        val viewModel = PizzeriaViewModel(repository())
+        val viewModel = testViewModel(repositories())
         assertEquals(LoadingState.Loading(R.string.progress_loading_data), viewModel.loadingState.value)
         advanceUntilIdle()
         assertEquals(LoadingState.Idle, viewModel.loadingState.value)
@@ -67,7 +66,7 @@ class LoadingStateTest {
 
     @Test
     fun `si la fuente de datos falla el estado vuelve a Idle y se publica el error`() = runTest(dispatcher) {
-        val viewModel = PizzeriaViewModel(FailingDataSource(repository()))
+        val viewModel = testViewModel(repositories(), initializer = FailingInitializer())
         advanceUntilIdle()
         assertEquals(LoadingState.Idle, viewModel.loadingState.value)
         assertEquals("Sin conexión", viewModel.message.value)
@@ -75,8 +74,9 @@ class LoadingStateTest {
 
     @Test
     fun `una segunda llamada concurrente no duplica la operacion`() = runTest(dispatcher) {
-        val dataSource = CountingDataSource(repository())
-        val viewModel = PizzeriaViewModel(dataSource)
+        val repositories = repositories()
+        val initializer = CountingInitializer(repositories.initializer)
+        val viewModel = testViewModel(repositories, initializer = initializer)
         advanceUntilIdle()
 
         viewModel.refreshData()
@@ -84,13 +84,14 @@ class LoadingStateTest {
         assertEquals(LoadingState.Loading(R.string.progress_generating_summary), viewModel.loadingState.value)
         advanceUntilIdle()
 
-        assertEquals(1, dataSource.summariesGenerated)
+        // Una carga inicial y una sola regeneración del resumen.
+        assertEquals(2, initializer.loads)
         assertEquals(LoadingState.Idle, viewModel.loadingState.value)
     }
 
     @Test
     fun `registrar un cliente publica su progreso y luego Idle`() = runTest(dispatcher) {
-        val viewModel = PizzeriaViewModel(repository())
+        val viewModel = testViewModel(repositories())
         advanceUntilIdle()
         viewModel.registerCustomer("Ana Pérez", "Av. Siempre Viva 742", "569123456789", "")
         assertEquals(LoadingState.Loading(R.string.progress_registering_customer), viewModel.loadingState.value)
@@ -102,7 +103,7 @@ class LoadingStateTest {
     @Test
     fun `con dos operaciones distintas se muestra la ultima y luego la anterior`() = runTest(dispatcher) {
         val latency = SimulatedLatency(read = 1200.milliseconds, write = 600.milliseconds)
-        val viewModel = PizzeriaViewModel(PizzeriaRepository(dispatcher, latency))
+        val viewModel = testViewModel(repositories(latency), summaryLatency = latency.read)
         advanceUntilIdle()
 
         viewModel.refreshData()
