@@ -200,3 +200,64 @@ Para confirmar que la capa Model no depende de Android ni de `:ui`, se revisa su
 - `:utils` depende solo de `kotlin-stdlib` y `kotlin-reflect`.
 
 Las pruebas de ambos módulos corren en la JVM, sin emulador.
+
+## 9. Semana 7 – MVVM
+
+Resultados de la verificación de esta semana: `./gradlew test` con **199 pruebas, 0 fallos** (`:utils` 25, `:data` 106, `:ui` 68) y `./gradlew :app:connectedDebugAndroidTest` con **37 pruebas, 0 fallos** en `Medium_Phone_API_37.0`. Las pruebas instrumentadas se ejecutaron solo en ese emulador; en `Small_Phone` y `Medium_Tablet` quedan pendientes. Las rutas son relativas al módulo de cada prueba (`data/src/test/kotlin/cl/duoc/pizzeriaapp/data/`, `ui/src/test/java/cl/duoc/pizzeriaapp/ui/` y `app/src/androidTest/java/cl/duoc/pizzeriaapp/`).
+
+### 9.1 Matriz de escenarios
+
+| Escenario | Capa | Prueba (archivo → test) | Resultado |
+|---|---|---|---|
+| Registro de cliente con éxito | Model | `repository/inmemory/CustomerRepositoryTest` → `registrar un cliente actualiza el flujo de clientes` | Pasa |
+| Validación inválida | Model | `CustomerRepositoryTest` → `datos inválidos de cliente se rechazan con su mensaje`; `OrderRepositoryTest` → `un pedido vacío, con cantidad fuera de rango o de un cliente no registrado se rechaza` | Pasa |
+| Duplicado | Model | `CustomerRepositoryTest` → `un cliente duplicado falla y no cambia el flujo`; `ProductRepositoryTest` → `un producto duplicado o con precio inválido se rechaza` | Pasa |
+| Stock insuficiente sin efectos secundarios | Model | `OrderRepositoryTest` → `sin stock falla y no se descuenta el inventario ni se crea el pedido` | Pasa |
+| Transición de estado inválida | Model | `OrderRepositoryTest` → `un pedido en camino no avanza`; `un pedido inexistente no se puede avanzar` | Pasa |
+| Estado compartido entre repositorios | Model | `OrderRepositoryTest` → `los repositorios comparten estado` | Pasa |
+| Acceso concurrente | Model | `CustomerRepositoryTest` → `los registros simultáneos no se pierden`; `dos registros en paralelo dejan exactamente dos clientes nuevos` | Pasa |
+| Estado inicial | ViewModel | `viewmodel/MainViewModelTest` → `el estado inicial no tiene resumen ni pedidos recientes hasta cargar` | Pasa |
+| `Loading` → `Content` | ViewModel | `MainViewModelTest` → `al iniciar pasa de Loading a Content con el resumen derivado` | Pasa |
+| `Loading` → `Error` → reintento → `Content` | ViewModel | `MainViewModelTest` → `si la carga falla pasa a Error con el mensaje y el reintento vuelve a Content` | Pasa |
+| Eventos emitidos una sola vez | ViewModel | `viewmodel/RegistrationViewModelTest` → `un registro exitoso emite el mensaje una sola vez y limpia el formulario`; `state/ProgressTrackerTest` → `los mensajes se muestran en orden y uno consumido no vuelve` | Pasa |
+| Formulario inválido no llama al repositorio | ViewModel | `RegistrationViewModelTest` → `un formulario de cliente invalido no llama al repositorio`; `viewmodel/CatalogViewModelTest` → `un formulario invalido no llama al repositorio` | Pasa |
+| Restauración desde `SavedStateHandle` | ViewModel | `viewmodel/AppNavigationViewModelTest` → `restaura el destino guardado`; `un viewModel recreado con el mismo handle conserva el destino` | Pasa |
+| Registrar cliente → Inicio (+1 cliente y último cliente) | Integración | `integration/ModelViewModelIntegrationTest` → `registrar un cliente actualiza el resumen de Inicio con el nuevo ultimo cliente` | Pasa |
+| Producto nuevo → selector y pedido | Integración | `ModelViewModelIntegrationTest` → `un producto agregado en el catalogo aparece en Pedidos y se puede usar en un pedido` | Pasa |
+| Pedido → +1 pedido en Inicio y stock menor | Integración | `ModelViewModelIntegrationTest` → `crear un pedido suma un pedido en Inicio y consume stock del siguiente` | Pasa |
+| Sin stock: nada cambia | Integración | `ModelViewModelIntegrationTest` → `sin stock suficiente nada cambia y el stock queda intacto para un pedido menor` | Pasa |
+| Avanzar estado → lista e Inicio | Integración | `ModelViewModelIntegrationTest` → `avanzar el estado de un pedido se refleja en Pedidos y en los ultimos pedidos de Inicio` | Pasa |
+| Cliente nuevo con pedido de dos productos | Integración | `ModelViewModelIntegrationTest` → `un cliente nuevo puede hacer un pedido con dos productos distintos` | Pasa |
+| Variantes de UiState por pantalla | View | `screens/HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest`, `ConceptsScreenTest` (22 pruebas: contenido, vacío, error, cargando y eventos) | Pasa (emulador) |
+| Punta a punta | View | `EndToEndTest` → `registrarClienteCrearPedidoConDosProductosYVerElResumenActualizado` | Pasa (emulador) |
+| ViewModels sin referencias a la UI ni a `InMemory*` | Arquitectura | `integration/ViewModelArchitectureTest` → `ningun archivo de viewmodel importa la UI, Context, R ni una implementacion InMemory` | Pasa |
+
+Nota sobre el inventario: no se expone fuera de `:data`; las pruebas de integración lo verifican por comportamiento (un pedido que consume casi todo un ingrediente hace fallar al siguiente) y el descuento exacto lo mide `OrderRepositoryTest` → `crear un pedido actualiza el flujo y descuenta el inventario`.
+
+### 9.2 Cobertura
+
+Generada con el soporte incluido en Gradle y AGP, sin librerías nuevas:
+
+| Módulo | Comando | Reporte | Líneas cubiertas |
+|---|---|---|---|
+| `:data` (Kotlin/JVM, JaCoCo) | `./gradlew :data:jacocoTestReport` | `data/build/reports/jacoco/test/html/index.html` | 94,8 % (ramas 85,7 %) |
+| `:ui` (`enableUnitTestCoverage`) | `./gradlew :ui:createDebugUnitTestCoverageReport` | `ui/build/reports/coverage/test/debug/index.html` | Paquete `viewmodel`: 88,7 % (ramas 84,1 %); paquete `state`: 96,4 % |
+
+El total de `:ui` es bajo (20 % de instrucciones) porque las pantallas de Compose se prueban en el emulador, y la cobertura medida es solo la de las pruebas JVM. Los Composables no entran en el porcentaje de los ViewModels.
+
+### 9.3 Validación en AVD
+
+1. Enciende un emulador (por ejemplo `Medium_Phone_API_37.0`).
+2. Ejecuta las pruebas instrumentadas: `./gradlew connectedDebugAndroidTest`. El reporte queda en `app/build/reports/androidTests/connected/debug/index.html`.
+3. Después de las pruebas instrumentadas, instala la app de nuevo antes de los recorridos manuales: `./gradlew installDebug` (así los recorridos parten de la app normal, no de la variante de prueba).
+4. Recorridos manuales (resultado: **pendiente**, los ejecuta el equipo en sus emuladores):
+   1. **Inicio:** al abrir, saludo y "Cargando datos..."; luego "Clientes registrados: 3 / Pedidos realizados: 3 / Último cliente registrado: Pedro Soto" y 3 pedidos recientes.
+   2. **Registro de cliente:** en Clientes, un teléfono inválido muestra el error en vivo y deshabilita "Registrar"; con datos válidos aparece "Registrando cliente...", el Snackbar "Cliente registrado: …" y el formulario se limpia; en Inicio el resumen pasa a 4 clientes.
+   3. **Pedido con varios productos:** en Pedidos elegir cliente, agregar 2 o más productos, ver la vista previa de totales y confirmar; el carrito se vacía y el pedido aparece primero en la lista y en Inicio.
+   4. **Productos:** agregar un producto válido y comprobar que aparece en el menú y en el selector de Pedidos; los productos "Cuatro Quesos" y "Combo Familiar" muestran "Promocionable".
+   5. **Conceptos:** la pantalla lista el menú y los resúmenes de ejemplo.
+   6. **Rotación:** girar el dispositivo en cada pantalla y comprobar que se conservan el destino, la sección y lo escrito en los formularios, y que la animación de entrada de Inicio no se repite.
+
+### 9.4 Evidencias
+
+Las capturas de esta semana van en [`docs/evidencias/semana-7/`](evidencias/semana-7/); su lista y los pasos para tomarlas están en el `README.md` de esa carpeta.

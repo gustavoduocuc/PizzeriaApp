@@ -136,31 +136,117 @@ Todas las versiones están en `gradle/libs.versions.toml`.
 - **Coroutines 1.10.2 y no 1.11.0.** La 1.11.0 requiere `kotlin-stdlib` 2.2.20, más nuevo que el compilador del proyecto.
 - **Espresso 3.7.0 y `androidx.test.ext:junit` 1.3.0.** Las versiones de la plantilla (3.5.1 y 1.1.5) fallan en API 35 o superior.
 
-## 4. Flujo de datos
+## 4. Arquitectura MVVM
+
+La app sigue Model–View–ViewModel con dependencias en una sola dirección: la vista conoce al ViewModel, el ViewModel conoce las interfaces del Model, y el Model no conoce a nadie de arriba.
+
+### Capas
 
 ```text
- Pantalla (Compose)            ViewModels (:ui)               Repositorios (:data)             :data / :utils
- ──────────────────            ───────────────────────        ──────────────────────────       ──────────────
- observeAsState(LiveData) ◄─── LiveData de solo lectura
- onRegister(...) ───────────►  registerCustomer(...)
-                               viewModelScope.launch ───────► CustomerRepository.register(...)  suspend
-                                                              PizzeriaStore.write {  (dispatcher + mutex.withLock)
-                                                                runOperation { ───────────────► formatPhone, isValidEmail,
-                                                                                                CustomerRegistry.register
-                                                                } }
-                               ◄──────────────────────────── OperationResult<Customer>
-                               message = "Cliente registrado: …" (o el motivo del fallo)
-                               onSuccess() → limpia el formulario
-                               refresh(): lee los flujos y deriva el resumen con buildSummary
- Inicio y Clientes se ◄─────── LiveData actualizados
- recomponen solos
- Snackbar muestra el mensaje ─► onMessageShown()
+ ┌────────────────────────────── :ui ──────────────────────────────┐        ┌────────── :data / :utils ──────────┐
+ │  VIEW                          VIEWMODEL                        │        │  MODEL                             │
+ │  ui/view/<pantalla>            ui/viewmodel + ui/state          │        │  repository (interfaces)           │
+ │  XxxRoute ──observa LiveData─► MainViewModel                    │ ─────► │  repository/inmemory (InMemory*)   │
+ │  XxxScreen (UiState+lambdas)   RegistrationViewModel            │ (solo  │  store (PizzeriaStore, en memoria) │
+ │  navigation, components        CatalogViewModel                 │ inter- │  model, service, cart (reglas)     │
+ │                                AppNavigationViewModel           │ faces) │  utils: validación, formato        │
+ │                                ConceptsViewModel                │        │                                    │
+ └──────────────── ui/container: AppContainer decide las implementaciones (inyección manual) ────────────────────┘
 ```
 
-- **La pantalla no tiene lógica de negocio.** Muestra datos simples, guarda el estado de sus formularios y llama al ViewModel.
-- **El ViewModel ejecuta cada acción en `viewModelScope`.** Publica el resultado en `message` y vuelve a cargar los cuatro LiveData. Como `viewModelScope` usa `Dispatchers.Main`, asignar los LiveData es seguro.
-- **El repositorio es la única fuente de verdad.** Cada operación corre en su dispatcher (`Dispatchers.Default` por defecto) y dentro de un `Mutex`, así que operaciones simultáneas no pierden datos. Retorna `OperationResult` en lugar de lanzar excepciones.
-- **La lógica de `:data` y `:utils` es pura y sin Android:** validaciones, cálculos, carrito, inventario y promociones.
+### Flujo de un caso: registrar un cliente y ver el resumen actualizado
+
+```text
+ View                      ViewModel                       Repository / Store                      View
+ ────                      ─────────                       ──────────────────                      ────
+ CustomersScreen
+  onRegister() ──────────► RegistrationViewModel
+                            onRegisterClicked()
+                             · valida el formulario (CustomerFormUiState)
+                             · ProgressTracker.launch(REGISTERING_CUSTOMER)
+                             customerRepository.register ─► InMemoryCustomerRepository
+                                                             PizzeriaStore.write { mutex }
+                                                               valida, evita duplicados, guarda
+                                                               publica el StateFlow de clientes
+                             ◄────────── OperationResult ──┘
+                             · UserMessages.show(CustomerRegistered)
+                             · limpia el formulario
+                                                            customers: Flow ─► MainViewModel
+                                                                               combine(clientes, pedidos, progreso)
+                                                                               buildSummary → HomeUiState
+                                                                               asLiveData() ───────────► HomeRoute
+                                                                                                         observeAsState
+                                                                                                         HomeScreen muestra
+                                                                                                         "Clientes registrados: 4"
+ Snackbar ◄── AppNavigationViewModel.message ◄── UserMessages (el texto lo elige la vista, strings.xml)
+```
+
+Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en su dispatcher dentro de un `Mutex`, de modo que operaciones simultáneas no pierden datos. Los repositorios retornan `OperationResult` en lugar de lanzar excepciones. No hay recargas manuales: todo lo que cambia en el almacén llega a la pantalla por los `Flow`.
+
+### Componentes
+
+| Componente | Capa MVVM | Responsabilidad |
+|---|---|---|
+| `XxxScreen` (`ui/view/<pantalla>`) | View | Mostrar un UiState y emitir eventos con lambdas; solo estado visual (menú, scroll, animaciones) |
+| `XxxRoute` | View | Observar los LiveData del ViewModel y conectar los eventos a la Screen |
+| `PizzeriaApp`, `FadeScreenHost` | View | `Scaffold`, barra superior, navegación, Snackbar, banner de progreso y transición entre pantallas |
+| `UiTexts.kt` | View | Traducir `UiMessage` y `LoadingOperation` a textos de `strings.xml` |
+| `MainViewModel` | ViewModel | Resumen de Inicio y últimos pedidos, derivados de los flujos |
+| `RegistrationViewModel` | ViewModel | Formularios de registro de Cliente y Pedido, carrito y avance de estado |
+| `CatalogViewModel` | ViewModel | Consulta y alta de Productos |
+| `AppNavigationViewModel` | ViewModel | Destino y sección (restaurables), animación de entrada, progreso y mensajes |
+| `ConceptsViewModel` | ViewModel | Contenido de la pantalla Conceptos |
+| `*UiState`, `UiMessage`, `LoadingOperation` | ViewModel | Estado inmutable y eventos semánticos, sin textos ni recursos |
+| `ProgressTracker`, `UserMessages` | ViewModel | Operaciones en curso y cola de mensajes de una sola vez |
+| `AppContainer` | Composición | Crea el almacén, los repositorios y los servicios; los ViewModels reciben sus interfaces |
+| `CustomerRepository`, `ProductRepository`, `OrderRepository`, `DataInitializer` | Model | Contratos de acceso a los datos, con `Flow` |
+| `InMemory*` y `PizzeriaStore` | Model | Implementación sobre una lista en memoria, con `Mutex` y latencia simulada |
+| `model`, `service`, `cart`, `:utils` | Model | Reglas del negocio puras: precios, promociones, inventario, validación |
+
+### Paquetes por capa
+
+| Paquete | Capa | Qué hay |
+|---|---|---|
+| `ui/view/<pantalla>` | View | `XxxRoute` y `XxxScreen` de `home`, `customers`, `products`, `orders` y `concepts` |
+| `ui/navigation`, `ui/components`, `ui/motion`, `ui/theme` | View | Raíz de la app, barra y riel, componentes reutilizables, tokens de movimiento y tema |
+| `ui/viewmodel` | ViewModel | Los cinco ViewModels y los presentadores de formularios |
+| `ui/state` | ViewModel | UiStates, `UiMessage`, `LoadingOperation`, `ProgressTracker` y `UserMessages` |
+| `ui/container` | Composición | `AppContainer` y `AppContainerProvider` |
+| `data/repository` | Model | Interfaces de repositorio y modelos de lectura (`OrderSnapshot`, `PizzeriaSummary`) |
+| `data/repository/inmemory` | Model | Implementaciones en memoria y `createInMemoryRepositories` |
+| `data/store` | Model | `PizzeriaStore` y `SimulatedLatency` |
+| `data/model`, `data/service`, `data/cart` | Model | Entidades y reglas del negocio |
+| `utils` | Model | Validación, formato, `OperationResult` y reflexión |
+| `app` | Entrada | `MainActivity` y `PizzeriaApplication` (contiene el `AppContainer`) |
+
+### Equivalencia de nombres de los ViewModels
+
+| ViewModel | Equivale a | Responsabilidad |
+|---|---|---|
+| `MainViewModel` | pantalla principal | Resumen de Inicio y últimos pedidos |
+| `RegistrationViewModel` | `RegistroViewModel` | Formularios de registro de Cliente y Pedido |
+| `CatalogViewModel` | `ConsultaViewModel` | Consulta y gestión de Productos |
+| `AppNavigationViewModel` | navegación | Destino, sección, progreso global y mensajes |
+| `ConceptsViewModel` | Conceptos | Contenido de la pantalla Conceptos |
+
+### Principios aplicados
+
+| Principio | Dónde se aplica (archivo → clase) |
+|---|---|
+| **S**: una responsabilidad | Un ViewModel por pantalla (`ui/viewmodel/MainViewModel.kt`, `RegistrationViewModel.kt`, `CatalogViewModel.kt`) y un repositorio por entidad (`data/repository/inmemory/InMemoryCustomerRepository.kt`, `InMemoryProductRepository.kt`, `InMemoryOrderRepository.kt`) |
+| **O**: abierto a extensión | `InMemoryProductRepository.createProduct` crea el producto según su `ProductCategory`; una categoría nueva se agrega como subclase de `Product` sin tocar el resto de los repositorios ni los ViewModels |
+| **L**: sustitución | `Pizza`, `Beverage`, `Combo` y `ExtraIngredient` (`data/model/`) funcionan donde se espera un `Product`: el carrito, `calculateOrderTotals` y los pedidos los tratan igual |
+| **I**: interfaces pequeñas | Tres interfaces de repositorio (`CustomerRepository`, `ProductRepository`, `OrderRepository`) y `DataInitializer`, en lugar de una sola con todas las operaciones |
+| **D**: depender de abstracciones | Los ViewModels reciben interfaces por constructor; `ui/container/AppContainer.kt` es el único lugar que conoce las implementaciones. `ViewModelArchitectureTest` lo verifica |
+| **KISS** | Los datos viven en una lista en memoria (`PizzeriaStore`) y la inyección es manual (`AppContainer`), sin frameworks |
+| **DRY** | Las reglas de precio están solo en `data/service/Calculations.kt` (`calculateOrderTotals`); las vistas y los ViewModels no las repiten. Las validaciones viven en `:utils/validation` |
+
+### Lo que se evitó a propósito
+
+- **Room o una base de datos:** la persistencia es una lista en memoria; el requisito no pide guardar entre ejecuciones y una base de datos sumaría esquema, migraciones y pruebas sin aportar a lo que se evalúa.
+- **Hilt o Koin:** con cuatro dependencias, `AppContainer` basta y se entiende de un vistazo.
+- **Casos de uso (interactors):** cada acción es una sola llamada a un repositorio; una capa más solo reenviaría la llamada.
+- **Librería de navegación:** hay cinco destinos y un estado de navegación guardado en `SavedStateHandle`; `FadeScreenHost` controla la transición.
 
 ## 5. Cómo ejecutar en el emulador
 
@@ -179,12 +265,14 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 191 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 199 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
-| `./gradlew :data:test` | 105 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 60 pruebas de `:ui` |
-| `./gradlew connectedDebugAndroidTest` | 36 pruebas de UI (14 de flujo y 22 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :data:test` | 106 pruebas de `:data` |
+| `./gradlew :ui:testDebugUnitTest` | 68 pruebas de `:ui` |
+| `./gradlew connectedDebugAndroidTest` | 37 pruebas de UI (15 de flujo, con la de punta a punta, y 22 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
+| `./gradlew :data:jacocoTestReport` | Cobertura de `:data` (`data/build/reports/jacoco/test/html/index.html`) |
+| `./gradlew :ui:createDebugUnitTestCoverageReport` | Cobertura de `:ui` (`ui/build/reports/coverage/test/debug/index.html`) |
 
 | Módulo | Clase de prueba | Cubre |
 |---|---|---|
@@ -197,6 +285,8 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
 | `:ui` | `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest`, `AppNavigationViewModelTest` | Con repositorios falsos: carga y resumen derivado, registro de clientes, carrito y pedidos (con y sin stock), productos, navegación y restauración desde `SavedStateHandle` |
+| `:ui` | `ModelViewModelIntegrationTest` | Integración con repositorios y ViewModels reales: registrar cliente → Inicio, producto → pedido, pedido con y sin stock, avanzar estado |
+| `:ui` | `ViewModelArchitectureTest` | Ningún archivo de `ui/viewmodel/` importa Compose, `Context`, `R` ni `InMemory*` |
 | `:ui` | `ProgressTrackerTest` | Operaciones concurrentes, operación repetida ignorada, vuelta a `Idle` y cola de mensajes |
 | `:ui` | `CustomerFormUiStateTest`, `ProductFormUiStateTest`, `OrderFormUiStateTest` | Errores, campos tocados y validez de cada formulario |
 | `:ui` | `HomeContentTest` | Contenido de la pantalla Conceptos |
@@ -209,6 +299,7 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:app` (instrumentada) | `MenuTest` | Menú: 8 opciones, opción actual, navegación al formulario y a la lista, cierre con Atrás |
 | `:app` (instrumentada) | `ProgressTest` | "Cargando datos..." y luego el resumen; "Generando resumen..." y luego el resumen; "Registrando cliente..." con el botón deshabilitado y el Snackbar "Cliente registrado"; usa `SlowLatencyRule` |
 | `:app` (instrumentada) | `HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest`, `ConceptsScreenTest` (`screens/`) | Cada `XxxScreen` sin ViewModel, con las variantes de su UiState (contenido, vacío, error, cargando) y sus eventos |
+| `:app` (instrumentada) | `EndToEndTest` | Registrar un cliente, crear un pedido con 2 productos y ver el resumen de Inicio actualizado |
 | `:app` (instrumentada) | `SummaryRetryTest` | Tarjeta de resumen con error: muestra "No se pudieron cargar los datos" y "Reintentar" llama al callback |
 
 ## 7. Experiencia de usuario
@@ -250,16 +341,6 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 | Conceptos de Kotlin | `Info` | Conceptos |
 
 Al elegir una opción con sección (formulario o lista), la pantalla se desplaza a esa sección después de la transición (`ScrollToSectionEffect`). Los íconos vienen de `material-icons-extended`.
-
-### Equivalencia de nombres de los ViewModels
-
-| ViewModel | Equivale a | Responsabilidad |
-|---|---|---|
-| `MainViewModel` | pantalla principal | Resumen de Inicio y últimos pedidos |
-| `RegistrationViewModel` | `RegistroViewModel` | Formularios de registro de Cliente y Pedido |
-| `CatalogViewModel` | `ConsultaViewModel` | Consulta y gestión de Productos |
-| `AppNavigationViewModel` | navegación | Destino, sección, progreso global y mensajes |
-| `ConceptsViewModel` | Conceptos | Contenido de la pantalla Conceptos |
 
 ### Indicadores de progreso
 

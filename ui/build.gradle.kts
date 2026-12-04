@@ -14,6 +14,13 @@ android {
         minSdk = 26
     }
 
+    buildTypes {
+        debug {
+            // Cobertura de las pruebas unitarias: ./gradlew :ui:createDebugUnitTestCoverageReport
+            enableUnitTestCoverage = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
