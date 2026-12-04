@@ -1,5 +1,7 @@
-package cl.duoc.pizzeriaapp.ui.orders
+package cl.duoc.pizzeriaapp.ui.state
 
+import cl.duoc.pizzeriaapp.data.cart.Cart
+import cl.duoc.pizzeriaapp.data.service.OrderTotals
 import cl.duoc.pizzeriaapp.utils.validation.DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.QUANTITY_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.isValidQuantity
@@ -10,20 +12,25 @@ import java.time.LocalDate
 enum class OrderField { DATE, QUANTITY }
 
 /**
- * Estado del formulario de pedido: cliente y producto elegidos (por índice en sus listas), fecha y cantidad
- * escritas, notas y campos tocados. El carrito vive en el ViewModel.
+ * Estado de la pantalla del formulario de pedido: cliente y producto elegidos (por índice en sus listas, que
+ * solo crecen), fecha y cantidad escritas, notas, campos tocados, el [cart] y la vista previa de [totals]
+ * (null si el carrito está vacío o la fecha no es válida). [busy] es true mientras se procesa o se actualiza
+ * un pedido.
  */
-data class OrderFormState(
+data class OrderFormUiState(
     val customerIndex: Int? = null,
     val date: String = LocalDate.now().toString(),
     val notes: String = "",
     val productIndex: Int? = null,
     val quantity: String = "1",
-    val touched: Set<OrderField> = emptySet()
+    val touched: Set<OrderField> = emptySet(),
+    val cart: Cart = Cart(),
+    val totals: OrderTotals? = null,
+    val busy: Boolean = false
 ) {
 
     /** Retorna el estado con [value] en [field], marcando el campo como tocado. */
-    fun update(field: OrderField, value: String): OrderFormState = when (field) {
+    fun update(field: OrderField, value: String): OrderFormUiState = when (field) {
         OrderField.DATE -> copy(date = value)
         OrderField.QUANTITY -> copy(quantity = value)
     }.copy(touched = touched + field)
@@ -46,6 +53,6 @@ data class OrderFormState(
     /** Indica si se puede agregar al carrito: hay un producto elegido y una cantidad válida. */
     val canAddToCart: Boolean get() = productIndex != null && quantityValue != null
 
-    /** Indica si se puede confirmar: hay cliente, fecha válida y el carrito no está vacío. */
-    fun canConfirm(cartIsEmpty: Boolean): Boolean = customerIndex != null && dateValue != null && !cartIsEmpty
+    /** Indica si se puede confirmar: hay cliente, fecha válida, el carrito no está vacío y nada en curso. */
+    val canConfirm: Boolean get() = customerIndex != null && dateValue != null && !cart.isEmpty && !busy
 }

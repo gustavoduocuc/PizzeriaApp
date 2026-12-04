@@ -4,6 +4,7 @@ import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.report.ReportSection
 import cl.duoc.pizzeriaapp.data.report.buildIntegratedSummary
 import cl.duoc.pizzeriaapp.data.report.buildOrderSummary
+import cl.duoc.pizzeriaapp.data.repository.ProductListing
 import cl.duoc.pizzeriaapp.data.sample.createDeliveryPeople
 import cl.duoc.pizzeriaapp.data.sample.createInitialInventory
 import cl.duoc.pizzeriaapp.data.sample.createMenu
@@ -24,6 +25,10 @@ data class HomeContent(
     val orderSummaries: List<ReportSection>,
     val integratedSummary: List<ReportSection>
 )
+
+/** Convierte un producto del listado del Model (que ya trae la marca de promocionable) en un ítem del menú. */
+internal fun ProductListing.toMenuItem(): MenuItem =
+    MenuItem(product.name, product.category.label, formatAmount(product.price), promotionDescription)
 
 /** Convierte un producto del dominio en un ítem del menú; la promoción se detecta por su anotación. */
 internal fun Product.toMenuItem(): MenuItem =

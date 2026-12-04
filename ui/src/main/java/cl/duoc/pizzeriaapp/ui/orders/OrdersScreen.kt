@@ -18,12 +18,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -49,6 +43,8 @@ import cl.duoc.pizzeriaapp.ui.motion.EmptyStateEnter
 import cl.duoc.pizzeriaapp.ui.motion.ItemEnter
 import cl.duoc.pizzeriaapp.ui.motion.ItemExit
 import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.state.OrderField
+import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.OptionSelector
 import cl.duoc.pizzeriaapp.ui.components.SectionCard
@@ -62,48 +58,34 @@ const val ORDER_QUANTITY_FIELD_TAG = "order_quantity_field"
 const val ADD_TO_CART_BUTTON_TAG = "add_to_cart_button"
 const val CONFIRM_ORDER_BUTTON_TAG = "confirm_order_button"
 
-/** Guarda el estado del formulario al rotar o recrear la pantalla. */
-private val OrderFormStateSaver: Saver<OrderFormState, Any> = listSaver(
-    save = {
-        listOf(it.customerIndex ?: -1, it.date, it.notes, it.productIndex ?: -1, it.quantity, it.touched.map(OrderField::name))
-    },
-    restore = { values ->
-        @Suppress("UNCHECKED_CAST")
-        OrderFormState(
-            customerIndex = (values[0] as Int).takeIf { it >= 0 },
-            date = values[1] as String,
-            notes = values[2] as String,
-            productIndex = (values[3] as Int).takeIf { it >= 0 },
-            quantity = values[4] as String,
-            touched = (values[5] as List<String>).map(OrderField::valueOf).toSet()
-        )
-    }
-)
-
 /**
  * Pestaña Pedidos: formulario de pedido con carrito y vista previa de totales, y la lista de pedidos
- * (del más reciente al más antiguo) con el botón para avanzar su estado. El carrito vive en el ViewModel;
- * [onConfirm] recibe una función para limpiar las notas si el pedido se crea.
+ * (del más reciente al más antiguo) con el botón para avanzar su estado. El estado del formulario, el carrito
+ * y los totales vienen del ViewModel ([form]), igual que las acciones.
  *
  * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
- * Mientras [busy] es true (su operación está en curso), los botones de envío están deshabilitados.
+ * Mientras un pedido se procesa o se actualiza ([OrderFormUiState.busy]), los botones de envío están
+ * deshabilitados.
  */
 @Composable
 fun OrdersScreen(
     customers: List<Customer>,
     products: List<Product>,
-    cart: Cart,
     orders: List<OrderSnapshot>,
-    onAddToCart: (product: Product, quantity: Int) -> Unit,
+    form: OrderFormUiState,
+    onCustomerSelected: (Int) -> Unit,
+    onDateChanged: (String) -> Unit,
+    onProductSelected: (Int) -> Unit,
+    onQuantityChanged: (String) -> Unit,
+    onNotesChanged: (String) -> Unit,
+    onAddToCart: () -> Unit,
     onRemoveFromCart: (product: Product) -> Unit,
-    onConfirm: (customer: Customer, date: LocalDate, notes: String?, onSuccess: () -> Unit) -> Unit,
+    onConfirm: () -> Unit,
     onAdvanceStatus: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
-    busy: Boolean = false,
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {}
 ) {
-    var formState by rememberSaveable(stateSaver = OrderFormStateSaver) { mutableStateOf(OrderFormState()) }
     val listState = rememberLazyListState()
     ScrollToSectionEffect(listState, section, onSectionShown)
     LazyColumn(
@@ -114,50 +96,44 @@ fun OrdersScreen(
     ) {
         item(key = "form") {
             OrderForm(
-                state = formState,
+                state = form,
                 customers = customers,
                 products = products,
-                cart = cart,
-                onStateChange = { formState = it },
-                onAddToCart = {
-                    val product = formState.productIndex?.let(products::getOrNull)
-                    val quantity = formState.quantityValue
-                    if (product != null && quantity != null) onAddToCart(product, quantity)
-                },
+                onCustomerSelected = onCustomerSelected,
+                onDateChanged = onDateChanged,
+                onProductSelected = onProductSelected,
+                onQuantityChanged = onQuantityChanged,
+                onNotesChanged = onNotesChanged,
+                onAddToCart = onAddToCart,
                 onRemoveFromCart = onRemoveFromCart,
-                onConfirm = {
-                    val customer = formState.customerIndex?.let(customers::getOrNull)
-                    val date = formState.dateValue
-                    if (customer != null && date != null) {
-                        onConfirm(customer, date, formState.notes) { formState = formState.copy(notes = "") }
-                    }
-                },
-                busy = busy
+                onConfirm = onConfirm
             )
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.orders_list_title)) }
         items(orders.reversed(), key = { it.id }) { order ->
-            OrderCard(order, onAdvanceStatus = { onAdvanceStatus(order.id) }, busy = busy)
+            OrderCard(order, onAdvanceStatus = { onAdvanceStatus(order.id) }, busy = form.busy)
         }
     }
 }
 
 /**
  * Formulario de pedido sin estado: cliente, fecha, carrito, notas, vista previa y confirmación
- * (deshabilitada mientras hay un pedido procesándose, [busy]).
+ * (deshabilitada mientras hay un pedido procesándose, [OrderFormUiState.busy]).
  */
 @Composable
 fun OrderForm(
-    state: OrderFormState,
+    state: OrderFormUiState,
     customers: List<Customer>,
     products: List<Product>,
-    cart: Cart,
-    onStateChange: (OrderFormState) -> Unit,
+    onCustomerSelected: (Int) -> Unit,
+    onDateChanged: (String) -> Unit,
+    onProductSelected: (Int) -> Unit,
+    onQuantityChanged: (String) -> Unit,
+    onNotesChanged: (String) -> Unit,
     onAddToCart: () -> Unit,
     onRemoveFromCart: (Product) -> Unit,
     onConfirm: () -> Unit,
-    modifier: Modifier = Modifier,
-    busy: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     SectionCard(title = stringResource(R.string.new_order_title), modifier = modifier) {
         OptionSelector(
@@ -165,12 +141,12 @@ fun OrderForm(
             options = customers,
             selectedIndex = state.customerIndex,
             optionLabel = { it.name },
-            onSelect = { onStateChange(state.copy(customerIndex = it)) },
+            onSelect = onCustomerSelected,
             modifier = Modifier.fillMaxWidth()
         )
         ValidatedTextField(
             value = state.date,
-            onValueChange = { onStateChange(state.update(OrderField.DATE, it)) },
+            onValueChange = onDateChanged,
             label = stringResource(R.string.order_date_label),
             error = state.visibleError(OrderField.DATE)
         )
@@ -180,12 +156,12 @@ fun OrderForm(
                 options = products,
                 selectedIndex = state.productIndex,
                 optionLabel = { it.name },
-                onSelect = { onStateChange(state.copy(productIndex = it)) },
+                onSelect = onProductSelected,
                 modifier = Modifier.weight(1f)
             )
             ValidatedTextField(
                 value = state.quantity,
-                onValueChange = { onStateChange(state.update(OrderField.QUANTITY, it)) },
+                onValueChange = onQuantityChanged,
                 label = stringResource(R.string.order_quantity_label),
                 error = null,
                 keyboardType = KeyboardType.Number,
@@ -200,16 +176,15 @@ fun OrderForm(
         ) {
             Text(stringResource(R.string.add_to_cart_button))
         }
-        CartLines(cart, onRemoveFromCart)
+        CartLines(state.cart, onRemoveFromCart)
         ValidatedTextField(
             value = state.notes,
-            onValueChange = { onStateChange(state.copy(notes = it)) },
+            onValueChange = onNotesChanged,
             label = stringResource(R.string.order_notes_label),
             error = null,
             singleLine = false
         )
-        val date = state.dateValue
-        val totals = if (!cart.isEmpty && date != null) calculateOrderTotals(cart.products(), date) else null
+        val totals = state.totals
         // Mientras sale, sigue mostrando los últimos totales calculados.
         val shownTotals = rememberLastNonNull(totals)
         AnimatedVisibility(visible = totals != null, enter = ItemEnter, exit = ItemExit, label = "totals_preview") {
@@ -217,7 +192,7 @@ fun OrderForm(
         }
         Button(
             onClick = onConfirm,
-            enabled = state.canConfirm(cart.isEmpty) && !busy,
+            enabled = state.canConfirm,
             modifier = Modifier.fillMaxWidth().testTag(CONFIRM_ORDER_BUTTON_TAG)
         ) {
             Text(stringResource(R.string.confirm_order_button))
@@ -308,18 +283,17 @@ fun OrderCard(order: OrderSnapshot, onAdvanceStatus: () -> Unit, modifier: Modif
 @Composable
 fun OrdersScreenPreview() {
     val menu = createMenu()
+    val cart = Cart(listOf(CartLine(menu[1], 2), CartLine(menu[4], 1)))
     MaterialTheme {
         OrdersScreen(
             customers = listOf(Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100")),
             products = menu,
-            cart = Cart(listOf(CartLine(menu[1], 2), CartLine(menu[4], 1))),
             orders = listOf(
                 OrderSnapshot(8, LocalDate.of(2026, 11, 5), "Luis Rojas", "Pepperoni x2", 21396.20, OrderStatus.READY, null)
             ),
-            onAddToCart = { _, _ -> },
-            onRemoveFromCart = {},
-            onConfirm = { _, _, _, _ -> },
-            onAdvanceStatus = {}
+            form = OrderFormUiState(cart = cart, totals = calculateOrderTotals(cart.products(), LocalDate.of(2026, 11, 5))),
+            onCustomerSelected = {}, onDateChanged = {}, onProductSelected = {}, onQuantityChanged = {},
+            onNotesChanged = {}, onAddToCart = {}, onRemoveFromCart = {}, onConfirm = {}, onAdvanceStatus = {}
         )
     }
 }

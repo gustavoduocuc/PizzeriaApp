@@ -22,6 +22,7 @@ import cl.duoc.pizzeriaapp.ui.home.CONCEPTS_LIST_TAG
 import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -29,8 +30,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PizzeriaAppTest {
 
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(FreshStateRule()).around(composeRule)
 
     private val initialSummary = "Clientes registrados: 3\nPedidos realizados: 3\nÚltimo cliente registrado: Pedro Soto"
 

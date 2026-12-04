@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.customers
+package cl.duoc.pizzeriaapp.ui.state
 
 import cl.duoc.pizzeriaapp.data.service.ADDRESS_REQUIRED_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.NAME_REQUIRED_MESSAGE
@@ -12,19 +12,21 @@ import cl.duoc.pizzeriaapp.utils.validation.isValidEmail
 enum class CustomerField { NAME, ADDRESS, PHONE, EMAIL }
 
 /**
- * Estado del formulario de cliente: lo que escribió el usuario y qué campos ya tocó.
+ * Estado de la pantalla del formulario de cliente: lo que escribió el usuario y qué campos ya tocó.
  * Los errores se calculan con las validaciones de :utils; solo se muestran los de campos tocados.
  */
-data class CustomerFormState(
+data class CustomerFormUiState(
     val name: String = "",
     val address: String = "",
     val phone: String = "",
     val email: String = "",
-    val touched: Set<CustomerField> = emptySet()
+    val touched: Set<CustomerField> = emptySet(),
+    /** true mientras se registra un cliente: el botón de registro se deshabilita. */
+    val busy: Boolean = false
 ) {
 
     /** Retorna el estado con [value] en [field], marcando el campo como tocado. */
-    fun update(field: CustomerField, value: String): CustomerFormState = when (field) {
+    fun update(field: CustomerField, value: String): CustomerFormUiState = when (field) {
         CustomerField.NAME -> copy(name = value)
         CustomerField.ADDRESS -> copy(address = value)
         CustomerField.PHONE -> copy(phone = value)
@@ -44,4 +46,7 @@ data class CustomerFormState(
 
     /** Indica si todos los datos son válidos y se puede registrar. */
     val isValid: Boolean get() = errors().isEmpty()
+
+    /** Indica si el botón de registro está habilitado: datos válidos y ningún registro en curso. */
+    val canSubmit: Boolean get() = isValid && !busy
 }

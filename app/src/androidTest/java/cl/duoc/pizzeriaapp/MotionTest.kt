@@ -17,6 +17,7 @@ import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -27,8 +28,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MotionTest {
 
+    private val composeRule = createComposeRule()
+
     @get:Rule
-    val composeRule = createComposeRule()
+    val rules: RuleChain = RuleChain.outerRule(FreshStateRule()).around(composeRule)
 
     private val greeting = "Bienvenidos a la mejor pizzería de la ciudad"
     private val greetingBlock = "${HOME_ENTRANCE_TAG_PREFIX}0"

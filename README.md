@@ -89,8 +89,11 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 |---|---|
 | `navigation` | `PizzeriaApp()` (composable raíz con `Scaffold`, barra inferior o riel lateral y `SnackbarHost`), `AppDestination` (los 5 destinos), `PizzeriaTopBar` y `PizzeriaMenu` (barra superior con el menú desplegable), `MenuOption` (las 8 opciones), `DestinationNavigationBar` y `DestinationNavigationRail` (`NavigationBar` y `NavigationRail`), `FadeScreenHost` (transición Fade Out / Fade In entre destinos) y `ScrollToSectionEffect` (desplazamiento a la sección elegida) |
 | `motion` | `MotionTokens.kt`: duraciones (`SHORT`, `MEDIUM`), curva y transiciones reutilizables |
-| `state` | `PizzeriaViewModel` con sus LiveData y su `Factory`, y `LoadingState.kt` (`Idle` / `Loading`) |
-| `home` | Inicio (`HomeSummaryScreen`, `Greeting`) y Conceptos (`ConceptsScreen`, `HomeContent`, `HomeViewModel`) |
+| `viewmodel` | Un ViewModel por pantalla, cada uno con su `Factory`: `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel`, `AppNavigationViewModel` y `ConceptsViewModel` (más los presentadores internos de los formularios) |
+| `container` | `AppContainer` (inyección manual: repositorios, `ProgressTracker` y `UserMessages`) y `AppContainerProvider`, que implementa `PizzeriaApplication` en `:app` |
+| `state` | Estados de UI inmutables (`HomeUiState`, `CustomerFormUiState`, `ProductFormUiState`, `OrderFormUiState`), `LoadingState` / `LoadingOperation`, `UiMessage` semántico, `ProgressTracker` y `UserMessages` |
+| `view` | `UiTexts.kt`: traduce `LoadingOperation` y `UiMessage` a textos de `strings.xml` |
+| `home` | Inicio (`HomeSummaryScreen`, `Greeting`) y Conceptos (`ConceptsScreen`, `HomeContent`) |
 | `customers`, `products`, `orders` | Pantallas de gestión y el estado de sus formularios |
 | `components` | `ValidatedTextField`, `SectionCard` y `OptionSelector` |
 
@@ -137,7 +140,7 @@ Todas las versiones están en `gradle/libs.versions.toml`.
 ## 4. Flujo de datos
 
 ```text
- Pantalla (Compose)            PizzeriaViewModel (:ui)        Repositorios (:data)             :data / :utils
+ Pantalla (Compose)            ViewModels (:ui)               Repositorios (:data)             :data / :utils
  ──────────────────            ───────────────────────        ──────────────────────────       ──────────────
  observeAsState(LiveData) ◄─── LiveData de solo lectura
  onRegister(...) ───────────►  registerCustomer(...)
@@ -177,10 +180,10 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 173 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 186 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
 | `./gradlew :data:test` | 105 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 43 pruebas de `:ui` |
+| `./gradlew :ui:testDebugUnitTest` | 55 pruebas de `:ui` |
 | `./gradlew connectedDebugAndroidTest` | 14 pruebas de UI en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 
@@ -194,8 +197,9 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:data` | `CartTest` | Agregar, agrupar, quitar, expandir y rango de cantidad |
 | `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
-| `:ui` | `PizzeriaViewModelTest` | LiveData iniciales, registrar cliente, mensaje de una sola vez, carrito y creación de pedidos (con y sin stock) |
-| `:ui` | `CustomerFormStateTest`, `ProductFormStateTest`, `OrderFormStateTest` | Errores, campos tocados y validez de cada formulario |
+| `:ui` | `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest`, `AppNavigationViewModelTest` | Con repositorios falsos: carga y resumen derivado, registro de clientes, carrito y pedidos (con y sin stock), productos, navegación y restauración desde `SavedStateHandle` |
+| `:ui` | `ProgressTrackerTest` | Operaciones concurrentes, operación repetida ignorada, vuelta a `Idle` y cola de mensajes |
+| `:ui` | `CustomerFormUiStateTest`, `ProductFormUiStateTest`, `OrderFormUiStateTest` | Errores, campos tocados y validez de cada formulario |
 | `:ui` | `HomeContentTest` | Contenido de la pantalla Conceptos |
 | `:ui` | `NavigationStateTest` | Destino y sección guardados y restaurados, entrada de Inicio una sola vez, "Actualizar resumen" |
 | `:ui` | `MenuOptionsTest` | Las 8 opciones del menú: ids, destinos, secciones, grupos y opción actual |
@@ -229,7 +233,7 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 
 ### Navegación y menú desplegable
 
-- **Navegación:** el destino actual vive en `PizzeriaViewModel` (`navigationTarget`), guardado en `SavedStateHandle`, así que sobrevive a la rotación. La barra inferior, el riel lateral y el menú navegan con la misma función, `navigateTo`.
+- **Navegación:** el destino actual vive en `AppNavigationViewModel` (`navigationTarget`), guardado en `SavedStateHandle`, así que sobrevive a la rotación. La barra inferior, el riel lateral y el menú navegan con la misma función, `navigateTo`.
 - **Riel lateral:** reemplaza a la barra inferior cuando el ancho es de 600 dp o más (tablet o teléfono en horizontal). Con poco alto (menos de 480 dp), solo el destino seleccionado muestra su etiqueta.
 - **Ancho del contenido:** en pantallas anchas mide como máximo 840 dp y queda centrado.
 - **Menú:** se abre con el botón ⋮ de la barra superior (`PizzeriaTopBar` → `DropdownMenu`). Tiene 8 opciones en 4 grupos separados por divisores. La opción que corresponde a la pantalla actual aparece en negrita con ✓. Atrás o un toque fuera cierran el menú.
@@ -247,16 +251,26 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 
 Al elegir una opción con sección (formulario o lista), la pantalla se desplaza a esa sección después de la transición (`ScrollToSectionEffect`). Los íconos vienen de `material-icons-extended`.
 
+### Equivalencia de nombres de los ViewModels
+
+| ViewModel | Equivale a | Responsabilidad |
+|---|---|---|
+| `MainViewModel` | pantalla principal | Resumen de Inicio y últimos pedidos |
+| `RegistrationViewModel` | `RegistroViewModel` | Formularios de registro de Cliente y Pedido |
+| `CatalogViewModel` | `ConsultaViewModel` | Consulta y gestión de Productos |
+| `AppNavigationViewModel` | navegación | Destino, sección, progreso global y mensajes |
+| `ConceptsViewModel` | Conceptos | Contenido de la pantalla Conceptos |
+
 ### Indicadores de progreso
 
-- **Estado observable:** `PizzeriaViewModel.loadingState` es un `LiveData<LoadingState>` con dos valores:
+- **Estado observable:** `AppNavigationViewModel.loadingState` expone el `ProgressTracker` del contenedor como `LiveData<LoadingState>` con dos valores:
   - `Idle`;
-  - `Loading(messageRes)`, con el mensaje de la operación en curso.
-- **Un único camino:** toda operación asíncrona pasa por `launchWithProgress`, que hace lo siguiente:
+  - `Loading(operation)`, con la `LoadingOperation` en curso (la vista elige su texto).
+- **Un único camino:** toda operación asíncrona pasa por `ProgressTracker.launch`, que hace lo siguiente:
   1. publica `Loading` antes de lanzar la corrutina en `viewModelScope`;
   2. al terminar, también ante un error (cuyo mensaje se muestra en el Snackbar), la saca de `activeOperations`: `loadingState` publica la última operación que sigue activa y vuelve a `Idle` solo cuando no queda ninguna;
-  3. ignora una segunda ejecución de la misma operación (el mismo mensaje) mientras la primera sigue en curso.
-- **Error de la carga del resumen:** `PizzeriaViewModel.summaryFailed` es un `LiveData<Boolean>` que se activa si falla la carga inicial o "Generando resumen..." y se desactiva cuando una de ellas termina bien; los fallos de las demás operaciones no lo activan. Con él, la tarjeta de resumen muestra "No se pudieron cargar los datos" y el botón "Reintentar", que llama a `refreshData()`; `refreshData()` asegura antes la carga inicial, así que sirve también si esta falló. Durante el reintento, el progreso tiene prioridad sobre el error.
+  3. ignora una segunda ejecución de la misma operación mientras la primera sigue en curso.
+- **Error de la carga del resumen:** `MainViewModel` lo refleja en `HomeUiState.card` (`SummaryCardState.Error`) si falla la carga inicial o "Generando resumen...". La tarjeta muestra "No se pudieron cargar los datos" y el botón "Reintentar", que llama a `onRetryClicked()`; este reasegura la carga inicial (`DataInitializer.refresh()`), así que sirve también si esta falló. Durante el reintento, el progreso tiene prioridad sobre el error.
 - **En la interfaz:** `PizzeriaApp` observa el estado con `observeAsState`. `rememberDelayedLoading` muestra el indicador solo si la operación dura más de 150 ms, para que no parpadee.
 
 | Operación | Mensaje | Indicador |
@@ -384,12 +398,12 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 |---|---|
 | Variables, tipos y `const` | `:data/service/Constants.kt` (`const val TAX_RATE`); `:utils/validation/ValidationConstants.kt` (`val QUANTITY_RANGE: IntRange`) |
 | `if`, `when` y `try` como expresión | `:data/report/Reports.kt`, `promotionPeriodLabel`; `:data/repository/PizzeriaRepository.kt`, `advanceOrderStatus` (`when`); `:utils/result/OperationResult.kt`, `runOperation` (`try`) |
-| Funciones de extensión y referencias | `:data/repository/OrderSnapshot.kt`, `Order.toSnapshot()`; `:ui/navigation/PizzeriaApp.kt` (`pizzeriaViewModel::addProduct`) |
+| Funciones de extensión y referencias | `:data/repository/OrderSnapshot.kt`, `Order.toSnapshot()`; `:ui/navigation/PizzeriaApp.kt` (`catalogViewModel::onAddClicked`) |
 | Funciones genéricas e `inline` | `:utils/validation/Validations.kt`, `isWithinRange<T : Comparable<T>>`; `:utils/result/OperationResult.kt`, `inline fun <T> runOperation` |
 | Colecciones | `:data/service/Inventory.kt` (`flatMap`, `groupBy`, `mapNotNull`); `:data/repository/PizzeriaRepository.kt` (`groupingBy().eachCount()`); `:data/cart/Cart.kt` (`flatMap`, `filterNot`) |
 | POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:ui/home/HomeContent.kt` |
 | `enum class` | `:data/model/OrderStatus.kt`, `ProductCategory.kt`; `:ui/navigation/AppDestination.kt` (con `@StringRes` e `ImageVector`) |
-| `object` y `companion object` | `:data/service/OrderIdGenerator.kt`; `:ui/state/PizzeriaViewModel.kt`, `Factory` |
+| `object` y `companion object` | `:data/service/OrderIdGenerator.kt`; `:ui/viewmodel/MainViewModel.kt`, `Factory` |
 | `data class` | `:data/repository/PizzeriaSummary.kt`, `OrderSnapshot.kt`; `:data/cart/Cart.kt`; estados de formularios en `:ui` |
 | `sealed class` / `sealed interface` | `:utils/result/OperationResult.kt`; `:data/service/OrderOperations.kt`, `OrderAcceptance` |
 | Inmutabilidad | `:data/cart/Cart.kt` (cada operación retorna un carrito nuevo); `OrderSnapshot` |
@@ -399,9 +413,9 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Anotaciones y reflection | `:data/annotations/Promotional.kt`; `:data/service/Promotions.kt` (`findAnnotation`); `:utils/reflection/ClassInspector.kt` (`memberProperties`, `memberFunctions`) |
 | Sobrecarga de operadores y desestructuración | `:data/model/Order.kt` (`operator fun plus`, `component1..3`); `:data/model/Customer.kt` |
 | Igualdad `==` y `===` | `:data/model/Product.kt` y `Customer.kt` (`equals`, `hashCode`); `:data/repository/PizzeriaRepository.kt`, `registerCustomer` (`===`) |
-| Coroutines | `:data/repository/PizzeriaRepository.kt` (`suspend`, `withContext`, `Mutex.withLock`); `:ui/state/PizzeriaViewModel.kt` (`viewModelScope.launch`) |
-| ViewModel y LiveData | `:ui/state/PizzeriaViewModel.kt` (`MutableLiveData` privados, `LiveData` públicos); `:ui/navigation/PizzeriaApp.kt` (`observeAsState`) |
-| Compose y state hoisting | `:ui/customers/CustomersScreen.kt` (`CustomerForm` sin estado, `rememberSaveable` con `Saver`); `:ui/components/` |
+| Coroutines | `:data/repository/PizzeriaRepository.kt` (`suspend`, `withContext`, `Mutex.withLock`); `:ui/viewmodel/RegistrationViewModel.kt` (`viewModelScope.launch`) |
+| ViewModel y LiveData | `:ui/viewmodel/` (`MutableLiveData` privados, `LiveData` públicos con `asLiveData()`); `:ui/navigation/PizzeriaApp.kt` (`observeAsState`) |
+| Compose y state hoisting | `:ui/customers/CustomersScreen.kt` (`CustomerForm` sin estado, estado en el ViewModel); `:ui/components/` |
 
 ## 11. Equivalencias de nombres
 
@@ -429,7 +443,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Resumen (clientes, pedidos, último cliente) | `PizzeriaSummary` | `:data/repository/PizzeriaSummary.kt` |
 | Copia de un pedido para la interfaz | `OrderSnapshot` | `:data/repository/OrderSnapshot.kt` |
 | Resultado de una operación | `OperationResult` (`Success`, `Failure`) | `:utils/result/OperationResult.kt` |
-| Estado de la app (ViewModel) | `PizzeriaViewModel` | `:ui/state/PizzeriaViewModel.kt` |
+| Estado de la app (ViewModel) | `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel`, `AppNavigationViewModel` | `:ui/viewmodel/` |
 | Destino de navegación / pantalla de inicio | `AppDestination.HOME`, `HomeSummaryScreen` | `:ui/navigation/AppDestination.kt`, `:ui/home/HomeSummaryScreen.kt` |
 | Pantallas de clientes, productos y pedidos | `CustomersScreen`, `ProductsScreen`, `OrdersScreen` | `:ui/customers/`, `:ui/products/`, `:ui/orders/` |
 

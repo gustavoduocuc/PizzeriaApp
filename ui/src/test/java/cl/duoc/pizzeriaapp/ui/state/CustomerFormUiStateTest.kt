@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.customers
+package cl.duoc.pizzeriaapp.ui.state
 
 import cl.duoc.pizzeriaapp.data.service.NAME_REQUIRED_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.EMAIL_ERROR_MESSAGE
@@ -10,23 +10,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pruebas de la validación del formulario de cliente. */
-class CustomerFormStateTest {
+class CustomerFormUiStateTest {
 
-    private val valid = CustomerFormState()
+    private val valid = CustomerFormUiState()
         .update(CustomerField.NAME, "Ana Pérez")
         .update(CustomerField.ADDRESS, "Av. Siempre Viva 742")
         .update(CustomerField.PHONE, "+56 912 345 6789")
 
     @Test
     fun `un formulario sin tocar no muestra errores pero no es válido`() {
-        val state = CustomerFormState()
+        val state = CustomerFormUiState()
         CustomerField.entries.forEach { assertNull(state.visibleError(it)) }
         assertFalse(state.isValid)
     }
 
     @Test
     fun `al tocar un campo se muestra su error`() {
-        val state = CustomerFormState().update(CustomerField.PHONE, "12345").update(CustomerField.NAME, " ")
+        val state = CustomerFormUiState().update(CustomerField.PHONE, "12345").update(CustomerField.NAME, " ")
         assertEquals(PHONE_ERROR_MESSAGE, state.visibleError(CustomerField.PHONE))
         assertEquals(NAME_REQUIRED_MESSAGE, state.visibleError(CustomerField.NAME))
         assertNull(state.visibleError(CustomerField.ADDRESS))

@@ -1,4 +1,4 @@
-package cl.duoc.pizzeriaapp.ui.products
+package cl.duoc.pizzeriaapp.ui.state
 
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.service.INVALID_PRICE_MESSAGE
@@ -14,16 +14,18 @@ val PRODUCT_FORM_CATEGORIES: List<ProductCategory> =
 /** Campos con texto del formulario de producto. */
 enum class ProductField { NAME, PRICE }
 
-/** Estado del formulario de producto: nombre, precio escrito, categoría elegida y campos tocados. */
-data class ProductFormState(
+/** Estado de la pantalla del formulario de producto: nombre, precio escrito, categoría elegida y campos tocados. */
+data class ProductFormUiState(
     val name: String = "",
     val price: String = "",
     val category: ProductCategory = ProductCategory.PIZZA,
-    val touched: Set<ProductField> = emptySet()
+    val touched: Set<ProductField> = emptySet(),
+    /** true mientras se agrega un producto: el botón se deshabilita. */
+    val busy: Boolean = false
 ) {
 
     /** Retorna el estado con [value] en [field], marcando el campo como tocado. */
-    fun update(field: ProductField, value: String): ProductFormState = when (field) {
+    fun update(field: ProductField, value: String): ProductFormUiState = when (field) {
         ProductField.NAME -> copy(name = value)
         ProductField.PRICE -> copy(price = value)
     }.copy(touched = touched + field)
@@ -45,4 +47,7 @@ data class ProductFormState(
 
     /** Indica si todos los datos son válidos y se puede agregar el producto. */
     val isValid: Boolean get() = errors().isEmpty()
+
+    /** Indica si el botón de agregar está habilitado: datos válidos y ninguna alta en curso. */
+    val canSubmit: Boolean get() = isValid && !busy
 }

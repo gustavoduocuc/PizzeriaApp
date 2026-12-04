@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cl.duoc.pizzeriaapp.ui.home.SUMMARY_RETRY_BUTTON_TAG
 import cl.duoc.pizzeriaapp.ui.home.SummaryCard
+import cl.duoc.pizzeriaapp.ui.state.SummaryCardState
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -28,7 +29,7 @@ class SummaryRetryTest {
     fun conErrorSeMuestraElMensajeYReintentarLlamaAlCallback() {
         var retries = 0
         composeRule.setContent {
-            PizzeriaAppTheme { SummaryCard(summary = null, failed = true, onRetry = { retries++ }) }
+            PizzeriaAppTheme { SummaryCard(card = SummaryCardState.Error, onRetry = { retries++ }) }
         }
 
         composeRule.onNodeWithText("No se pudieron cargar los datos").assertIsDisplayed()

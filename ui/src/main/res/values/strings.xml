@@ -28,6 +28,12 @@
     <string name="progress_updating_order_status">Actualizando estado del pedido...</string>
 
     <!-- Inicio -->
+    <string name="message_customer_registered">Cliente registrado: %1$s</string>
+    <string name="message_product_added">Producto agregado: %1$s</string>
+    <string name="message_order_created">Pedido #%1$d creado</string>
+    <string name="message_order_status">Pedido #%1$d: %2$s</string>
+    <string name="message_unexpected_error">No se pudo completar la operación</string>
+
     <string name="summary_title">Resumen</string>
     <string name="summary_customers">Clientes registrados: %1$d</string>
     <string name="summary_orders">Pedidos realizados: %1$d</string>

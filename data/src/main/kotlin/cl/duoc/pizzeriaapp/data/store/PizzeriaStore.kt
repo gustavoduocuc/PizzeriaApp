@@ -88,6 +88,12 @@ internal class PizzeriaStore(
         }
     }
 
+    /** Asegura la carga inicial y espera la latencia de lectura, como una lectura de una fuente real. */
+    suspend fun refresh() {
+        loadInitialData()
+        delay(latency.read)
+    }
+
     /** Unidades disponibles de cada ingrediente (copia). */
     suspend fun inventorySnapshot(): Map<String, Int> = withContext(dispatcher) { mutex.withLock { inventory.toMap() } }
 

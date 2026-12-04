@@ -7,4 +7,6 @@ import cl.duoc.pizzeriaapp.data.store.PizzeriaStore
 internal class InMemoryDataInitializer(private val store: PizzeriaStore) : DataInitializer {
 
     override suspend fun loadInitialData() = store.loadInitialData()
+
+    override suspend fun refresh() = store.refresh()
 }

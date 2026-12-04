@@ -50,6 +50,19 @@ class DataInitializerTest {
     }
 
     @Test
+    fun `refresh asegura la carga inicial y espera la latencia de lectura`() = runTest {
+        val fixture = RepositoryFixture(
+            StandardTestDispatcher(testScheduler),
+            SimulatedLatency(read = 1200.milliseconds, write = 600.milliseconds)
+        )
+        fixture.initializer.refresh()
+        assertEquals(2400, currentTime)
+        assertEquals(3, fixture.customerList().size)
+        fixture.initializer.refresh()
+        assertEquals(3600, currentTime)
+    }
+
+    @Test
     fun `la carga espera la latencia de lectura y los registros la de escritura`() = runTest {
         val fixture = RepositoryFixture(
             StandardTestDispatcher(testScheduler),
