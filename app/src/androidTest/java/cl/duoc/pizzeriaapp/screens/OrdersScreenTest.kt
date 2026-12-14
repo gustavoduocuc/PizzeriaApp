@@ -23,6 +23,7 @@ import cl.duoc.pizzeriaapp.ui.view.orders.ADD_TO_CART_BUTTON_TAG
 import cl.duoc.pizzeriaapp.ui.view.orders.CANCEL_DIALOG_CONFIRM_TAG
 import cl.duoc.pizzeriaapp.ui.view.orders.CANCEL_DIALOG_DISMISS_TAG
 import cl.duoc.pizzeriaapp.ui.view.orders.CONFIRM_ORDER_BUTTON_TAG
+import cl.duoc.pizzeriaapp.ui.view.orders.EXPORT_ORDERS_TAG
 import cl.duoc.pizzeriaapp.ui.view.orders.orderAdvanceTag
 import cl.duoc.pizzeriaapp.ui.view.orders.orderCancelTag
 import cl.duoc.pizzeriaapp.ui.view.orders.orderCardTag
@@ -54,14 +55,16 @@ class OrdersScreenTest {
         onAdvance: (Int) -> Unit = {},
         onCancel: (Int) -> Unit = {},
         onShare: (OrderSnapshot) -> Unit = {},
-        onOpenDetail: (Int) -> Unit = {}
+        onOpenDetail: (Int) -> Unit = {},
+        onExport: () -> Unit = {}
     ) = composeRule.setContent {
         PizzeriaAppTheme {
             OrdersScreen(
                 customers = listOf(customer), products = listOf(pizza), orders = orders, form = form,
                 onCustomerSelected = {}, onDateChanged = {}, onProductSelected = {}, onQuantityChanged = {},
                 onNotesChanged = {}, onAddToCart = {}, onRemoveFromCart = {}, onConfirm = onConfirm,
-                onAdvanceStatus = onAdvance, onCancel = onCancel, onShare = onShare, onOpenDetail = onOpenDetail
+                onAdvanceStatus = onAdvance, onCancel = onCancel, onShare = onShare, onOpenDetail = onOpenDetail,
+                onExport = onExport
             )
         }
     }
@@ -193,5 +196,19 @@ class OrdersScreenTest {
         show(form)
         composeRule.onNodeWithText(form.visibleError(OrderField.QUANTITY)!!).assertIsDisplayed()
         composeRule.onNodeWithTag(ADD_TO_CART_BUTTON_TAG).assertIsNotEnabled()
+    }
+
+    @Test
+    fun exportarPedidosSeHabilitaConPedidosYEmiteElEvento() {
+        var exported = 0
+        show(filled, orders = listOf(readyOrder), onExport = { exported++ })
+        composeRule.onNodeWithTag(EXPORT_ORDERS_TAG).assertIsEnabled().performClick()
+        assertEquals(1, exported)
+    }
+
+    @Test
+    fun exportarPedidosEstaDeshabilitadoSinPedidos() {
+        show(filled)
+        composeRule.onNodeWithTag(EXPORT_ORDERS_TAG).assertIsNotEnabled()
     }
 }
