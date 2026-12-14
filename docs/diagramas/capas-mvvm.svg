@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="470" viewBox="0 0 1180 470" role="img" aria-label="Capas MVVM: View, ViewModel y Model">
+<defs><marker id="a334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="a1d4ed8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker><marker id="ab45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309"/></marker><marker id="a6d28d9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker><marker id="abe123c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#be123c"/></marker><marker id="a475569" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1180" height="470" fill="#ffffff"/>
+<text x="590" y="32" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#0f172a" >Arquitectura MVVM: dependencias en un solo sentido</text>
+<rect x="20" y="60" width="720" height="300" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="40" y="84" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#475569" >:ui  (Android library + Compose)</text>
+<rect x="40" y="100" width="300" height="240" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="190.0" y="122" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#1d4ed8" >VIEW</text>
+<text x="190.0" y="148" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >ui/view/&lt;pantalla&gt;</text>
+<text x="190.0" y="166" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" ></text>
+<text x="190.0" y="184" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >XxxRoute: obtiene el ViewModel</text>
+<text x="190.0" y="202" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >y observa sus LiveData</text>
+<text x="190.0" y="220" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" ></text>
+<text x="190.0" y="238" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >XxxScreen: solo UiState + lambdas</text>
+<text x="190.0" y="256" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" ></text>
+<text x="190.0" y="274" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >navigation, components</text>
+<rect x="400" y="100" width="320" height="240" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+<text x="560.0" y="122" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#15803d" >VIEWMODEL</text>
+<text x="560.0" y="148" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >ui/viewmodel + ui/state</text>
+<text x="560.0" y="166" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" ></text>
+<text x="560.0" y="184" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >MainViewModel</text>
+<text x="560.0" y="202" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >RegistrationViewModel</text>
+<text x="560.0" y="220" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >CatalogViewModel</text>
+<text x="560.0" y="238" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >AppShellViewModel</text>
+<text x="560.0" y="256" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" ></text>
+<text x="560.0" y="274" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >UiState inmutables, LiveData</text>
+<text x="560.0" y="292" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >sin Context ni referencias a la vista</text>
+<rect x="820" y="60" width="340" height="300" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+<text x="990.0" y="82" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#b45309" >MODEL</text>
+<text x="990.0" y="108" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >módulos :data y :utils</text>
+<text x="990.0" y="126" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" ></text>
+<text x="990.0" y="144" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >repository (interfaces)</text>
+<text x="990.0" y="162" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >repository/inmemory (InMemory*)</text>
+<text x="990.0" y="180" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >store: PizzeriaStore en memoria</text>
+<text x="990.0" y="198" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >model, service, cart (reglas)</text>
+<text x="990.0" y="216" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >utils: validación, formato,</text>
+<text x="990.0" y="234" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >OperationResult</text>
+<line x1="340" y1="190" x2="400" y2="190" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#a1d4ed8)"/>
+<text x="370" y="178" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#1d4ed8" font-style="italic">eventos</text>
+<line x1="400" y1="250" x2="340" y2="250" stroke="#15803d" stroke-width="1.8" marker-end="url(#a15803d)"/>
+<text x="370" y="238" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#15803d" font-style="italic">LiveData</text>
+<line x1="720" y1="220" x2="820" y2="220" stroke="#15803d" stroke-width="1.8" marker-end="url(#a15803d)"/>
+<text x="760" y="208" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#15803d" font-style="italic">solo interfaces</text>
+<line x1="820" y1="270" x2="720" y2="270" stroke="#b45309" stroke-width="1.8" marker-end="url(#ab45309)"/>
+<text x="760" y="258" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" text-anchor="middle" fill="#b45309" font-style="italic">Flow</text>
+<rect x="20" y="385" width="1140" height="60" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.6"/>
+<text x="590.0" y="407" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#6d28d9" >ui/container</text>
+<text x="590.0" y="433" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >AppContainer decide las implementaciones (inyección manual por constructor) y las entrega a las factories de los ViewModels</text>
+</svg>

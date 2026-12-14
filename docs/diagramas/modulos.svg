@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-label="Módulos del proyecto y sus dependencias">
+<defs><marker id="a334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="a1d4ed8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker><marker id="ab45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309"/></marker><marker id="a6d28d9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker><marker id="abe123c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#be123c"/></marker><marker id="a475569" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="900" height="520" fill="#ffffff"/>
+<text x="450" y="32" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#0f172a" >Módulos y dependencias</text>
+<rect x="120" y="60" width="660" height="90" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="450.0" y="82" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#1d4ed8" >:app  (Android application)</text>
+<text x="450.0" y="108" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >Activities, Service, Provider, Receivers, manifiesto, tema, íconos</text>
+<text x="450.0" y="126" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >(también usa :data y :utils directamente)</text>
+<rect x="120" y="200" width="660" height="90" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+<text x="450.0" y="222" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#15803d" >:ui  (Android library + Compose)</text>
+<text x="450.0" y="248" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >pantallas, componentes, ViewModels, LiveData, AppContainer</text>
+<rect x="120" y="340" width="310" height="90" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+<text x="275.0" y="362" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#b45309" >:data  (Kotlin/JVM)</text>
+<text x="275.0" y="388" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >reglas del negocio, repositorios,</text>
+<text x="275.0" y="406" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >almacén en memoria, carrito</text>
+<rect x="120" y="460" width="660" height="50" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+<text x="450.0" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#475569" >:utils  (Kotlin/JVM): validación, formato, OperationResult, reflection</text>
+<line x1="450" y1="150" x2="450" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<text x="455" y="180" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#334155" font-style="italic">implementation</text>
+<line x1="300" y1="290" x2="300" y2="340" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<text x="305" y="320" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#334155" font-style="italic">implementation</text>
+<path d="M 780 290 C 860 330 860 485 780 485" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<text x="790" y="400" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#334155" font-style="italic">implementation</text>
+<line x1="300" y1="430" x2="300" y2="460" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<text x="308" y="449" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#334155" font-style="italic">api</text>
+<rect x="500" y="340" width="280" height="90" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="640.0" y="380" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >No dependen de Android:</text>
+<text x="640.0" y="398" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >se compilan y prueban como</text>
+<text x="640.0" y="416" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="normal" text-anchor="middle" fill="#1e293b" >librerías JVM</text>
+</svg>

@@ -28,30 +28,7 @@ La primera vez, Gradle descarga un JDK 11 para `:data` y `:utils` mediante el re
 
 ## 2. Arquitectura modular
 
-```text
-┌────────────────────────────────────────────────────────────┐
-│ :app        Android application                            │
-│             Activities, Service, Provider, Receivers,      │
-│             manifiesto, tema, íconos                       │
-└──────────────────────────────┬─────────────────────────────┘
-                               │ implementation (:ui, :data, :utils)
-┌──────────────────────────────▼─────────────────────────────┐
-│ :ui         Android library + Compose                      │
-│             pantallas, componentes, ViewModels, LiveData   │
-└───────────────┬──────────────────────────────┬─────────────┘
-                │ implementation               │ implementation
-┌───────────────▼──────────────────────┐       │
-│ :data       Kotlin/JVM               │       │
-│             reglas del negocio,      │       │
-│             repositorio, carrito     │       │
-└───────────────┬──────────────────────┘       │
-                │ api                          │
-┌───────────────▼──────────────────────────────▼─────────────┐
-│ :utils      Kotlin/JVM                                     │
-│             validaciones, formato, OperationResult,        │
-│             reflection                                     │
-└────────────────────────────────────────────────────────────┘
-```
+![Módulos :app, :ui, :data y :utils y sus dependencias](docs/diagramas/modulos.svg)
 
 Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo, y ni `:data` ni `:utils` dependen de Android, así que se compilan y prueban como librerías JVM.
 
@@ -153,44 +130,11 @@ La app sigue Model–View–ViewModel con dependencias en una sola dirección: l
 
 ### Capas
 
-```text
- ┌────────────────────────────── :ui ──────────────────────────────┐        ┌────────── :data / :utils ──────────┐
- │  VIEW                          VIEWMODEL                        │        │  MODEL                             │
- │  ui/view/<pantalla>            ui/viewmodel + ui/state          │        │  repository (interfaces)           │
- │  XxxRoute ──observa LiveData─► MainViewModel                    │ ─────► │  repository/inmemory (InMemory*)   │
- │  XxxScreen (UiState+lambdas)   RegistrationViewModel            │ (solo  │  store (PizzeriaStore, en memoria) │
- │  navigation, components        CatalogViewModel                 │ inter- │  model, service, cart (reglas)     │
- │                                AppNavigationViewModel           │ faces) │  utils: validación, formato        │
- │                                                                 │        │                                    │
- └──────────────── ui/container: AppContainer decide las implementaciones (inyección manual) ────────────────────┘
-```
+![Capas MVVM: View, ViewModel y Model, con el AppContainer](docs/diagramas/capas-mvvm.svg)
 
 ### Flujo de un caso: registrar un cliente y ver el resumen actualizado
 
-```text
- View                      ViewModel                       Repository / Store                      View
- ────                      ─────────                       ──────────────────                      ────
- CustomersScreen
-  onRegister() ──────────► RegistrationViewModel
-                            onRegisterClicked()
-                             · valida el formulario (CustomerFormUiState)
-                             · ProgressTracker.launch(REGISTERING_CUSTOMER)
-                             customerRepository.register ─► InMemoryCustomerRepository
-                                                             PizzeriaStore.write { mutex }
-                                                               valida, evita duplicados, guarda
-                                                               publica el StateFlow de clientes
-                             ◄────────── OperationResult ──┘
-                             · UserMessages.show(CustomerRegistered)
-                             · limpia el formulario
-                                                            customers: Flow ─► MainViewModel
-                                                                               combine(clientes, pedidos, progreso)
-                                                                               buildSummary → HomeUiState
-                                                                               asLiveData() ───────────► HomeRoute
-                                                                                                         observeAsState
-                                                                                                         HomeScreen muestra
-                                                                                                         "Clientes registrados: 4"
- Snackbar ◄── AppShellViewModel.message ◄── UserMessages (el texto lo elige la vista, strings.xml)
-```
+![Flujo de registrar un cliente: vista, ViewModel, repositorio y resumen de Inicio](docs/diagramas/flujo-registrar-cliente.svg)
 
 Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en su dispatcher dentro de un `Mutex`, de modo que operaciones simultáneas no pierden datos. Los repositorios retornan `OperationResult` en lugar de lanzar excepciones. No hay recargas manuales: todo lo que cambia en el almacén llega a la pantalla por los `Flow`.
 
@@ -581,22 +525,7 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 
 ### Activities e intents
 
-```text
-                      ┌────────────────────────────┐
-   enlace externo     │ MainActivity (Inicio)      │◄──── flecha atrás / "Volver a Inicio"
- pizzeriaapp://pedido │ MAIN / LAUNCHER, singleTop │      (parentActivityName)
-        │             └──┬─────┬──────┬──────┬─────┘
-        │      explícito │     │      │      │
-        │       ┌────────▼┐ ┌──▼─────┐ ┌────▼─────┐ ┌───▼────────┐
-        │       │ Orders  │ │Customers│ │ Products │ │ Delivery   │
-        │       └───┬─────┘ └────────┘ └──────────┘ └────────────┘
-        │           │ explícito (id del pedido)
-        │     ┌─────▼──────────────────┐   implícito: ACTION_SEND (selector)
-        └────►│ OrderDetailActivity    ├──►           ACTION_SENDTO mailto:
-              │ VIEW/DEFAULT/BROWSABLE │
-              └────────────────────────┘
-   Notificación de un pedido ──► PendingIntent explícito ──► OrderDetailActivity
-```
+![Activities de la app y los intents que las conectan](docs/diagramas/activities-intents.svg)
 
 | Intent | Tipo | Origen → destino | Datos | Cómo se prueba |
 |---|---|---|---|---|
