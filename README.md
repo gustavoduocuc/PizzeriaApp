@@ -31,9 +31,10 @@ La primera vez, Gradle descarga un JDK 11 para `:data` y `:utils` mediante el re
 ```text
 ┌────────────────────────────────────────────────────────────┐
 │ :app        Android application                            │
-│             MainActivity, manifiesto, tema, íconos         │
+│             Activities, Service, Provider, Receivers,      │
+│             manifiesto, tema, íconos                       │
 └──────────────────────────────┬─────────────────────────────┘
-                               │ implementation
+                               │ implementation (:ui, :data, :utils)
 ┌──────────────────────────────▼─────────────────────────────┐
 │ :ui         Android library + Compose                      │
 │             pantallas, componentes, ViewModels, LiveData   │
@@ -66,6 +67,7 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | `validation/Validations.kt` | `isValidEmail`, `formatPhone`, `isValidQuantity`, `isNotBlankText`, `parsePositiveNumber`, `parseIsoDate`, `isWithinRange` |
 | `validation/ValidationConstants.kt` | Expresiones regulares, `QUANTITY_RANGE`, valores por defecto y mensajes de validación |
 | `format/Formatting.kt` | `formatAmount` y `normalizeText` |
+| `format/Csv.kt` | `toCsv`: convierte filas a texto CSV, con escape de comas, comillas y saltos de línea |
 | `result/OperationResult.kt` | `OperationResult` (`Success` / `Failure`) y `runOperation` |
 | `reflection/ClassInspector.kt` | `describeClassStructure` para cualquier clase |
 
@@ -75,7 +77,7 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 |---|---|
 | `annotations` | `@Promotional` |
 | `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` (En preparación → Listo → En camino → Entregado; Cancelado desde En preparación o Listo) |
-| `service` | Constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido e inspección de las clases del dominio |
+| `service` | Constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido, texto para compartir y enlace de un pedido, qué notificación corresponde a un cambio de estado (`notificationFor`), detección de cambios de estado y seguimiento (`OrderStatusWatcher`) e inspección de las clases del dominio |
 | `cart` | `Cart` y `CartLine`: carrito inmutable de un pedido |
 | `repository` | Interfaces `CustomerRepository`, `ProductRepository` (con `ProductListing`), `OrderRepository`, `DeliveryRepository` (con `DeliveryStatus`) y `DataInitializer`, más `PizzeriaSummary` (con `buildSummary`) y `OrderSnapshot` |
 | `repository/inmemory` | Implementaciones `InMemory*` de esas interfaces y `createInMemoryRepositories`, todas sobre el mismo almacén |
@@ -97,6 +99,15 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | `components` | `ValidatedTextField`, `SectionCard` y `OptionSelector` |
 
 **`:app`**: las Activities y el punto de entrada. Cada pantalla es una Activity que solo aplica el tema `PizzeriaAppTheme` (`ui/theme`) y aloja su Route de `:ui`: `MainActivity` (Inicio, la de lanzamiento), `OrdersActivity`, `CustomersActivity`, `ProductsActivity`, `DeliveryActivity` y `OrderDetailActivity`. `AppIntents` construye los Intents explícitos entre ellas y define los extras; el manifiesto declara a Inicio como Activity padre de las demás (`parentActivityName`), y el tema define el Fade entre Activities. También contiene los íconos y `app_name`.
+
+Además aloja los componentes de plataforma, que usan los repositorios de `:data` (por eso `:app` depende de `:data` y `:utils`):
+
+| Paquete | Contenido |
+|---|---|
+| `notification` | `NotificationHelper`: canales "Estado de pedidos" y "Sincronización", notificaciones y `PendingIntent` que abre el detalle |
+| `service` | `OrderTrackingService`: seguimiento de pedidos en camino en primer plano |
+| `provider` | `OrdersProvider` (solo lectura), `OrdersContract` y `exportOrdersCsv` |
+| `receiver` | `WifiSyncReceiver` (dinámico), `OrderEventsReceiver` (estático) y `OrderEvents` (contrato del broadcast propio) |
 
 ## 3. `settings.gradle.kts` y dependencias principales
 
@@ -265,11 +276,12 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 229 |
-| `./gradlew :utils:test` | 25 pruebas de `:utils` |
-| `./gradlew :data:test` | 129 pruebas de `:data` |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 246 |
+| `./gradlew :utils:test` | 29 pruebas de `:utils` |
+| `./gradlew :data:test` | 136 pruebas de `:data` |
 | `./gradlew :ui:testDebugUnitTest` | 75 pruebas de `:ui` |
-| `./gradlew connectedDebugAndroidTest` | 63 pruebas de UI (36 de flujo y de Activities, con la de punta a punta, y 27 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :app:testDebugUnitTest` | 6 pruebas de `:app` (decisiones puras del aviso de Wi-Fi y del permiso de notificaciones) |
+| `./gradlew connectedDebugAndroidTest` | 84 pruebas de UI (36 de flujo y de Activities, 19 de componentes —provider, servicio, receivers y notificaciones— y 29 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 | `./gradlew :data:jacocoTestReport` | Cobertura de `:data` (`data/build/reports/jacoco/test/html/index.html`) |
 | `./gradlew :ui:createDebugUnitTestCoverageReport` | Cobertura de `:ui` (`ui/build/reports/coverage/test/debug/index.html`) |
@@ -438,7 +450,7 @@ Animaciones:
 | **Inicio** | El saludo "Bienvenidos a la mejor pizzería de la ciudad", la tarjeta de resumen ("Clientes registrados: X / Pedidos realizados: Y / Último cliente registrado: <nombre>", o "Aún no hay clientes registrados") y los últimos 5 pedidos con id, cliente, total y estado. Se actualiza sola. |
 | **Clientes** | Formulario con nombre, dirección, teléfono y correo opcional. Cada campo muestra su error en cuanto se escribe en él, y "Registrar" se habilita solo con datos válidos. Debajo, la lista de clientes registrados. |
 | **Productos** | Formulario con nombre, precio y categoría (Pizza, Bebida o Ingrediente adicional) y el menú con categoría, precio y la marca "Promocionable: <descripción>" detectada por anotación. |
-| **Pedidos** | Formulario con cliente, fecha (hoy por defecto), carrito (producto, cantidad, "Agregar" y "Quitar"), notas y vista previa de totales; "Confirmar pedido" crea el pedido. Debajo, la lista de pedidos: cada tarjeta tiene el cliente como título y el estado, el total y la fecha como descripción, además de productos y repartidor, con los botones "Actualizar" (avanza el estado), "Cancelar" (pide confirmación; solo en preparación o listo) y "Compartir". Tocar la tarjeta abre el detalle. |
+| **Pedidos** | Formulario con cliente, fecha (hoy por defecto), carrito (producto, cantidad, "Agregar" y "Quitar"), notas y vista previa de totales; "Confirmar pedido" crea el pedido. Debajo, la lista de pedidos: cada tarjeta tiene el cliente como título y el estado, el total y la fecha como descripción, además de productos y repartidor, con los botones "Actualizar" (avanza el estado), "Cancelar" (pide confirmación; solo en preparación o listo) y "Compartir". Tocar la tarjeta abre el detalle. "Exportar pedidos" lee los pedidos desde el Content Provider y comparte un CSV. |
 | **Detalle del pedido** | Todos los datos del pedido, "Compartir" (selector de aplicaciones) y "Enviar por correo" (app de correo con asunto y cuerpo). Se abre desde la lista o desde el enlace `pizzeriaapp://pedido/{id}`; con un id inexistente o inválido muestra "Pedido no encontrado" y "Volver a Inicio". Si no hay app que atienda la acción, lo avisa en un Snackbar. |
 | **Repartidores** | Cada repartidor con su disponibilidad ("Disponible" u "Ocupado"), su distancia y el pedido que lleva, con "Confirmar entrega". Al confirmar, el pedido queda Entregado y el repartidor, disponible. |
 
@@ -567,9 +579,26 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 - **Desugaring:** no hace falta, porque el `minSdk` es 26 y `java.time` está disponible desde esa versión.
 - **Íconos:** vienen de `material-icons-extended`, cuya versión fija el BOM de Compose (1.7.8). Los usan la barra, el riel y el menú.
 
+### Componentes de Android
+
+| Componente | Clase | Configuración en el manifiesto | Propósito |
+|---|---|---|---|
+| Service | `OrderTrackingService` | `exported="false"`, `foregroundServiceType="dataSync"` | Sigue los pedidos en camino con la app en segundo plano: notificación persistente "Siguiendo N pedidos en camino", avisos "va en camino" y "llegó", y entrega simulada 20 s después de quedar en camino. Se detiene solo cuando no quedan pedidos en camino |
+| Content Provider | `OrdersProvider` | `exported="true"`, authority `cl.duoc.pizzeriaapp.provider`, `readPermission` `READ_ORDERS` | Expone los pedidos en solo lectura (`/orders` y `/orders/#`; columnas `_id`, `customer_name`, `status`, `total`, `date`). `insert`, `update` y `delete` lanzan `UnsupportedOperationException` |
+| Broadcast Receiver dinámico | `WifiSyncReceiver` | Sin entrada: se registra en `PizzeriaApplication.onCreate` con `CONNECTIVITY_ACTION` y `RECEIVER_NOT_EXPORTED` | Al conectarse a Wi-Fi muestra "Wi-Fi conectado: pedidos sincronizados (N)" |
+| Broadcast Receiver estático | `OrderEventsReceiver` | `exported="false"`, filtro para `cl.duoc.pizzeriaapp.action.ORDER_STATUS_CHANGED` | Recibe el broadcast que la app emite al cambiar el estado de un pedido; si pasó a En camino, inicia el servicio |
+
+- **Permisos:** `POST_NOTIFICATIONS` (Android 13+; `MainActivity` explica para qué se necesita antes de pedirlo, una sola vez, y la app funciona igual si se rechaza), `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_DATA_SYNC` (el servicio), `ACCESS_NETWORK_STATE` (el receiver de Wi-Fi) y el permiso propio `cl.duoc.pizzeriaapp.permission.READ_ORDERS`, de nivel `signature`: solo apps firmadas con la misma clave pueden leer los pedidos por el provider. Desde `adb shell` la consulta es rechazada: `adb shell content query --uri content://cl.duoc.pizzeriaapp.provider/orders` falla con `SecurityException`.
+- **Por qué dos formas de registrar receivers:** desde Android 8 los broadcasts implícitos del sistema (como los de conectividad) no llegan a receivers declarados en el manifiesto, así que `WifiSyncReceiver` se registra en código y funciona mientras exista el proceso, también en segundo plano. `OrderEventsReceiver` puede ser estático porque su acción es propia y el broadcast es explícito.
+- **Flujo del seguimiento:** `PizzeriaApplication` observa los pedidos; ante un cambio de estado envía el broadcast explícito `ORDER_STATUS_CHANGED`, `OrderEventsReceiver` lo recibe e inicia el servicio si el estado es En camino, y el servicio notifica y entrega. También avisa con `notifyChange` a quienes observan el provider.
+- **Notificaciones:** dos canales, "Estado de pedidos" y "Sincronización". Tocar el aviso de un pedido abre su detalle con un `PendingIntent` explícito e inmutable.
+- **Comprobación con `adb`:** `adb shell svc wifi disable && adb shell svc wifi enable` dispara el aviso de Wi-Fi; `adb shell dumpsys activity services cl.duoc.pizzeriaapp` muestra el servicio activo; `adb shell dumpsys package cl.duoc.pizzeriaapp | grep -A3 READ_ORDERS` muestra el permiso.
+
 ### Limitaciones conocidas
 
-- Los datos viven en memoria: al cerrar la app se vuelve a los datos de ejemplo.
+- Los datos viven en memoria: al cerrar la app se vuelve a los datos de ejemplo. El seguimiento, el provider y los receivers solo ven los pedidos mientras exista el proceso.
+- El aviso de Wi-Fi cuenta los pedidos cargados en ese momento: si el proceso arrancó solo para ese evento y aún no se abrió la app, la cuenta puede ser 0.
+- `CONNECTIVITY_ACTION` está en desuso; Android lo sigue entregando a receivers registrados en código.
 - El pedido precargado en camino lo lleva Valentina (ya figura no disponible); Carlos y Matías quedan para los pedidos nuevos.
 - Los productos nuevos no consumen ingredientes y no se puede reabastecer el inventario desde la app.
 - No se pueden editar ni eliminar clientes, productos o pedidos.
