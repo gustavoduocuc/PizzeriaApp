@@ -74,10 +74,10 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | Paquete | Contenido |
 |---|---|
 | `annotations` | `@Promotional` |
-| `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` |
+| `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` (En preparación → Listo → En camino → Entregado; Cancelado desde En preparación o Listo) |
 | `service` | Constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido e inspección de las clases del dominio |
 | `cart` | `Cart` y `CartLine`: carrito inmutable de un pedido |
-| `repository` | Interfaces `CustomerRepository`, `ProductRepository` (con `ProductListing`), `OrderRepository` y `DataInitializer`, más `PizzeriaSummary` (con `buildSummary`) y `OrderSnapshot` |
+| `repository` | Interfaces `CustomerRepository`, `ProductRepository` (con `ProductListing`), `OrderRepository`, `DeliveryRepository` (con `DeliveryStatus`) y `DataInitializer`, más `PizzeriaSummary` (con `buildSummary`) y `OrderSnapshot` |
 | `repository/inmemory` | Implementaciones `InMemory*` de esas interfaces y `createInMemoryRepositories`, todas sobre el mismo almacén |
 | `store` | `PizzeriaStore`, la lista local en memoria (única clase que sabe dónde viven los datos), y `SimulatedLatency` |
 | `report` | Reportes como datos (`ReportSection`) y el resumen integrado |

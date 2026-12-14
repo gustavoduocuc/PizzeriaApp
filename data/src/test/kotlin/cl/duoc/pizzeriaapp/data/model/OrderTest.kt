@@ -73,13 +73,14 @@ class OrderTest {
     }
 
     @Test
-    fun `un pedido En camino no cambia de estado`() {
+    fun `un pedido En camino solo puede pasar a Entregado`() {
         val order = order(listOf(pepperoni))
         order.changeStatus(OrderStatus.READY)
         order.changeStatus(OrderStatus.ON_THE_WAY)
-        for (status in OrderStatus.entries) {
+        for (status in OrderStatus.entries - OrderStatus.DELIVERED) {
             assertThrows(IllegalStateException::class.java) { order.changeStatus(status) }
         }
+        assertEquals(OrderStatus.ON_THE_WAY, order.status)
     }
 
     @Test
@@ -87,6 +88,57 @@ class OrderTest {
         val order = order(listOf(pepperoni))
         order.changeStatus(OrderStatus.READY)
         assertThrows(IllegalStateException::class.java) { order.changeStatus(OrderStatus.IN_PREPARATION) }
+    }
+
+    private fun orderIn(status: OrderStatus): Order {
+        val order = order(listOf(pepperoni))
+        val path = when (status) {
+            OrderStatus.IN_PREPARATION -> emptyList()
+            OrderStatus.READY -> listOf(OrderStatus.READY)
+            OrderStatus.ON_THE_WAY -> listOf(OrderStatus.READY, OrderStatus.ON_THE_WAY)
+            OrderStatus.DELIVERED -> listOf(OrderStatus.READY, OrderStatus.ON_THE_WAY, OrderStatus.DELIVERED)
+            OrderStatus.CANCELLED -> listOf(OrderStatus.CANCELLED)
+        }
+        path.forEach(order::changeStatus)
+        return order
+    }
+
+    @Test
+    fun `la cadena completa llega a Entregado`() {
+        val order = orderIn(OrderStatus.ON_THE_WAY)
+        order.changeStatus(OrderStatus.DELIVERED)
+        assertEquals(OrderStatus.DELIVERED, order.status)
+    }
+
+    @Test
+    fun `se puede cancelar desde En preparación y desde Listo`() {
+        listOf(OrderStatus.IN_PREPARATION, OrderStatus.READY).forEach { from ->
+            val order = orderIn(from)
+            order.changeStatus(OrderStatus.CANCELLED)
+            assertEquals(OrderStatus.CANCELLED, order.status)
+        }
+    }
+
+    @Test
+    fun `solo las transiciones permitidas son válidas y las demás fallan`() {
+        val allowed = mapOf(
+            OrderStatus.IN_PREPARATION to setOf(OrderStatus.READY, OrderStatus.CANCELLED),
+            OrderStatus.READY to setOf(OrderStatus.ON_THE_WAY, OrderStatus.CANCELLED),
+            OrderStatus.ON_THE_WAY to setOf(OrderStatus.DELIVERED),
+            OrderStatus.DELIVERED to emptySet(),
+            OrderStatus.CANCELLED to emptySet()
+        )
+        for (from in OrderStatus.entries) for (to in OrderStatus.entries) {
+            val order = orderIn(from)
+            if (to in allowed.getValue(from)) {
+                order.changeStatus(to)
+                assertEquals("$from -> $to", to, order.status)
+            } else {
+                val error = assertThrows("$from -> $to", IllegalStateException::class.java) { order.changeStatus(to) }
+                assertEquals("Transición no permitida: ${from.label} -> ${to.label}", error.message)
+                assertEquals(from, order.status)
+            }
+        }
     }
 
     @Test

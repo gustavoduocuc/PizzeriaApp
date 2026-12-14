@@ -46,14 +46,16 @@ class Order(
 
     /**
      * Cambia el estado validando la transición:
-     * solo IN_PREPARATION -> READY -> ON_THE_WAY.
+     * solo IN_PREPARATION -> READY -> ON_THE_WAY -> DELIVERED, y cancelar (CANCELLED) únicamente
+     * desde IN_PREPARATION o READY. DELIVERED y CANCELLED son estados finales.
      * @throws IllegalStateException si la transición no está permitida.
      */
     fun changeStatus(newStatus: OrderStatus) {
         val isAllowed = when (status) {
-            OrderStatus.IN_PREPARATION -> newStatus == OrderStatus.READY
-            OrderStatus.READY -> newStatus == OrderStatus.ON_THE_WAY
-            OrderStatus.ON_THE_WAY -> false
+            OrderStatus.IN_PREPARATION -> newStatus == OrderStatus.READY || newStatus == OrderStatus.CANCELLED
+            OrderStatus.READY -> newStatus == OrderStatus.ON_THE_WAY || newStatus == OrderStatus.CANCELLED
+            OrderStatus.ON_THE_WAY -> newStatus == OrderStatus.DELIVERED
+            OrderStatus.DELIVERED, OrderStatus.CANCELLED -> false
         }
         if (!isAllowed) {
             throw IllegalStateException("Transición no permitida: ${status.label} -> ${newStatus.label}")
