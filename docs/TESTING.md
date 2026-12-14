@@ -1,8 +1,103 @@
-# Pruebas de experiencia de usuario
+# Pruebas
 
-Este documento contiene la validación manual de las animaciones, el menú desplegable y los indicadores de progreso en varios dispositivos. Registra los resultados, los ajustes que salieron de esas pruebas, las evidencias y la tabla de cumplimiento. Las pruebas automatizadas se describen en la sección 6 del [README](../README.md#6-cómo-correr-las-pruebas).
+Este documento tiene dos partes: la matriz de pruebas de los componentes de Android, los intents y la adaptabilidad (secciones "Componentes y adaptabilidad"), y la validación manual de las animaciones, el menú desplegable y los indicadores de progreso (secciones 1 a 9). La segunda contiene la validación manual de las animaciones, el menú desplegable y los indicadores de progreso en varios dispositivos. Registra los resultados, los ajustes que salieron de esas pruebas, las evidencias y la tabla de cumplimiento. Las pruebas automatizadas se describen en la sección 6 del [README](../README.md#6-cómo-correr-las-pruebas).
+
+## Componentes y adaptabilidad
+
+### Matriz de escenarios
+
+Las pruebas instrumentadas están en `app/src/androidTest/java/cl/duoc/pizzeriaapp/` y las de JVM en el `src/test` de su módulo. Resultado de la última ejecución completa en `Medium_Phone_API_37.0`: ver "Resultados de la última ejecución".
+
+| Componente / escenario | Tipo de prueba | Archivo → test | Resultado |
+|---|---|---|---|
+| Intents explícitos desde Inicio (Pedidos, Clientes, Productos y Repartidores) | Instrumentada, Espresso-Intents | `IntentsTest` → `elBotonPedidosDeInicioAbreOrdersActivity` y las tres equivalentes | Cumple |
+| Tocar un pedido abre el detalle con su id | Instrumentada, Espresso-Intents | `IntentsTest` → `tocarUnPedidoAbreElDetalleConSuId` | Cumple |
+| Compartir un pedido lanza el selector (`ACTION_CHOOSER` con `ACTION_SEND` `text/plain`) | Instrumentada, Espresso-Intents | `IntentsTest` → `compartirDesdeElListadoLanzaElSelectorConElTextoDelPedido`, `compartirDesdeElDetalleLanzaElSelector` | Cumple |
+| Enviar por correo lanza `ACTION_SENDTO` con `mailto:`, asunto y cuerpo | Instrumentada, Espresso-Intents | `IntentsTest` → `enviarPorCorreoLanzaSendtoMailtoConAsuntoYCuerpo` | Cumple |
+| Enlace `pizzeriaapp://pedido/{id}` abre el detalle, también con la app recién iniciada | Instrumentada | `OrderDetailActivityTest` → `unEnlaceValidoAbreElDetalleConLaAppRecienIniciada` | Cumple |
+| Enlace con id inexistente o inválido muestra "Pedido no encontrado" | Instrumentada | `OrderDetailActivityTest` → `unEnlaceConIdInexistenteMuestraNoEncontradoYVolverAbreInicio`, `unEnlaceInvalidoMuestraNoEncontrado` | Cumple |
+| Interpretación del enlace y del id | JVM | `OrderIdResolverTest`, `OrderSharingTest` | Cumple |
+| Content Provider: lista, un pedido, id inexistente, proyección, tipos MIME | Instrumentada | `OrdersProviderTest` → `laListaTraeLosPedidosDeEjemploConTodasLasColumnas`, `unPedidoTraeUnaSolaFila`, `unPedidoInexistenteDaUnCursorVacio`, `laProyeccionLimitaLasColumnas`, `getTypeDistingueLaListaDelPedido` | Cumple |
+| Content Provider es de solo lectura | Instrumentada | `OrdersProviderTest` → `escribirFallaPorqueEsDeSoloLectura` | Cumple |
+| Content Provider protegido por permiso | Manual (`adb`) | Ver "Comandos de evidencia" | Cumple |
+| Exportar pedidos a CSV | Instrumentada y JVM | `OrdersProviderTest` → `exportarGeneraUnCsvConEncabezadoYUnaFilaPorPedido`; `CsvTest`; `OrdersScreenTest` → `exportarPedidosSeHabilitaConPedidosYEmiteElEvento` | Cumple |
+| Servicio: notifica "va en camino" y "llegó", entrega el pedido y se detiene | Instrumentada | `OrderTrackingServiceTest` → `unPedidoQuePasaAEnCaminoSeNotificaYSeEntrega`, `elServicioSeDetieneCuandoNoQuedanPedidosEnCamino` | Cumple |
+| Seguimiento de estados (detección de cambios, textos) | JVM | `OrderTrackingTest`, `OrderNotificationsTest` | Cumple |
+| Receiver estático inicia el servicio solo con "En camino" | Instrumentada | `OrderTrackingServiceTest` → `elReceiverSoloIniciaElServicioConEnCamino`, `elIntentDelEventoEsExplicitoYLlevaLosDatos` | Cumple |
+| Receiver de Wi-Fi: avisa una vez por conexión y no con datos móviles | Instrumentada y JVM | `NotificationsAndWifiTest` → `alConectarseAWifiSeAvisaConLaCantidadDePedidos`, `conDatosMovilesNoSeAvisa`, `noRepiteElAvisoMientrasSigueEnWifi`; `WifiSyncTest` | Cumple |
+| Canales de notificación y explicación del permiso | Instrumentada y JVM | `NotificationsAndWifiTest` → `laAppCreaLosDosCanales`, `laExplicacionDelPermisoOfreceAceptarORechazar`; `NotificationPermissionTest` | Cumple |
+| Integración: pedido nuevo → En camino → provider, servicio y Repartidores | Instrumentada | `ComponentsIntegrationTest` → `unPedidoNuevoEnCaminoSeVeEnElProviderEnElServicioYEnRepartidores` | Cumple |
+| Adaptabilidad compacta (360 × 640 dp): Inicio, Pedidos y Repartidores | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioCompacto`, `pedidosCompacto`, `repartidoresCompacto` | Cumple |
+| Adaptabilidad expandida (1280 × 800 dp): Inicio, Pedidos y Repartidores | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioExpandido`, `pedidosExpandido`, `repartidoresExpandido` | Cumple |
+| Inicio en modo oscuro | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioEnModoOscuro` | Cumple |
+
+Las pruebas de adaptabilidad fuerzan el tamaño con `DeviceConfigurationOverride.ForcedSize` y el modo oscuro con `DeviceConfigurationOverride.DarkMode`. Comprueban que cada botón es alcanzable (`performScrollTo` y `assertIsDisplayed`) y que ningún texto visible termina en puntos suspensivos ni pierde líneas. Como solo simulan el tamaño dentro de la ventana de la prueba, se complementan con los pasos manuales siguientes.
+
+### Resultados de la última ejecución
+
+Ejecución del 2026-12-14 con `./gradlew test assembleDebug :app:connectedDebugAndroidTest`, en `Medium_Phone_API_37.0` (API 37) y Gradle 9.6.0:
+
+| Suite | Pruebas | Resultado |
+|---|---|---|
+| JVM (`:data` 136, `:ui` 75, `:utils` 29, `:app` 6) | 246 | Todas en verde |
+| Instrumentadas (`app/src/androidTest`) | 100 | Todas en verde |
+| `assembleDebug` | — | En verde |
+
+### Pasos manuales en tres dispositivos
+
+Dispositivos de la sección 1 (`Small_Phone`, `Medium_Phone_API_37.0` y `Medium_Tablet`), cada uno en vertical y en horizontal (ver "Preparación" para rotar y activar el modo oscuro). Instala con `./gradlew installDebug`.
+
+| # | Escenario | Pasos | Resultado esperado |
+|---|---|---|---|
+| A | Navegación entre pantallas | En Inicio toca Pedidos, Clientes, Productos y Repartidores; vuelve con la flecha atrás o el botón atrás del sistema. | Cada botón abre su pantalla y la flecha atrás regresa a Inicio. |
+| B | Compartir y correo | En Pedidos toca "Compartir" en una tarjeta; abre el detalle y toca "Enviar por correo". | Aparece el selector de aplicaciones y la app de correo con el asunto "Pedido #id". Sin app de correo, un Snackbar avisa. |
+| C | Enlace externo | `adb shell am start -a android.intent.action.VIEW -d "pizzeriaapp://pedido/1"` con la app cerrada. | Se muestra el detalle del pedido 1. Con `/999`, "Pedido no encontrado" y "Volver a Inicio". |
+| D | Seguimiento en segundo plano | En Pedidos, "Actualizar" en un pedido listo; pulsa Inicio del sistema. | Llega "Tu pedido #id va en camino" y, 20 s después, "Tu pedido #id llegó". El servicio se detiene. |
+| E | Exportar pedidos | En Pedidos toca "Exportar pedidos". | Aparece el selector con un CSV de una fila por pedido. |
+| F | Adaptabilidad | En cada dispositivo y orientación, recorre Inicio, Pedidos y Repartidores. | Todos los botones son alcanzables y ningún texto queda cortado; en la tablet el contenido queda centrado (máximo 840 dp). |
+| G | Modo oscuro | `adb shell cmd uimode night yes` y recorre Inicio. | Todo el contenido se ve con contraste suficiente. |
+
+### Comandos de evidencia
+
+| Qué comprueba | Comando | Resultado esperado |
+|---|---|---|
+| Enlace externo | `adb shell am start -a android.intent.action.VIEW -d "pizzeriaapp://pedido/1"` | Se abre el detalle del pedido 1 |
+| Aviso de Wi-Fi (receiver dinámico) | `adb shell svc wifi disable && adb shell svc wifi enable` | Notificación "Wi-Fi conectado: pedidos sincronizados (N)" en `adb shell dumpsys notification --noredact` |
+| Servicio activo | `adb shell dumpsys activity services cl.duoc.pizzeriaapp` | `OrderTrackingService` con `isForeground=true` mientras hay un pedido en camino |
+| Permiso del provider | `adb shell dumpsys package cl.duoc.pizzeriaapp \| grep -A3 READ_ORDERS` | Permiso `cl.duoc.pizzeriaapp.permission.READ_ORDERS` con `prot=signature` |
+| Provider protegido | `adb shell content query --uri content://cl.duoc.pizzeriaapp.provider/orders` | **Denegado**: `SecurityException: Permission Denial ... requires cl.duoc.pizzeriaapp.permission.READ_ORDERS` |
+
+Salida obtenida en `Medium_Phone_API_37.0` (API 37):
+
+```text
+$ adb shell am start -a android.intent.action.VIEW -d "pizzeriaapp://pedido/1"
+→ pantalla con "Pedido #1", "Cliente: Luis Rojas", "Fecha: 2026-11-05", "Productos: Pepperoni x2"
+$ adb shell am start -a android.intent.action.VIEW -d "pizzeriaapp://pedido/999"
+→ pantalla con "Pedido no encontrado" y "Volver a Inicio"
+$ adb shell dumpsys package cl.duoc.pizzeriaapp | grep -A3 READ_ORDERS
+  Permission [cl.duoc.pizzeriaapp.permission.READ_ORDERS] ...
+    sourcePackage=cl.duoc.pizzeriaapp
+    uid=10249 gids=[] type=0 prot=signature
+$ adb shell content query --uri content://cl.duoc.pizzeriaapp.provider/orders
+Error while accessing provider:cl.duoc.pizzeriaapp.provider
+java.lang.SecurityException: Permission Denial: reading cl.duoc.pizzeriaapp.provider.OrdersProvider uri content://cl.duoc.pizzeriaapp.provider/orders from pid=4716, uid=2000 requires cl.duoc.pizzeriaapp.permission.READ_ORDERS, or grantUriPermission()
+$ adb shell svc wifi disable && adb shell svc wifi enable   (tras abrir la app)
+→ notificación "Wi-Fi conectado: pedidos sincronizados (3)"
+$ adb shell dumpsys activity services cl.duoc.pizzeriaapp   (con un pedido en camino y la app en segundo plano)
+  * ServiceRecord{... cl.duoc.pizzeriaapp/.service.OrderTrackingService ...}
+    isForeground=true foregroundId=1 types=0x00000001 ...
+notificaciones: "Siguiendo 2 pedidos en camino", "Tu pedido #2 va en camino"
+```
+
+Estos comandos se ejecutaron solo en el teléfono mediano. Los pasos manuales A a G en el teléfono pequeño y la tablet siguen pendientes de ejecutar a mano; las pruebas automáticas de tamaño cubren su contenido, no el aspecto en pantalla.
+
+---
+
+## Validación manual de animaciones, menú y progreso
 
 ## Build validada
+
+> **Navegación anterior:** esta validación y sus capturas se hicieron cuando la app navegaba con una barra inferior y un riel lateral, que ya no existen: hoy cada pantalla es una Activity, se abre desde los botones de Inicio o desde el menú ⋮ y se cierra con la flecha atrás. Los casos 2 y 10 de la sección 2 se reescribieron para la navegación actual y deben repetirse; las capturas 09, 10b y 11 muestran la navegación anterior.
 
 La validación se hizo el 2026-11-29 sobre el commit `bfe403c`, con una build `debug` (latencia simulada de 1200 ms en lecturas y 600 ms en escrituras) y Gradle 9.6.0. Los dispositivos están en la sección 1.
 
@@ -47,7 +142,7 @@ Además se probaron los tres dispositivos en horizontal y el modo oscuro en los 
 | # | Caso | Pasos |
 |---|---|---|
 | 1 | Fade In escalonado al iniciar, sin repetirse al rotar | Cierra la app (`adb shell am force-stop cl.duoc.pizzeriaapp`) y ábrela. Observa Inicio. Rota el dispositivo y vuelve a vertical. |
-| 2 | Fade Out / Fade In entre pantallas | Toca Clientes, Productos y Pedidos en la barra (o el riel). Luego abre el menú (⋮) y elige "Ver clientes". |
+| 2 | Fade Out / Fade In entre pantallas | Desde Inicio toca Clientes, Productos y Pedidos, volviendo con la flecha atrás entre una y otra. Luego abre el menú (⋮) y elige "Ver clientes". |
 | 3 | Menú desplegable | Toca ⋮: se ven 8 opciones con íconos en 4 grupos. Toca fuera o usa Atrás para cerrarlo. Elige "Nuevo pedido" y luego "Ver pedidos". Revisa la marca ✓. |
 | 4 | Progreso de carga y de resumen | Abre la app en frío y observa la tarjeta de resumen. Luego elige "Actualizar resumen" en el menú. |
 | 5 | Progreso lineal y botones deshabilitados | Menú > "Registrar cliente". Completa nombre, dirección y teléfono (por ejemplo `569123456789`) y toca "Registrar". Luego menú > "Nuevo pedido": elige cliente y producto, toca "Agregar" y luego "Confirmar pedido". |
@@ -55,7 +150,7 @@ Además se probaron los tres dispositivos en horizontal y el modo oscuro en los 
 | 7 | Rendimiento | Con el perfil de GPU activo, recorre los 5 destinos, abre el menú dos veces y actualiza el resumen. |
 | 8 | Error de la tarjeta de resumen | No hay forma de forzar un fallo desde la app. Se cubre con `MainViewModelTest` y `SummaryRetryTest`, y la tarjeta se ve en la vista previa `HomeScreenErrorPreview` de Android Studio. |
 | 9 | Modo oscuro | Activa el modo oscuro (`adb shell cmd uimode night yes`) y recorre Inicio, el menú (⋮), un formulario y el progreso (menú > "Actualizar resumen"). |
-| 10 | Horizontal | Rota el dispositivo (ver Preparación), abre Inicio y revisa el riel, la barra superior y el menú. |
+| 10 | Horizontal | Rota el dispositivo (ver Preparación), abre Inicio y revisa la barra superior, los botones de acceso (4 columnas con 600 dp o más) y el menú. |
 
 ## 3. Resultados
 
@@ -97,29 +192,29 @@ La columna "Ajuste realizado" indica el ajuste de la sección 4 que resolvió un
 
 ## 4. Ajustes realizados
 
-### Fase 1: estado de navegación y transiciones fade
+### Estado de navegación y transiciones fade
 
 | Problema | Causa | Solución |
 |---|---|---|
 | La prueba de la entrada de Inicio no podía comprobar que un bloque aún no se veía. | `assertIsNotDisplayed` ignora el alpha: un bloque con alpha 0 cuenta como visible. | Cada bloque expone la propiedad semántica `HomeEntranceVisible` (transición terminada y visible) y una etiqueta `home_entrance_<i>`, y la prueba usa esa propiedad (`view/home/HomeScreen.kt`). |
 | La prueba de la transición entre pantallas fallaba al avanzar el reloj `MEDIUM + 16 ms`. | La animación empieza en el frame siguiente al cambio de destino, no en el mismo. | `MotionTest` avanza un frame, luego `MEDIUM` y luego otro frame. |
 
-### Fase 2: menú desplegable
+### Menú desplegable
 
 | Problema | Causa | Solución |
 |---|---|---|
 | Al elegir una opción, la marca ✓ saltaba a esa opción mientras el menú hacía Fade Out. | La marca se calculaba con el destino actual, que cambia antes de que termine la animación de cierre. | El menú guarda el destino con que se abrió (`openedOn`, `rememberSaveable`) y marca según ese destino (`PizzeriaTopBar.kt`). |
-| En un teléfono en horizontal, el riel cortaba "Conceptos". | El alto útil (unos 330 dp) no alcanza para cinco destinos con etiqueta. | Los destinos del riel se pueden desplazar (`verticalScroll` en `DestinationNavigation.kt`). En la fase 4 se completó con el ajuste 1. |
-| Las pruebas encontraban dos nodos con el texto "Pedidos". | Desde la fase 2, el título de la barra superior repite el nombre del destino. | Cada destino de la barra o el riel tiene la etiqueta `destination_<nombre>` y las pruebas la usan (`destinationTag`). |
+| En un teléfono en horizontal, el riel cortaba "Conceptos". | El alto útil (unos 330 dp) no alcanza para cinco destinos con etiqueta. | Los destinos del riel se pueden desplazar (`verticalScroll` en `DestinationNavigation.kt`). Después se completó con el ajuste 1 de la validación en dispositivos. |
+| Las pruebas encontraban dos nodos con el texto "Pedidos". | Desde que existe el menú, el título de la barra superior repite el nombre del destino. | Cada destino de la barra o el riel tiene la etiqueta `destination_<nombre>` y las pruebas la usan (`destinationTag`). |
 
-### Fase 3: indicadores de progreso
+### Indicadores de progreso
 
 | Problema | Causa | Solución |
 |---|---|---|
 | Al aparecer la barra lineal, todo el contenido bajaba unos 22 dp y subía al terminar. | La barra estaba dentro del `topBar` del Scaffold, que cambiaba de alto. | La barra se superpone al borde superior del contenido, en un `Box` alineado arriba con fondo opaco (`PizzeriaApp.kt`, `ProgressIndicators.kt`). |
 | Durante la carga inicial, Inicio decía "Aún no hay pedidos". | La lista de pedidos está vacía hasta que termina la carga. | El aviso se muestra solo cuando ya hay un resumen, es decir, cuando la carga terminó (`view/home/HomeScreen.kt`). |
 
-### Fase 4: validación en dispositivos
+### Validación en dispositivos
 
 | # | Problema | Causa | Solución |
 |---|---|---|---|
@@ -184,7 +279,7 @@ Las rutas de código son relativas a `ui/src/main/java/cl/duoc/pizzeriaapp/ui/`,
 | DropdownMenu con navegación e íconos | Cumple | `navigation/PizzeriaTopBar.kt` → `PizzeriaMenu`, `MenuOptionItem`. `navigation/MenuOption.kt` → `menuOptions()`, `currentMenuOption()`. `navigation/ScrollToSectionEffect.kt` → desplazamiento a la sección. | `MenuTest` (8 opciones, opción actual, navegación, Atrás). `MenuOptionsTest` (ids, destinos, secciones, grupos y opción actual). | 03, 04, 10 |
 | Progress Indicator con mensajes y manejo de estado asíncrono | Cumple | `state/LoadingState.kt`, `state/ProgressTracker.kt` y `viewmodel/MainViewModel.kt` (`SummaryCardState.Error`). `components/ProgressIndicators.kt` → `ProgressBanner`, `rememberDelayedLoading`. `view/home/HomeScreen.kt` → `SummaryCard` (progreso, error con "Reintentar" y resumen). | `ProgressTrackerTest` (concurrencia, operación repetida). `MainViewModelTest` (carga, fallo → error → reintento). `ProgressTest` (los tres mensajes en la interfaz y el botón deshabilitado). `SummaryRetryTest` (botón "Reintentar"). | 05, 06, 07 |
 | Integración coherente | Cumple | `navigation/PizzeriaApp.kt` → los ViewModels (`AppNavigationViewModel` para el destino) como fuente de verdad. La barra, el riel y el menú usan `navigateTo`, y los indicadores se derivan de `AppNavigationViewModel.loadingState`. Todas las duraciones salen de `MotionTokens`. | `PizzeriaAppTest` (registrar un cliente actualiza Inicio). `AppNavigationViewModelTest` (destino y sección sobreviven a la recreación). | 02, 04, 08 |
-| Pruebas en varios dispositivos con ajustes documentados | Cumple | Ajustes 1 a 5 de la fase 4: `navigation/DestinationNavigation.kt`, `orders/OrdersScreen.kt`, `motion/MotionTokens.kt`, `navigation/PizzeriaApp.kt`, `app/src/androidTest/.../SlowLatencyRule.kt`. | 14/14 pruebas instrumentadas en el teléfono pequeño, el mediano y la tablet con `bfe403c` (reportes en `evidencias/reportes/`). | 09, 10b, 10c, 10d, 11 y los reportes, más esta matriz (secciones 3 y 4). Cubre horizontal y modo oscuro en los tres dispositivos. |
+| Pruebas en varios dispositivos con ajustes documentados | Cumple | Ajustes 1 a 5 de la validación en dispositivos: `navigation/DestinationNavigation.kt`, `orders/OrdersScreen.kt`, `motion/MotionTokens.kt`, `navigation/PizzeriaApp.kt`, `app/src/androidTest/.../SlowLatencyRule.kt`. | 14/14 pruebas instrumentadas en el teléfono pequeño, el mediano y la tablet con `bfe403c` (reportes en `evidencias/reportes/`). | 09, 10b, 10c, 10d, 11 y los reportes, más esta matriz (secciones 3 y 4). Cubre horizontal y modo oscuro en los tres dispositivos. |
 | Entrega completa con documentación y capturas | Cumple | `README.md` → "Experiencia de usuario". `docs/TESTING.md` (este documento). `docs/evidencias/`. | `./gradlew test` (191) y `./gradlew assembleDebug` en verde. | 01 a 11 y los reportes, con GIF de las animaciones |
 
 ## 8. Independencia de `:data` y `:utils`

@@ -281,7 +281,7 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `./gradlew :data:test` | 136 pruebas de `:data` |
 | `./gradlew :ui:testDebugUnitTest` | 75 pruebas de `:ui` |
 | `./gradlew :app:testDebugUnitTest` | 6 pruebas de `:app` (decisiones puras del aviso de Wi-Fi y del permiso de notificaciones) |
-| `./gradlew connectedDebugAndroidTest` | 84 pruebas de UI (36 de flujo y de Activities, 19 de componentes —provider, servicio, receivers y notificaciones— y 29 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew connectedDebugAndroidTest` | 100 pruebas de UI (36 de flujo y de Activities, 19 de componentes —provider, servicio, receivers y notificaciones—, 8 de intents y de integración y 37 de pantallas y adaptabilidad) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 | `./gradlew :data:jacocoTestReport` | Cobertura de `:data` (`data/build/reports/jacoco/test/html/index.html`) |
 | `./gradlew :ui:createDebugUnitTestCoverageReport` | Cobertura de `:ui` (`ui/build/reports/coverage/test/debug/index.html`) |
@@ -405,13 +405,13 @@ Las capturas y grabaciones están en [`docs/evidencias/`](docs/evidencias/). Cad
 |---|---|
 | <img src="docs/evidencias/06-progreso-generando-resumen.png" alt="Indicador circular con Generando resumen..." width="260"> | <img src="docs/evidencias/07-progreso-registrando-cliente.png" alt="Barra lineal con Registrando cliente..." width="260"> |
 
-Tablet en horizontal, con el riel lateral, y en modo oscuro:
+Capturas de la validación en dispositivos, hechas con la navegación anterior (barra inferior y riel lateral, hoy reemplazados por Activities y los botones de Inicio). Tablet en horizontal y en modo oscuro:
 
-| Riel lateral | Modo oscuro |
+| Tablet horizontal (navegación anterior) | Modo oscuro |
 |---|---|
 | <img src="docs/evidencias/09-tablet-navigation-rail.png" alt="Tablet en horizontal con riel de navegación" width="420"> | <img src="docs/evidencias/10b-tablet-modo-oscuro-inicio.png" alt="Tablet en modo oscuro, Inicio" width="420"> |
 
-Teléfono pequeño en horizontal, con el riel compacto (la etiqueta solo en el destino seleccionado):
+Teléfono pequeño en horizontal (navegación anterior, con riel compacto):
 
 <img src="docs/evidencias/11-telefono-horizontal-riel.png" alt="Teléfono pequeño en horizontal con el riel compacto" width="520">
 
@@ -577,7 +577,37 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 ### Otros
 
 - **Desugaring:** no hace falta, porque el `minSdk` es 26 y `java.time` está disponible desde esa versión.
-- **Íconos:** vienen de `material-icons-extended`, cuya versión fija el BOM de Compose (1.7.8). Los usan la barra, el riel y el menú.
+- **Íconos:** vienen de `material-icons-extended`, cuya versión fija el BOM de Compose (1.7.8). Los usan los botones de Inicio y el menú.
+
+### Activities e intents
+
+```text
+                      ┌────────────────────────────┐
+   enlace externo     │ MainActivity (Inicio)      │◄──── flecha atrás / "Volver a Inicio"
+ pizzeriaapp://pedido │ MAIN / LAUNCHER, singleTop │      (parentActivityName)
+        │             └──┬─────┬──────┬──────┬─────┘
+        │      explícito │     │      │      │
+        │       ┌────────▼┐ ┌──▼─────┐ ┌────▼─────┐ ┌───▼────────┐
+        │       │ Orders  │ │Customers│ │ Products │ │ Delivery   │
+        │       └───┬─────┘ └────────┘ └──────────┘ └────────────┘
+        │           │ explícito (id del pedido)
+        │     ┌─────▼──────────────────┐   implícito: ACTION_SEND (selector)
+        └────►│ OrderDetailActivity    ├──►           ACTION_SENDTO mailto:
+              │ VIEW/DEFAULT/BROWSABLE │
+              └────────────────────────┘
+   Notificación de un pedido ──► PendingIntent explícito ──► OrderDetailActivity
+```
+
+| Intent | Tipo | Origen → destino | Datos | Cómo se prueba |
+|---|---|---|---|---|
+| `AppIntents.orders / customers / products / delivery` | Explícito | Botones de Inicio y menú ⋮ → `OrdersActivity`, `CustomersActivity`, `ProductsActivity`, `DeliveryActivity` | Extra `EXTRA_SECTION` (sección a la que desplazarse) | `IntentsTest`, `AppIntentsTest` |
+| `AppIntents.orderDetail` | Explícito | Tarjeta de un pedido → `OrderDetailActivity` | Extra `EXTRA_ORDER_ID` | `IntentsTest`, `AppIntentsTest` |
+| `AppIntents.home` | Explícito | Menú ⋮, "Volver a Inicio" → `MainActivity` (`CLEAR_TOP`, `SINGLE_TOP`) | Extra `EXTRA_REFRESH` | `AppIntentsTest`, `MenuTest` |
+| `AppIntents.share` | Implícito | "Compartir" (listado y detalle) → selector del sistema | `ACTION_SEND`, `text/plain`, texto del pedido (también el CSV de "Exportar pedidos") | `IntentsTest`, `AppIntentsTest` |
+| `AppIntents.email` | Implícito | "Enviar por correo" → app de correo | `ACTION_SENDTO`, `mailto:`, asunto y cuerpo | `IntentsTest`, `AppIntentsTest` |
+| Filtro de enlace | Filtro (`VIEW`, `DEFAULT`, `BROWSABLE`) | Otra app o `adb` → `OrderDetailActivity` | `pizzeriaapp://pedido/{id}` | `OrderDetailActivityTest`, `OrderIdResolverTest` |
+| `NotificationHelper.orderDetailPendingIntent` | Explícito (`PendingIntent` inmutable) | Notificación de un pedido → `OrderDetailActivity` con Inicio como padre | Extra `EXTRA_ORDER_ID` | `OrderTrackingServiceTest` |
+| `OrderEvents.intent` | Broadcast explícito | `PizzeriaApplication` → `OrderEventsReceiver` | Acción `ORDER_STATUS_CHANGED`, id y estados | `OrderTrackingServiceTest` |
 
 ### Componentes de Android
 

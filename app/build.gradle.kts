@@ -54,6 +54,8 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
+    // Verifica los Intents que lanzan las Activities (intended / intending) sin abrir apps reales.
+    androidTestImplementation(libs.androidx.espresso.intents)
     androidTestImplementation(libs.androidx.junit)
     // SummaryRetryTest construye la tarjeta de resumen con tipos de :data (PizzeriaSummary).
     androidTestImplementation(project(":data"))
