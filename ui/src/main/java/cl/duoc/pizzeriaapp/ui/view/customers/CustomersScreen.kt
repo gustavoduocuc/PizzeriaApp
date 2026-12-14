@@ -54,10 +54,11 @@ fun CustomersScreen(
     onRegister: () -> Unit,
     modifier: Modifier = Modifier,
     section: ScreenSection = ScreenSection.TOP,
-    onSectionShown: () -> Unit = {}
+    onSectionShown: () -> Unit = {},
+    sectionRequestId: Int = 0
 ) {
     val listState = rememberLazyListState()
-    ScrollToSectionEffect(listState, section, onSectionShown)
+    ScrollToSectionEffect(listState, section, onSectionShown, sectionRequestId)
     LazyColumn(
         modifier = modifier,
         state = listState,

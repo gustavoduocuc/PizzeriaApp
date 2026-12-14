@@ -4,38 +4,55 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
-import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.R
+import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
+import cl.duoc.pizzeriaapp.ui.navigation.MenuOption
+import cl.duoc.pizzeriaapp.ui.navigation.PizzeriaScreenScaffold
+import cl.duoc.pizzeriaapp.ui.navigation.SectionRequest
+import cl.duoc.pizzeriaapp.ui.viewmodel.AppShellViewModel
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.ui.viewmodel.RegistrationViewModel
 
-/** Conecta [OrdersScreen] con [RegistrationViewModel]. */
+/** Conecta [OrdersScreen] con [RegistrationViewModel] dentro del armazón común, con flecha atrás ([onBack]); [sectionRequest] indica a qué sección desplazarse. */
 @Composable
 fun OrdersRoute(
-    viewModel: RegistrationViewModel,
-    section: ScreenSection,
-    onSectionShown: () -> Unit,
-    modifier: Modifier = Modifier
+    sectionRequest: SectionRequest,
+    onMenuOption: (MenuOption) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: RegistrationViewModel = viewModel(factory = RegistrationViewModel.Factory),
+    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory)
 ) {
     val customers by viewModel.customers.observeAsState(emptyList())
     val products by viewModel.products.observeAsState(emptyList())
     val orders by viewModel.orders.observeAsState(emptyList())
     val form by viewModel.orderForm.observeAsState(OrderFormUiState())
-    OrdersScreen(
-        customers = customers,
-        products = products,
-        orders = orders,
-        form = form,
-        onCustomerSelected = viewModel::onCustomerSelected,
-        onDateChanged = viewModel::onDateChanged,
-        onProductSelected = viewModel::onProductSelected,
-        onQuantityChanged = viewModel::onQuantityChanged,
-        onNotesChanged = viewModel::onNotesChanged,
-        onAddToCart = viewModel::onAddToCartClicked,
-        onRemoveFromCart = viewModel::onRemoveFromCartClicked,
-        onConfirm = viewModel::onConfirmOrderClicked,
-        onAdvanceStatus = viewModel::onAdvanceStatusClicked,
-        modifier = modifier,
-        section = section,
-        onSectionShown = onSectionShown
-    )
+    PizzeriaScreenScaffold(
+        title = stringResource(R.string.screen_orders),
+        destination = AppDestination.ORDERS,
+        onMenuOption = onMenuOption,
+        onBack = onBack,
+        shell = shell
+    ) {
+        OrdersScreen(
+            customers = customers,
+            products = products,
+            orders = orders,
+            form = form,
+            onCustomerSelected = viewModel::onCustomerSelected,
+            onDateChanged = viewModel::onDateChanged,
+            onProductSelected = viewModel::onProductSelected,
+            onQuantityChanged = viewModel::onQuantityChanged,
+            onNotesChanged = viewModel::onNotesChanged,
+            onAddToCart = viewModel::onAddToCartClicked,
+            onRemoveFromCart = viewModel::onRemoveFromCartClicked,
+            onConfirm = viewModel::onConfirmOrderClicked,
+            onAdvanceStatus = viewModel::onAdvanceStatusClicked,
+            modifier = modifier,
+            section = sectionRequest.section,
+            sectionRequestId = sectionRequest.id
+        )
+    }
 }

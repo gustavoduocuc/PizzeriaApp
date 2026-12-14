@@ -5,7 +5,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.AddShoppingCart
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
@@ -60,10 +59,6 @@ private val MENU_OPTIONS = listOf(
     MenuOption(
         "refresh_summary", R.string.menu_refresh_summary, Icons.Filled.Refresh, MenuGroup.GENERAL,
         NavigationTarget(AppDestination.HOME), refreshesData = true
-    ),
-    MenuOption(
-        "kotlin_concepts", R.string.menu_kotlin_concepts, Icons.Filled.Info, MenuGroup.GENERAL,
-        NavigationTarget(AppDestination.CONCEPTS)
     )
 )
 

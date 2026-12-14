@@ -37,6 +37,7 @@ import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 import cl.duoc.pizzeriaapp.ui.R
 import cl.duoc.pizzeriaapp.ui.components.BlockHeader
 import cl.duoc.pizzeriaapp.ui.motion.HOME_ENTRANCE_BLOCKS
+import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.motion.HomeEntranceEnter
 import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
 import cl.duoc.pizzeriaapp.ui.state.HomeUiState
@@ -60,8 +61,8 @@ const val HOME_ENTRANCE_TAG_PREFIX = "home_entrance_"
 val HomeEntranceVisible = SemanticsPropertyKey<Boolean>("HomeEntranceVisible")
 
 /**
- * Pestaña Inicio: saludo, tarjeta de resumen y últimos pedidos (del más reciente al más antiguo), según
- * [state]. El progreso de la tarjeta se muestra con el retraso anti-parpadeo; si la tarjeta está en error,
+ * Pantalla Inicio: encabezado (logotipo, saludo, texto y botones de acceso a cada sección, que llaman a
+ * [onNavigate]), tarjeta de resumen y últimos pedidos (del más reciente al más antiguo), según [state]. El progreso de la tarjeta se muestra con el retraso anti-parpadeo; si la tarjeta está en error,
  * muestra el botón "Reintentar", que llama a [onRetry].
  *
  * Si [animateEntrance] es true, los tres bloques aparecen con un Fade In escalonado y se llama a
@@ -72,6 +73,7 @@ fun HomeScreen(
     state: HomeUiState,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {},
+    onNavigate: (AppDestination) -> Unit = {},
     animateEntrance: Boolean = false,
     onEntranceStarted: () -> Unit = {}
 ) {
@@ -90,7 +92,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(key = "greeting") {
-            EntranceBlock(entranceStates, index = 0) { Greeting() }
+            EntranceBlock(entranceStates, index = 0) { HomeHeader(onNavigate) }
         }
         // Siempre presente, aunque el resumen aún no llegue, para que su bloque exista desde el primer frame.
         item(key = "summary") {
