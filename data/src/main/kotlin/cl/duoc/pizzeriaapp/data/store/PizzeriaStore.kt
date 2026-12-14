@@ -87,7 +87,7 @@ internal class PizzeriaStore(
             if (!initialDataLoaded) {
                 delay(latency.read)
                 createMenu().forEach { catalog.add(it) }
-                orderList += createPreloadedOrders(catalog.all.toList(), customerRegistry)
+                orderList += createPreloadedOrders(catalog.all.toList(), customerRegistry, deliveryPeople)
                 initialDataLoaded = true
                 publish()
             }

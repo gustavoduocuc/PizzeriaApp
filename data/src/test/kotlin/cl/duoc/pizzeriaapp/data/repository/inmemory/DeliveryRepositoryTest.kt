@@ -20,11 +20,20 @@ class DeliveryRepositoryTest {
     private suspend fun RepositoryFixture.deliveryPeople() = InMemoryDeliveryRepository(store).deliveryPeople.first()
 
     @Test
-    fun `al inicio aparecen los tres repartidores, Valentina no disponible y ninguno con pedido`() = runTest {
+    fun `al inicio aparecen los tres repartidores y Valentina lleva el pedido en camino`() = runTest {
         val people = loadedFixture().deliveryPeople()
         assertEquals(listOf("Carlos", "Valentina", "Matías"), people.map { it.name })
         assertEquals(listOf(true, false, true), people.map { it.isAvailable })
-        people.forEach { assertNull(it.order) }
+        assertEquals(listOf<Int?>(null, 3, null), people.map { it.order?.id })
+    }
+
+    @Test
+    fun `entregar el pedido precargado libera a Valentina`() = runTest {
+        val fixture = loadedFixture()
+        fixture.orders.markDelivered(3).value()
+        val valentina = fixture.deliveryPeople().first { it.name == "Valentina" }
+        assertEquals(true, valentina.isAvailable)
+        assertNull(valentina.order)
     }
 
     @Test
@@ -57,6 +66,6 @@ class DeliveryRepositoryTest {
         val order = fixture.orders.create(fixture.luis(), listOf(fixture.product("Pepperoni")), date, null).value()
         fixture.orders.cancel(order.id).value()
         assertEquals(listOf(true, false, true), fixture.deliveryPeople().map { it.isAvailable })
-        fixture.deliveryPeople().forEach { assertNull(it.order) }
+        assertEquals(listOf<Int?>(null, 3, null), fixture.deliveryPeople().map { it.order?.id })
     }
 }
