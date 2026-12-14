@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -45,6 +50,7 @@ import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
 import cl.duoc.pizzeriaapp.ui.state.CartLineUi
 import cl.duoc.pizzeriaapp.ui.state.OrderField
 import cl.duoc.pizzeriaapp.ui.state.canAdvance
+import cl.duoc.pizzeriaapp.ui.state.canCancel
 import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.ui.navigation.ScrollToSectionEffect
 import cl.duoc.pizzeriaapp.ui.components.OptionSelector
@@ -59,6 +65,16 @@ const val ORDER_QUANTITY_FIELD_TAG = "order_quantity_field"
 const val ADD_TO_CART_BUTTON_TAG = "add_to_cart_button"
 const val CONFIRM_ORDER_BUTTON_TAG = "confirm_order_button"
 
+/** Etiquetas de pruebas de la tarjeta de un pedido y de sus botones, según el id del pedido. */
+fun orderCardTag(orderId: Int) = "order_card_$orderId"
+fun orderAdvanceTag(orderId: Int) = "order_advance_$orderId"
+fun orderCancelTag(orderId: Int) = "order_cancel_$orderId"
+fun orderShareTag(orderId: Int) = "order_share_$orderId"
+
+/** Etiquetas de pruebas del diálogo de confirmación de cancelación. */
+const val CANCEL_DIALOG_CONFIRM_TAG = "cancel_dialog_confirm"
+const val CANCEL_DIALOG_DISMISS_TAG = "cancel_dialog_dismiss"
+
 /**
  * Pestaña Pedidos: formulario de pedido con carrito y vista previa de totales, y la lista de pedidos
  * (del más reciente al más antiguo) con el botón para avanzar su estado. El estado del formulario, el carrito
@@ -66,7 +82,8 @@ const val CONFIRM_ORDER_BUTTON_TAG = "confirm_order_button"
  *
  * Si [section] es el formulario o el listado, la pantalla se desplaza hasta él y llama a [onSectionShown].
  * Mientras un pedido se procesa o se actualiza ([OrderFormUiState.busy]), los botones de envío están
- * deshabilitados.
+ * deshabilitados. Cada tarjeta abre el detalle con [onOpenDetail]; "Cancelar" pide confirmación en un diálogo
+ * y solo llama a [onCancel] si el usuario confirma.
  */
 @Composable
 fun OrdersScreen(
@@ -83,6 +100,9 @@ fun OrdersScreen(
     onRemoveFromCart: (product: Product) -> Unit,
     onConfirm: () -> Unit,
     onAdvanceStatus: (orderId: Int) -> Unit,
+    onCancel: (orderId: Int) -> Unit,
+    onShare: (order: OrderSnapshot) -> Unit,
+    onOpenDetail: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {},
@@ -90,6 +110,17 @@ fun OrdersScreen(
 ) {
     val listState = rememberLazyListState()
     ScrollToSectionEffect(listState, section, onSectionShown, sectionRequestId)
+    var pendingCancelId by rememberSaveable { mutableStateOf<Int?>(null) }
+    pendingCancelId?.let { orderId ->
+        CancelOrderDialog(
+            orderId = orderId,
+            onConfirm = {
+                pendingCancelId = null
+                onCancel(orderId)
+            },
+            onDismiss = { pendingCancelId = null }
+        )
+    }
     LazyColumn(
         modifier = modifier,
         state = listState,
@@ -113,7 +144,14 @@ fun OrdersScreen(
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.orders_list_title)) }
         items(orders, key = { it.id }) { order ->
-            OrderCard(order, onAdvanceStatus = { onAdvanceStatus(order.id) }, busy = form.busy)
+            OrderCard(
+                order = order,
+                onAdvanceStatus = { onAdvanceStatus(order.id) },
+                onCancel = { pendingCancelId = order.id },
+                onShare = { onShare(order) },
+                onClick = { onOpenDetail(order.id) },
+                busy = form.busy
+            )
         }
     }
 }
@@ -251,34 +289,90 @@ fun TotalsPreview(totals: OrderTotals, taxPercent: Int, modifier: Modifier = Mod
 }
 
 /**
- * Tarjeta de un pedido con sus datos y el botón para avanzar su estado (deshabilitado si ya está en camino
- * o si hay una operación de pedidos en curso, [busy]).
+ * Tarjeta de un pedido: el cliente como título y, como descripción, el estado, el total y la fecha, más los
+ * productos y el repartidor. Tocarla llama a [onClick]. "Actualizar" avanza el estado y "Cancelar" lo cancela
+ * (cada uno solo si el estado lo permite y no hay una operación de pedidos en curso, [busy]); "Compartir"
+ * siempre está disponible.
  */
 @Composable
-fun OrderCard(order: OrderSnapshot, onAdvanceStatus: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
-    ElevatedCard(modifier = modifier.fillMaxWidth()) {
+fun OrderCard(
+    order: OrderSnapshot,
+    onAdvanceStatus: () -> Unit,
+    onCancel: () -> Unit,
+    onShare: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false
+) {
+    ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth().testTag(orderCardTag(order.id))) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = order.customerName, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(R.string.order_title, order.id, order.date.toString()),
-                style = MaterialTheme.typography.titleMedium
+                text = stringResource(
+                    R.string.order_card_description, order.status.label, formatAmount(order.total), order.date.toString()
+                ),
+                style = MaterialTheme.typography.bodyLarge
             )
-            Text(text = order.customerName, style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(R.string.order_card_number, order.id), style = MaterialTheme.typography.bodySmall)
             Text(text = order.products, style = MaterialTheme.typography.bodyMedium)
-            Text(text = stringResource(R.string.totals_total, formatAmount(order.total)), style = MaterialTheme.typography.bodyMedium)
-            Text(text = stringResource(R.string.order_status, order.status.label), style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = stringResource(R.string.order_delivery_person, order.deliveryPersonName ?: stringResource(R.string.unassigned)),
                 style = MaterialTheme.typography.bodyMedium
             )
-            OutlinedButton(
-                onClick = onAdvanceStatus,
-                enabled = order.canAdvance && !busy,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.advance_status_button))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                OrderActionButton(
+                    text = stringResource(R.string.update_order_button),
+                    onClick = onAdvanceStatus,
+                    enabled = order.canAdvance && !busy,
+                    modifier = Modifier.weight(1f).testTag(orderAdvanceTag(order.id))
+                )
+                OrderActionButton(
+                    text = stringResource(R.string.cancel_order_button),
+                    onClick = onCancel,
+                    enabled = order.canCancel && !busy,
+                    modifier = Modifier.weight(1f).testTag(orderCancelTag(order.id))
+                )
+                OrderActionButton(
+                    text = stringResource(R.string.share_button),
+                    onClick = onShare,
+                    enabled = true,
+                    modifier = Modifier.weight(1f).testTag(orderShareTag(order.id))
+                )
             }
         }
     }
+}
+
+@Composable
+private fun OrderActionButton(text: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = modifier
+    ) {
+        Text(text = text, maxLines = 1)
+    }
+}
+
+/** Diálogo que pide confirmar la cancelación del pedido [orderId]; cancelar es irreversible. */
+@Composable
+fun CancelOrderDialog(orderId: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.cancel_dialog_title, orderId)) },
+        text = { Text(stringResource(R.string.cancel_dialog_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag(CANCEL_DIALOG_CONFIRM_TAG)) {
+                Text(stringResource(R.string.cancel_dialog_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag(CANCEL_DIALOG_DISMISS_TAG)) {
+                Text(stringResource(R.string.cancel_dialog_dismiss))
+            }
+        }
+    )
 }
 
 @Preview(showBackground = true, heightDp = 1200)
@@ -295,7 +389,8 @@ fun OrdersScreenPreview() {
             ),
             form = OrderFormUiState(cart = cart, totals = calculateOrderTotals(cart.products(), LocalDate.of(2026, 11, 5))),
             onCustomerSelected = {}, onDateChanged = {}, onProductSelected = {}, onQuantityChanged = {},
-            onNotesChanged = {}, onAddToCart = {}, onRemoveFromCart = {}, onConfirm = {}, onAdvanceStatus = {}
+            onNotesChanged = {}, onAddToCart = {}, onRemoveFromCart = {}, onConfirm = {}, onAdvanceStatus = {},
+            onCancel = {}, onShare = {}, onOpenDetail = {}
         )
     }
 }

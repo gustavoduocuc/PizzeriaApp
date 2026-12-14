@@ -97,11 +97,31 @@
     <string name="order_status">Estado: %1$s</string>
     <string name="order_delivery_person">Repartidor: %1$s</string>
     <string name="unassigned">Sin asignar</string>
-    <string name="advance_status_button">Avanzar estado</string>
+    <string name="update_order_button">Actualizar</string>
+    <string name="cancel_order_button">Cancelar</string>
+    <string name="share_button">Compartir</string>
+    <string name="order_card_description">%1$s · %2$s · %3$s</string>
+    <string name="order_card_number">Pedido #%1$d</string>
+    <string name="cancel_dialog_title">¿Cancelar el pedido #%1$d?</string>
+    <string name="cancel_dialog_text">El pedido quedará cancelado y no se podrá reanudar.</string>
+    <string name="cancel_dialog_confirm">Cancelar pedido</string>
+    <string name="cancel_dialog_dismiss">Volver</string>
 
-    <!-- Repartidores y detalle (contenido mínimo; se completa en la Fase 3) -->
-    <string name="delivery_placeholder">El seguimiento de repartidores estará disponible pronto.</string>
-    <string name="order_detail_placeholder">Pedido #%1$d</string>
+    <!-- Repartidores y detalle de pedido -->
+    <string name="delivery_available">Disponible</string>
+    <string name="delivery_busy">Ocupado</string>
+    <string name="delivery_distance">Distancia: %1$s km</string>
+    <string name="delivery_assigned_order">Pedido #%1$d · %2$s</string>
+    <string name="delivery_no_order">Sin pedido asignado</string>
+    <string name="confirm_delivery_button">Confirmar entrega</string>
+    <string name="order_detail_title">Pedido #%1$d</string>
+    <string name="order_detail_date">Fecha: %1$s</string>
+    <string name="order_detail_customer">Cliente: %1$s</string>
+    <string name="order_detail_products">Productos: %1$s</string>
+    <string name="email_button">Enviar por correo</string>
+    <string name="email_subject">Pedido #%1$d</string>
+    <string name="order_not_found">Pedido no encontrado</string>
+    <string name="back_home_button">Volver a Inicio</string>
 
     <string name="promotional_label">Promocionable: %1$s</string>
 </resources>

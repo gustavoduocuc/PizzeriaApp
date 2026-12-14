@@ -111,6 +111,9 @@ class RegistrationViewModel(
         orderRepository.advanceStatus(orderId).report(messages, { UiMessage.OrderAdvanced(it.id, it.status) })
     }
 
+    /** Avisa con un mensaje que ninguna app puede atender la acción de compartir. */
+    fun onNoAppAvailable() = messages.show(UiMessage.NoAppAvailable)
+
     /** Cancela el pedido [orderId] (En preparación o Listo). */
     fun onCancelClicked(orderId: Int) = launch(CANCELLING_ORDER) {
         orderRepository.cancel(orderId).report(messages, { UiMessage.OrderCancelled(it.id) })

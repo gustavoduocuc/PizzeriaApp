@@ -47,9 +47,20 @@
             android:parentActivityName=".MainActivity" />
         <activity
             android:name=".OrderDetailActivity"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/screen_order_detail"
-            android:parentActivityName=".MainActivity" />
+            android:parentActivityName=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="pedido"
+                    android:scheme="pizzeriaapp" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>
