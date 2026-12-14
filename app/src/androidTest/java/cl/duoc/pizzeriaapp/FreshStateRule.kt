@@ -18,4 +18,6 @@ fun testContainer(): AppContainer =
 class FreshStateRule : ExternalResource() {
 
     override fun before() = testContainer().resetState()
+
+    override fun after() = OpenScreens.closeAll()
 }

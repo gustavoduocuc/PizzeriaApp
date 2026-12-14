@@ -2,7 +2,7 @@ package cl.duoc.pizzeriaapp
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -10,8 +10,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
-import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_ADDRESS_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_NAME_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_PHONE_FIELD_TAG
@@ -30,7 +28,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EndToEndTest {
 
-    private val composeRule = createAndroidComposeRule<MainActivity>()
+    private val composeRule = createEmptyComposeRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(FreshStateRule()).around(composeRule)
@@ -53,16 +51,18 @@ class EndToEndTest {
 
     @Test
     fun registrarClienteCrearPedidoConDosProductosYVerElResumenActualizado() {
+        val home = launchScreen<MainActivity>()
         waitForText("Clientes registrados: 3\nPedidos realizados: 3\nÚltimo cliente registrado: Pedro Soto")
 
-        composeRule.onNodeWithTag(destinationTag(AppDestination.CUSTOMERS)).performClick()
+        val customers = launchScreen<CustomersActivity>()
         composeRule.onNodeWithTag(CUSTOMER_NAME_FIELD_TAG).performTextInput("Ana Pérez")
         composeRule.onNodeWithTag(CUSTOMER_ADDRESS_FIELD_TAG).performTextInput("Av. Siempre Viva 742")
         composeRule.onNodeWithTag(CUSTOMER_PHONE_FIELD_TAG).performTextInput("569123456789")
         composeRule.onNodeWithTag(REGISTER_CUSTOMER_BUTTON_TAG).assertIsEnabled().performClick()
         waitForText("Cliente registrado: Ana Pérez")
 
-        composeRule.onNodeWithTag(destinationTag(AppDestination.ORDERS)).performClick()
+        customers.close()
+        val orders = launchScreen<OrdersActivity>()
         select("Cliente", "Ana Pérez")
         addToCart("Bebida 1.5L")
         addToCart("Vegetariana")
@@ -79,7 +79,9 @@ class EndToEndTest {
         waitForText("El carrito está vacío")
 
         val expected = "Clientes registrados: 4\nPedidos realizados: 4\nÚltimo cliente registrado: Ana Pérez"
-        composeRule.onNodeWithTag(destinationTag(AppDestination.HOME)).performClick()
+        orders.close()
+        home.close()
+        launchScreen<MainActivity>()
         waitForText(expected)
         composeRule.onNodeWithText(expected).assertIsDisplayed()
     }

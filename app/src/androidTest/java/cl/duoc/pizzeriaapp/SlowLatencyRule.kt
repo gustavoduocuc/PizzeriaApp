@@ -9,11 +9,14 @@ import org.junit.rules.ExternalResource
  * también reinicia el estado, así que reemplaza a [FreshStateRule] en las pruebas que la usan.
  */
 class SlowLatencyRule(
-    private val readMillis: Long = 4_000,
-    private val writeMillis: Long = 3_000
+    private val readMillis: Long = 8_000,
+    private val writeMillis: Long = 6_000
 ) : ExternalResource() {
 
     override fun before() = testContainer().overrideDebugLatency(readMillis, writeMillis)
 
-    override fun after() = testContainer().resetDebugLatency()
+    override fun after() {
+        OpenScreens.closeAll()
+        testContainer().resetDebugLatency()
+    }
 }

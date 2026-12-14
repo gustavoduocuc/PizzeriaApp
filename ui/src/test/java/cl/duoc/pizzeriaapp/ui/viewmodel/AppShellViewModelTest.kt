@@ -1,14 +1,10 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
-import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
-import cl.duoc.pizzeriaapp.ui.navigation.NavigationTarget
-import cl.duoc.pizzeriaapp.ui.navigation.ScreenSection
+import cl.duoc.pizzeriaapp.ui.fakes.FakeDataInitializer
 import cl.duoc.pizzeriaapp.ui.state.ProgressTracker
 import cl.duoc.pizzeriaapp.ui.state.UserMessages
-import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel.Companion.KEY_DESTINATION
-import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel.Companion.KEY_INTRO_PLAYED
-import cl.duoc.pizzeriaapp.ui.viewmodel.AppNavigationViewModel.Companion.KEY_SECTION
+import cl.duoc.pizzeriaapp.ui.viewmodel.AppShellViewModel.Companion.KEY_INTRO_PLAYED
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -22,63 +18,14 @@ import cl.duoc.pizzeriaapp.ui.state.LoadingState
 import cl.duoc.pizzeriaapp.ui.state.UiMessage
 import kotlinx.coroutines.CoroutineScope
 
-/** Pruebas de [AppNavigationViewModel]: navegación, sección, animación de entrada y restauración desde SavedStateHandle. */
-class AppNavigationViewModelTest : ViewModelTestBase() {
+/** Pruebas de [AppShellViewModel]: animación de entrada, progreso global y mensajes. */
+class AppShellViewModelTest : ViewModelTestBase() {
 
     private val progress = ProgressTracker()
     private val messages = UserMessages()
+    private val initializer = FakeDataInitializer()
 
-    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = AppNavigationViewModel(progress, messages, handle)
-
-    @Test
-    fun `sin estado guardado abre en Inicio`() {
-        assertEquals(NavigationTarget(AppDestination.HOME), viewModel().navigationTarget.value)
-    }
-
-    @Test
-    fun `navigateTo actualiza el destino y lo guarda en el handle`() {
-        val handle = SavedStateHandle()
-        val viewModel = viewModel(handle)
-        viewModel.navigateTo(NavigationTarget(AppDestination.ORDERS, ScreenSection.FORM))
-        assertEquals(NavigationTarget(AppDestination.ORDERS, ScreenSection.FORM), viewModel.navigationTarget.value)
-        assertEquals("ORDERS", handle.get<String>(KEY_DESTINATION))
-        assertEquals("FORM", handle.get<String>(KEY_SECTION))
-    }
-
-    @Test
-    fun `restaura el destino guardado`() {
-        val handle = SavedStateHandle(mapOf(KEY_DESTINATION to "ORDERS", KEY_SECTION to "LIST"))
-        assertEquals(NavigationTarget(AppDestination.ORDERS, ScreenSection.LIST), viewModel(handle).navigationTarget.value)
-    }
-
-    @Test
-    fun `un viewModel recreado con el mismo handle conserva el destino`() {
-        val handle = SavedStateHandle()
-        viewModel(handle).navigateTo(NavigationTarget(AppDestination.CONCEPTS))
-        assertEquals(NavigationTarget(AppDestination.CONCEPTS), viewModel(handle).navigationTarget.value)
-    }
-
-    @Test
-    fun `un destino guardado invalido vuelve a Inicio`() {
-        val handle = SavedStateHandle(mapOf(KEY_DESTINATION to "SETTINGS", KEY_SECTION to "LIST"))
-        assertEquals(NavigationTarget(AppDestination.HOME), viewModel(handle).navigationTarget.value)
-    }
-
-    @Test
-    fun `una seccion guardada invalida vuelve al inicio de la pantalla`() {
-        val handle = SavedStateHandle(mapOf(KEY_DESTINATION to "CUSTOMERS", KEY_SECTION to "FOOTER"))
-        assertEquals(NavigationTarget(AppDestination.CUSTOMERS), viewModel(handle).navigationTarget.value)
-    }
-
-    @Test
-    fun `onSectionShown conserva la pantalla y deja la seccion en TOP`() {
-        val handle = SavedStateHandle()
-        val viewModel = viewModel(handle)
-        viewModel.navigateTo(NavigationTarget(AppDestination.CUSTOMERS, ScreenSection.LIST))
-        viewModel.onSectionShown()
-        assertEquals(NavigationTarget(AppDestination.CUSTOMERS), viewModel.navigationTarget.value)
-        assertEquals("TOP", handle.get<String>(KEY_SECTION))
-    }
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) = AppShellViewModel(progress, messages, initializer, handle)
 
     @Test
     fun `la animacion de entrada se marca una vez y se restaura`() {
@@ -110,5 +57,22 @@ class AppNavigationViewModelTest : ViewModelTestBase() {
         viewModel.onMessageShown()
         advanceUntilIdle()
         assertEquals(null, message.value)
+    }
+
+    @Test
+    fun `ensureDataLoaded carga los datos iniciales una sola vez`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.ensureDataLoaded()
+        viewModel.ensureDataLoaded()
+        advanceUntilIdle()
+        assertEquals(1, initializer.loadCalls)
+    }
+
+    @Test
+    fun `si la carga inicial falla se muestra el mensaje de error`() = runTest(dispatcher) {
+        initializer.failLoad = true
+        val message = viewModel().apply { ensureDataLoaded() }.message.observe()
+        advanceUntilIdle()
+        assertTrue(message.value != null)
     }
 }
