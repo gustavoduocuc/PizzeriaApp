@@ -29,12 +29,17 @@
     <string name="progress_adding_product">Agregando producto...</string>
     <string name="progress_processing_order">Procesando pedido...</string>
     <string name="progress_updating_order_status">Actualizando estado del pedido...</string>
+    <string name="progress_cancelling_order">Cancelando pedido...</string>
+    <string name="progress_confirming_delivery">Confirmando entrega...</string>
 
     <!-- Inicio -->
     <string name="message_customer_registered">Cliente registrado: %1$s</string>
     <string name="message_product_added">Producto agregado: %1$s</string>
     <string name="message_order_created">Pedido #%1$d creado</string>
     <string name="message_order_status">Pedido #%1$d: %2$s</string>
+    <string name="message_order_cancelled">Pedido #%1$d cancelado</string>
+    <string name="message_order_delivered">Pedido #%1$d entregado</string>
+    <string name="message_no_app_available">No hay ninguna app disponible para esta acción</string>
     <string name="message_unexpected_error">No se pudo completar la operación</string>
 
     <string name="summary_title">Resumen</string>

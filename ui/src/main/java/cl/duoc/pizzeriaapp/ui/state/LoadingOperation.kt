@@ -11,5 +11,7 @@ enum class LoadingOperation(val showsInSummaryCard: Boolean = false) {
     REGISTERING_CUSTOMER,
     ADDING_PRODUCT,
     PROCESSING_ORDER,
-    UPDATING_ORDER_STATUS
+    UPDATING_ORDER_STATUS,
+    CANCELLING_ORDER,
+    CONFIRMING_DELIVERY
 }

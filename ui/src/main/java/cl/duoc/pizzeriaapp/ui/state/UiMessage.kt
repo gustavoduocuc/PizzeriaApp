@@ -17,6 +17,15 @@ sealed interface UiMessage {
     /** El pedido [orderId] avanzó a [status]. */
     data class OrderAdvanced(val orderId: Int, val status: OrderStatus) : UiMessage
 
+    /** Se canceló el pedido [orderId]. */
+    data class OrderCancelled(val orderId: Int) : UiMessage
+
+    /** Se entregó el pedido [orderId]. */
+    data class OrderDelivered(val orderId: Int) : UiMessage
+
+    /** Ninguna aplicación del dispositivo puede atender la acción de compartir o enviar por correo. */
+    data object NoAppAvailable : UiMessage
+
     /**
      * La acción falló. [reason] es el motivo que dio el Model (ya en español) o el texto de un error
      * inesperado; vacío si el error no tenía texto, y entonces la View muestra uno genérico.

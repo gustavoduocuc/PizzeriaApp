@@ -17,6 +17,7 @@ import cl.duoc.pizzeriaapp.ui.container.appContainer
 import cl.duoc.pizzeriaapp.ui.state.CustomerField
 import cl.duoc.pizzeriaapp.ui.state.CustomerFormUiState
 import cl.duoc.pizzeriaapp.ui.state.LoadingOperation
+import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.CANCELLING_ORDER
 import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.PROCESSING_ORDER
 import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.REGISTERING_CUSTOMER
 import cl.duoc.pizzeriaapp.ui.state.LoadingOperation.UPDATING_ORDER_STATUS
@@ -59,7 +60,7 @@ class RegistrationViewModel(
 
     /** Formulario de pedido con carrito y totales; `busy` mientras se procesa o se actualiza un pedido. */
     val orderForm: LiveData<OrderFormUiState> = combine(orderPresenter.state, progress.activeOperations) { form, active ->
-        form.copy(busy = PROCESSING_ORDER in active || UPDATING_ORDER_STATUS in active)
+        form.copy(busy = PROCESSING_ORDER in active || UPDATING_ORDER_STATUS in active || CANCELLING_ORDER in active)
     }.asLiveData()
 
     fun onNameChanged(value: String) = customerPresenter.onChanged(CustomerField.NAME, value)
@@ -108,6 +109,11 @@ class RegistrationViewModel(
     /** Avanza el pedido [orderId] al siguiente estado. */
     fun onAdvanceStatusClicked(orderId: Int) = launch(UPDATING_ORDER_STATUS) {
         orderRepository.advanceStatus(orderId).report(messages, { UiMessage.OrderAdvanced(it.id, it.status) })
+    }
+
+    /** Cancela el pedido [orderId] (En preparación o Listo). */
+    fun onCancelClicked(orderId: Int) = launch(CANCELLING_ORDER) {
+        orderRepository.cancel(orderId).report(messages, { UiMessage.OrderCancelled(it.id) })
     }
 
     private fun launch(operation: LoadingOperation, block: suspend () -> Unit) =

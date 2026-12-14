@@ -22,6 +22,15 @@ class StateRulesTest {
     }
 
     @Test
+    fun `solo un pedido que no salió a reparto se puede cancelar`() {
+        assertTrue(snapshot(1, OrderStatus.IN_PREPARATION).canCancel)
+        assertTrue(snapshot(1, OrderStatus.READY).canCancel)
+        assertFalse(snapshot(1, OrderStatus.ON_THE_WAY).canCancel)
+        assertFalse(snapshot(1, OrderStatus.DELIVERED).canCancel)
+        assertFalse(snapshot(1, OrderStatus.CANCELLED).canCancel)
+    }
+
+    @Test
     fun `sin clientes no hay ultimo cliente`() {
         assertNull(SummaryCardState.Content(PizzeriaSummary(0, 0, null)).lastCustomerName)
         assertNull(SummaryCardState.Content(PizzeriaSummary(0, 2, "Ana")).lastCustomerName)

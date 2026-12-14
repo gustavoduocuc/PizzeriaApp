@@ -20,6 +20,8 @@ val LoadingOperation.messageRes: Int
         LoadingOperation.ADDING_PRODUCT -> R.string.progress_adding_product
         LoadingOperation.PROCESSING_ORDER -> R.string.progress_processing_order
         LoadingOperation.UPDATING_ORDER_STATUS -> R.string.progress_updating_order_status
+        LoadingOperation.CANCELLING_ORDER -> R.string.progress_cancelling_order
+        LoadingOperation.CONFIRMING_DELIVERY -> R.string.progress_confirming_delivery
     }
 
 /** Texto del mensaje de resultado para el Snackbar. */
@@ -29,5 +31,8 @@ fun UiMessage.asText(): String = when (this) {
     is UiMessage.ProductAdded -> stringResource(R.string.message_product_added, name)
     is UiMessage.OrderCreated -> stringResource(R.string.message_order_created, orderId)
     is UiMessage.OrderAdvanced -> stringResource(R.string.message_order_status, orderId, status.label)
+    is UiMessage.OrderCancelled -> stringResource(R.string.message_order_cancelled, orderId)
+    is UiMessage.OrderDelivered -> stringResource(R.string.message_order_delivered, orderId)
+    UiMessage.NoAppAvailable -> stringResource(R.string.message_no_app_available)
     is UiMessage.Failure -> reason.ifBlank { stringResource(R.string.message_unexpected_error) }
 }
