@@ -2,6 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Permiso propio para leer los pedidos por el Content Provider; solo apps firmadas con la misma clave. -->
+    <permission
+        android:name="cl.duoc.pizzeriaapp.permission.READ_ORDERS"
+        android:label="@string/permission_read_orders"
+        android:protectionLevel="signature" />
+
     <application
         android:name=".PizzeriaApplication"
         android:allowBackup="true"
@@ -61,6 +72,25 @@
                     android:scheme="pizzeriaapp" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".service.OrderTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <provider
+            android:name=".provider.OrdersProvider"
+            android:authorities="cl.duoc.pizzeriaapp.provider"
+            android:exported="true"
+            android:readPermission="cl.duoc.pizzeriaapp.permission.READ_ORDERS" />
+
+        <receiver
+            android:name=".receiver.OrderEventsReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="cl.duoc.pizzeriaapp.action.ORDER_STATUS_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
