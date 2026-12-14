@@ -7,6 +7,8 @@ import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.repository.CustomerRepository
 import cl.duoc.pizzeriaapp.data.repository.DataInitializer
+import cl.duoc.pizzeriaapp.data.repository.DeliveryRepository
+import cl.duoc.pizzeriaapp.data.repository.DeliveryStatus
 import cl.duoc.pizzeriaapp.data.repository.OrderRepository
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.ProductListing
@@ -93,6 +95,12 @@ class FakeOrderRepository(initial: List<OrderSnapshot> = emptyList()) : OrderRep
         state.value = state.value.map { if (it.id == orderId) changed else it }
         return OperationResult.Success(changed)
     }
+}
+
+/** Repartidores en un [MutableStateFlow], para emitir cambios desde la prueba. */
+class FakeDeliveryRepository(initial: List<DeliveryStatus> = emptyList()) : DeliveryRepository {
+    val state = MutableStateFlow(initial)
+    override val deliveryPeople = state
 }
 
 /** Inicializador que cuenta las llamadas, puede fallar y puede tardar [delayMillis] (tiempo virtual). */

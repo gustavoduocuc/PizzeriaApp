@@ -5,6 +5,20 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import cl.duoc.pizzeriaapp.ui.container.AppContainerProvider
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/**
+ * Id del pedido precargado del cliente [customerName]. Los ids salen de una secuencia única del proceso, así
+ * que no son #1 a #3 salvo en la primera prueba: las pruebas los consultan en vez de suponerlos. Carga los
+ * datos iniciales si hace falta (la carga se aplica una sola vez).
+ */
+fun preloadedOrderId(customerName: String): Int = runBlocking {
+    val repositories = (appContext() as AppContainerProvider).container.repositories
+    repositories.initializer.loadInitialData()
+    repositories.orders.orders.first().first { it.customerName == customerName }.id
+}
 
 /** Contexto de la aplicación bajo prueba, para construir los Intents de [AppIntents]. */
 fun appContext(): Context = ApplicationProvider.getApplicationContext()

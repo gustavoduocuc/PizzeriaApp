@@ -192,13 +192,15 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 | `PizzeriaScreenScaffold` | View | Armazón de cada pantalla: barra superior con flecha atrás, Snackbar, banner de progreso y ancho máximo |
 | `UiTexts.kt` | View | Traducir `UiMessage` y `LoadingOperation` a textos de `strings.xml` |
 | `MainViewModel` | ViewModel | Resumen de Inicio y últimos pedidos, derivados de los flujos |
-| `RegistrationViewModel` | ViewModel | Formularios de registro de Cliente y Pedido, carrito y avance de estado |
+| `RegistrationViewModel` | ViewModel | Formularios de registro de Cliente y Pedido, carrito, avance de estado y cancelación |
+| `OrderDetailViewModel` | ViewModel | Detalle de un pedido: cargando, encontrado o "no encontrado" (espera la carga inicial) |
+| `DeliveryViewModel` | ViewModel | Repartidores y confirmación de la entrega de su pedido |
 | `CatalogViewModel` | ViewModel | Consulta y alta de Productos |
 | `AppShellViewModel` | ViewModel | Animación de entrada (restaurable), progreso, mensajes y carga de datos de las pantallas que no son Inicio |
 | `*UiState`, `UiMessage`, `LoadingOperation` | ViewModel | Estado inmutable y eventos semánticos, sin textos ni recursos |
 | `ProgressTracker`, `UserMessages` | ViewModel | Operaciones en curso y cola de mensajes de una sola vez |
 | `AppContainer` | Composición | Crea el almacén, los repositorios y los servicios; los ViewModels reciben sus interfaces |
-| `CustomerRepository`, `ProductRepository`, `OrderRepository`, `DataInitializer` | Model | Contratos de acceso a los datos, con `Flow` |
+| `CustomerRepository`, `ProductRepository`, `OrderRepository`, `DeliveryRepository`, `DataInitializer` | Model | Contratos de acceso a los datos, con `Flow` |
 | `InMemory*` y `PizzeriaStore` | Model | Implementación sobre una lista en memoria, con `Mutex` y latencia simulada |
 | `model`, `service`, `cart`, `:utils` | Model | Reglas del negocio puras: precios, promociones, inventario, validación |
 
@@ -263,11 +265,11 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 199 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 229 |
 | `./gradlew :utils:test` | 25 pruebas de `:utils` |
-| `./gradlew :data:test` | 106 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 68 pruebas de `:ui` |
-| `./gradlew connectedDebugAndroidTest` | 37 pruebas de UI (15 de flujo, con la de punta a punta, y 22 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :data:test` | 129 pruebas de `:data` |
+| `./gradlew :ui:testDebugUnitTest` | 75 pruebas de `:ui` |
+| `./gradlew connectedDebugAndroidTest` | 63 pruebas de UI (36 de flujo y de Activities, con la de punta a punta, y 27 de pantallas) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 | `./gradlew :data:jacocoTestReport` | Cobertura de `:data` (`data/build/reports/jacoco/test/html/index.html`) |
 | `./gradlew :ui:createDebugUnitTestCoverageReport` | Cobertura de `:ui` (`ui/build/reports/coverage/test/debug/index.html`) |
@@ -282,7 +284,8 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:data` | `CartTest` | Agregar, agrupar, quitar, expandir y rango de cantidad |
 | `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
-| `:ui` | `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest`, `AppShellViewModelTest` | Con repositorios falsos: carga y resumen derivado, registro de clientes, carrito y pedidos (con y sin stock), productos, progreso global, mensajes y animación de entrada restaurable |
+| `:ui` | `OrderDetailViewModelTest`, `DeliveryViewModelTest`, `OrderIdResolverTest` | Detalle (cargando, encontrado, no encontrado, actualización), confirmación de entregas y resolución del id desde el extra o el enlace |
+| `:ui` | `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest`, `AppShellViewModelTest` | Con repositorios falsos: carga y resumen derivado, registro de clientes, carrito y pedidos (con y sin stock), cancelación, productos, progreso global, mensajes y animación de entrada restaurable |
 | `:ui` | `ModelViewModelIntegrationTest` | Integración con repositorios y ViewModels reales: registrar cliente → Inicio, producto → pedido, pedido con y sin stock, avanzar estado |
 | `:ui` | `ViewModelArchitectureTest` | Ningún archivo de `ui/viewmodel/` importa Compose, `Context`, `R` ni `InMemory*` |
 | `:ui` | `ProgressTrackerTest` | Operaciones concurrentes, operación repetida ignorada, vuelta a `Idle` y cola de mensajes |
@@ -291,12 +294,13 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:ui` | `MenuOptionsTest` | Las 7 opciones del menú: ids, destinos, secciones, grupos y opción actual |
 | `:ui` | `SummaryErrorTest` | Indicador de fallo del resumen: carga inicial fallida, reintento exitoso, fallo al generar el resumen y fallo de otra operación |
 | `:ui` | `LoadingStateTest` | Estado de carga: carga inicial, fallo de la fuente de datos, llamada repetida y operaciones simultáneas |
-| `:app` (instrumentada) | `AppIntentsTest` | Componente y extras de cada Intent explícito de `AppIntents` |
+| `:app` (instrumentada) | `AppIntentsTest` | Componente y extras de cada Intent explícito, selector de compartir, correo `mailto:`, id desde el extra o el enlace y acción sin app que la atienda |
+| `:app` (instrumentada) | `OrderDetailActivityTest` | Detalle desde un enlace válido, inexistente e inválido, "Volver a Inicio", detalle desde la lista y confirmar la entrega del pedido precargado |
 | `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; logotipo y botones de Inicio; registrar un cliente en su Activity y ver el resumen actualizado en Inicio |
 | `:app` (instrumentada) | `MotionTest` | Fade In de la entrada de Inicio y transición Inicio → Pedidos, con el reloj de Compose controlado |
 | `:app` (instrumentada) | `MenuTest` | Menú: 7 opciones, opción actual, Activity a la que lleva cada opción, sección inicial y cierre con Atrás |
 | `:app` (instrumentada) | `ProgressTest` | "Cargando datos..." y luego el resumen; "Generando resumen..." y luego el resumen; "Registrando cliente..." con el botón deshabilitado y el Snackbar "Cliente registrado"; usa `SlowLatencyRule` |
-| `:app` (instrumentada) | `HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest` (`screens/`) | Cada `XxxScreen` sin ViewModel, con las variantes de su UiState (contenido, vacío, error, cargando) y sus eventos |
+| `:app` (instrumentada) | `HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest`, `OrderDetailScreenTest`, `DeliveryScreenTest` (`screens/`) | Cada `XxxScreen` sin ViewModel, con las variantes de su UiState (contenido, vacío, error, cargando) y sus eventos |
 | `:app` (instrumentada) | `EndToEndTest` | Registrar un cliente, crear un pedido con 2 productos y ver el resumen de Inicio actualizado |
 | `:app` (instrumentada) | `SummaryRetryTest` | Tarjeta de resumen con error: muestra "No se pudieron cargar los datos" y "Reintentar" llama al callback |
 
@@ -323,6 +327,8 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 ### Navegación y menú desplegable
 
 - **Navegación:** cada pantalla es una Activity y se abre con un Intent explícito de `AppIntents`; la sección a la que desplazarse viaja como extra y solo se aplica cuando la Activity se crea de cero, así que la rotación no repite el desplazamiento. Los botones de Inicio y el menú usan los mismos Intents.
+- **Intents implícitos:** "Compartir" lanza `ACTION_SEND` (`text/plain`) dentro del selector de aplicaciones y "Enviar por correo" lanza `ACTION_SENDTO` con `mailto:`, asunto "Pedido #id" y el resumen como cuerpo (`AppIntents.share` y `AppIntents.email`). Si ninguna app los atiende (`ActivityNotFoundException`), la pantalla avisa en un Snackbar y no se cierra.
+- **Enlace externo:** `OrderDetailActivity` es la única Activity exportada además de Inicio, con un filtro `VIEW` (`DEFAULT` y `BROWSABLE`) para `pizzeriaapp://pedido/{id}`. Se prueba con `adb shell am start -a android.intent.action.VIEW -d "pizzeriaapp://pedido/1"`, también con la app cerrada. El detalle espera la carga de datos antes de decidir que el pedido no existe, y solo lee: no ejecuta acciones desde el enlace.
 - **Inicio responsivo:** los botones de acceso se ordenan en 2 columnas con menos de 600 dp de ancho y en 4 con 600 dp o más; el contenido de cada pantalla mide como máximo 840 dp y queda centrado.
 - **Ancho del contenido:** en pantallas anchas mide como máximo 840 dp y queda centrado.
 - **Menú:** se abre con el botón ⋮ de la barra superior (`PizzeriaTopBar` → `DropdownMenu`). Tiene 7 opciones en 4 grupos separados por divisores. La opción que corresponde a la pantalla actual aparece en negrita con ✓. Atrás o un toque fuera cierran el menú.
@@ -357,8 +363,10 @@ Al elegir una opción con sección (formulario o lista), la pantalla se desplaza
 | Actualizar resumen | "Generando resumen..." | Circular, en la tarjeta de resumen |
 | Registrar cliente | "Registrando cliente..." | Lineal, bajo la barra superior; "Registrar" deshabilitado |
 | Agregar producto | "Agregando producto..." | Lineal; "Agregar producto" deshabilitado |
-| Crear pedido | "Procesando pedido..." | Lineal; "Confirmar pedido" y "Avanzar estado" deshabilitados |
-| Avanzar estado | "Actualizando estado del pedido..." | Lineal; ídem |
+| Crear pedido | "Procesando pedido..." | Lineal; "Confirmar pedido", "Actualizar" y "Cancelar" deshabilitados |
+| Actualizar estado | "Actualizando estado del pedido..." | Lineal; ídem |
+| Cancelar pedido | "Cancelando pedido..." | Lineal; ídem |
+| Confirmar entrega | "Confirmando entrega..." | Lineal; "Confirmar entrega" deshabilitado |
 
 En debug, el almacén simula la latencia de una fuente de datos real (`SimulatedLatency.DEBUG`): 1200 ms en lecturas y 600 ms en escrituras, para que el progreso se perciba en el emulador. En release y en las pruebas unitarias no hay latencia.
 
@@ -430,7 +438,9 @@ Animaciones:
 | **Inicio** | El saludo "Bienvenidos a la mejor pizzería de la ciudad", la tarjeta de resumen ("Clientes registrados: X / Pedidos realizados: Y / Último cliente registrado: <nombre>", o "Aún no hay clientes registrados") y los últimos 5 pedidos con id, cliente, total y estado. Se actualiza sola. |
 | **Clientes** | Formulario con nombre, dirección, teléfono y correo opcional. Cada campo muestra su error en cuanto se escribe en él, y "Registrar" se habilita solo con datos válidos. Debajo, la lista de clientes registrados. |
 | **Productos** | Formulario con nombre, precio y categoría (Pizza, Bebida o Ingrediente adicional) y el menú con categoría, precio y la marca "Promocionable: <descripción>" detectada por anotación. |
-| **Pedidos** | Formulario con cliente, fecha (hoy por defecto), carrito (producto, cantidad, "Agregar" y "Quitar"), notas y vista previa de totales; "Confirmar pedido" crea el pedido. Debajo, la lista de pedidos con id, fecha, cliente, productos, total, estado, repartidor y "Avanzar estado". |
+| **Pedidos** | Formulario con cliente, fecha (hoy por defecto), carrito (producto, cantidad, "Agregar" y "Quitar"), notas y vista previa de totales; "Confirmar pedido" crea el pedido. Debajo, la lista de pedidos: cada tarjeta tiene el cliente como título y el estado, el total y la fecha como descripción, además de productos y repartidor, con los botones "Actualizar" (avanza el estado), "Cancelar" (pide confirmación; solo en preparación o listo) y "Compartir". Tocar la tarjeta abre el detalle. |
+| **Detalle del pedido** | Todos los datos del pedido, "Compartir" (selector de aplicaciones) y "Enviar por correo" (app de correo con asunto y cuerpo). Se abre desde la lista o desde el enlace `pizzeriaapp://pedido/{id}`; con un id inexistente o inválido muestra "Pedido no encontrado" y "Volver a Inicio". Si no hay app que atienda la acción, lo avisa en un Snackbar. |
+| **Repartidores** | Cada repartidor con su disponibilidad ("Disponible" u "Ocupado"), su distancia y el pedido que lleva, con "Confirmar entrega". Al confirmar, el pedido queda Entregado y el repartidor, disponible. |
 
 Al abrir la app hay 3 clientes (Luis Rojas, Marta Silva y Pedro Soto), 3 pedidos (en preparación, listo y en camino) y 6 productos en el menú. El resultado de cada acción aparece en un Snackbar.
 
@@ -462,7 +472,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 - **Crear un pedido** exige un cliente registrado, productos del menú y stock suficiente.
   - Si falta stock, se informa qué falta (por ejemplo, "No hay ingredientes suficientes: queso (faltan 2), pepperoni (faltan 12)") y el inventario no cambia.
   - Si alcanza, se descuentan los ingredientes y el pedido queda en preparación.
-- **Estados:** En preparación → Listo → En camino. Al pasar a En camino se asigna el repartidor disponible más cercano, que queda no disponible. Si no hay ninguno, el pedido se queda en Listo.
+- **Estados:** En preparación → Listo → En camino → Entregado. Al pasar a En camino se asigna el repartidor disponible más cercano, que queda no disponible; si no hay ninguno, el pedido se queda en Listo. Un pedido En preparación o Listo se puede cancelar (Cancelado). Al entregar un pedido, su repartidor vuelve a estar disponible.
 - **Ids:** todos los pedidos obtienen su id de `OrderIdGenerator`, una secuencia única.
 - **Combinar pedidos con `+`** (regla del dominio, probada en `:data`) exige el mismo cliente, la misma fecha y que ambos estén en preparación. El resultado es un pedido nuevo con id nuevo.
 - **Productos nuevos:** los agregados desde la app no consumen ingredientes.
@@ -550,7 +560,7 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 
 ### Ids de pedido
 
-`OrderIdGenerator` es global, para que dos pedidos nunca compartan id. Los pedidos precargados son #1, #2 y #3, y los que se crean después siguen esa secuencia.
+`OrderIdGenerator` es global, para que dos pedidos nunca compartan id. Los pedidos precargados son #1, #2 y #3 la primera vez que se cargan en un proceso, y los que se crean después siguen esa secuencia. Las pruebas instrumentadas consultan los ids en vez de suponerlos, porque reiniciar el estado entre pruebas no reinicia la secuencia.
 
 ### Otros
 
@@ -560,7 +570,7 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 ### Limitaciones conocidas
 
 - Los datos viven en memoria: al cerrar la app se vuelve a los datos de ejemplo.
-- Los repartidores no se liberan tras entregar; con los datos de ejemplo hay dos entregas posibles (Matías y Carlos).
+- El pedido precargado en camino lo lleva Valentina (ya figura no disponible); Carlos y Matías quedan para los pedidos nuevos.
 - Los productos nuevos no consumen ingredientes y no se puede reabastecer el inventario desde la app.
 - No se pueden editar ni eliminar clientes, productos o pedidos.
 - El build release usa R8. Antes de publicarlo habría que agregar reglas para conservar `@Promotional` y los metadatos que usa la reflection.

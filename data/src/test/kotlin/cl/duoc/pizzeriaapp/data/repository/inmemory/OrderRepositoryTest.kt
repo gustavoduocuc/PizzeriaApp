@@ -111,6 +111,7 @@ class OrderRepositoryTest {
         )
         assertEquals(OrderStatus.ON_THE_WAY, fixture.orders.orders.first().first { it.id == 3 }.status)
         assertEquals(listOf(true, false, true), fixture.store.deliveryStatuses.value.map { it.isAvailable })
+        assertEquals("Valentina", fixture.orders.orders.first().first { it.id == 3 }.deliveryPersonName)
     }
 
     @Test

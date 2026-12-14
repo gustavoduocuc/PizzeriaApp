@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,7 +19,14 @@ import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
 import cl.duoc.pizzeriaapp.ui.state.OrderField
 import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
+import cl.duoc.pizzeriaapp.ui.view.orders.ADD_TO_CART_BUTTON_TAG
+import cl.duoc.pizzeriaapp.ui.view.orders.CANCEL_DIALOG_CONFIRM_TAG
+import cl.duoc.pizzeriaapp.ui.view.orders.CANCEL_DIALOG_DISMISS_TAG
 import cl.duoc.pizzeriaapp.ui.view.orders.CONFIRM_ORDER_BUTTON_TAG
+import cl.duoc.pizzeriaapp.ui.view.orders.orderAdvanceTag
+import cl.duoc.pizzeriaapp.ui.view.orders.orderCancelTag
+import cl.duoc.pizzeriaapp.ui.view.orders.orderCardTag
+import cl.duoc.pizzeriaapp.ui.view.orders.orderShareTag
 import cl.duoc.pizzeriaapp.ui.view.orders.OrdersScreen
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -43,14 +51,17 @@ class OrdersScreenTest {
         form: OrderFormUiState,
         orders: List<OrderSnapshot> = emptyList(),
         onConfirm: () -> Unit = {},
-        onAdvance: (Int) -> Unit = {}
+        onAdvance: (Int) -> Unit = {},
+        onCancel: (Int) -> Unit = {},
+        onShare: (OrderSnapshot) -> Unit = {},
+        onOpenDetail: (Int) -> Unit = {}
     ) = composeRule.setContent {
         PizzeriaAppTheme {
             OrdersScreen(
                 customers = listOf(customer), products = listOf(pizza), orders = orders, form = form,
                 onCustomerSelected = {}, onDateChanged = {}, onProductSelected = {}, onQuantityChanged = {},
                 onNotesChanged = {}, onAddToCart = {}, onRemoveFromCart = {}, onConfirm = onConfirm,
-                onAdvanceStatus = onAdvance
+                onAdvanceStatus = onAdvance, onCancel = onCancel, onShare = onShare, onOpenDetail = onOpenDetail
             )
         }
     }
@@ -94,7 +105,8 @@ class OrdersScreenTest {
     fun ocupadoDeshabilitaConfirmarYAvanzar() {
         show(filled.copy(busy = true), orders = listOf(readyOrder))
         composeRule.onNodeWithTag(CONFIRM_ORDER_BUTTON_TAG).assertIsNotEnabled()
-        composeRule.onNodeWithText("Avanzar estado").assertIsNotEnabled()
+        composeRule.onNodeWithTag(orderAdvanceTag(8)).assertIsNotEnabled()
+        composeRule.onNodeWithTag(orderCancelTag(8)).assertIsNotEnabled()
     }
 
     @Test
@@ -105,13 +117,81 @@ class OrdersScreenTest {
             orders = listOf(readyOrder),
             onAdvance = { advanced += it }
         )
-        composeRule.onNodeWithText("Avanzar estado").assertIsEnabled().performClick()
+        composeRule.onNodeWithTag(orderAdvanceTag(8)).assertIsEnabled().performClick()
         assertEquals(listOf(8), advanced)
     }
 
     @Test
     fun unPedidoEnCaminoNoSePuedeAvanzar() {
         show(OrderFormUiState(date = date.toString()), orders = listOf(readyOrder.copy(status = OrderStatus.ON_THE_WAY)))
-        composeRule.onNodeWithText("Avanzar estado").assertIsNotEnabled()
+        composeRule.onNodeWithTag(orderAdvanceTag(8)).assertIsNotEnabled()
+        composeRule.onNodeWithTag(orderCancelTag(8)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun laTarjetaMuestraElClienteComoTituloYElEstadoElTotalYLaFechaComoDescripcion() {
+        show(OrderFormUiState(date = date.toString()), orders = listOf(readyOrder))
+        val card = composeRule.onNodeWithTag(orderCardTag(8))
+        card.assertTextContains("Luis Rojas")
+        card.assertTextContains("Listo · ", substring = true)
+        card.assertTextContains("2026-11-20", substring = true)
+    }
+
+    @Test
+    fun cancelarPideConfirmacionYSoloCancelaAlConfirmar() {
+        val cancelled = mutableListOf<Int>()
+        show(OrderFormUiState(date = date.toString()), orders = listOf(readyOrder), onCancel = { cancelled += it })
+        composeRule.onNodeWithTag(orderCancelTag(8)).assertIsEnabled().performClick()
+        composeRule.onNodeWithText("¿Cancelar el pedido #8?").assertIsDisplayed()
+        assertEquals(emptyList<Int>(), cancelled)
+        composeRule.onNodeWithTag(CANCEL_DIALOG_CONFIRM_TAG).performClick()
+        assertEquals(listOf(8), cancelled)
+        composeRule.onNodeWithText("¿Cancelar el pedido #8?").assertDoesNotExist()
+    }
+
+    @Test
+    fun descartarElDialogoNoCancelaElPedido() {
+        val cancelled = mutableListOf<Int>()
+        show(OrderFormUiState(date = date.toString()), orders = listOf(readyOrder), onCancel = { cancelled += it })
+        composeRule.onNodeWithTag(orderCancelTag(8)).performClick()
+        composeRule.onNodeWithTag(CANCEL_DIALOG_DISMISS_TAG).performClick()
+        assertEquals(emptyList<Int>(), cancelled)
+        composeRule.onNodeWithText("¿Cancelar el pedido #8?").assertDoesNotExist()
+    }
+
+    @Test
+    fun unPedidoEntregadoOCanceladoNoSePuedeActualizarNiCancelarPeroSiCompartir() {
+        show(
+            OrderFormUiState(date = date.toString()),
+            orders = listOf(readyOrder.copy(id = 1, status = OrderStatus.DELIVERED), readyOrder.copy(id = 2, status = OrderStatus.CANCELLED))
+        )
+        listOf(1, 2).forEach {
+            composeRule.onNodeWithTag(orderAdvanceTag(it)).assertIsNotEnabled()
+            composeRule.onNodeWithTag(orderCancelTag(it)).assertIsNotEnabled()
+            composeRule.onNodeWithTag(orderShareTag(it)).assertIsEnabled()
+        }
+    }
+
+    @Test
+    fun compartirYAbrirElDetalleEmitenElPedido() {
+        val shared = mutableListOf<Int>()
+        val opened = mutableListOf<Int>()
+        show(
+            OrderFormUiState(date = date.toString()), orders = listOf(readyOrder),
+            onShare = { shared += it.id }, onOpenDetail = { opened += it }
+        )
+        composeRule.onNodeWithTag(orderShareTag(8)).performClick()
+        assertEquals(listOf(8), shared)
+        assertEquals(emptyList<Int>(), opened)
+        composeRule.onNodeWithTag(orderCardTag(8)).performClick()
+        assertEquals(listOf(8), opened)
+    }
+
+    @Test
+    fun unaCantidadFueraDeRangoMuestraElErrorYNoPermiteAgregar() {
+        val form = OrderFormUiState(customerIndex = 0, productIndex = 0, date = date.toString()).update(OrderField.QUANTITY, "101")
+        show(form)
+        composeRule.onNodeWithText(form.visibleError(OrderField.QUANTITY)!!).assertIsDisplayed()
+        composeRule.onNodeWithTag(ADD_TO_CART_BUTTON_TAG).assertIsNotEnabled()
     }
 }

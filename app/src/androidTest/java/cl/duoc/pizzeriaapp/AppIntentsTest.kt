@@ -72,4 +72,39 @@ class AppIntentsTest {
             assertTrue(it.id, intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
         }
     }
+
+    @Test
+    fun compartirEsUnSelectorConElTextoPlano() {
+        val chooser = AppIntents.share("Pedido #1")
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(Intent.ACTION_SEND, send.action)
+        assertEquals("text/plain", send.type)
+        assertEquals("Pedido #1", send.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(null, send.component)
+    }
+
+    @Test
+    fun elCorreoUsaMailtoConAsuntoYCuerpo() {
+        val intent = AppIntents.email("Pedido #1", "Cuerpo")
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("mailto", intent.data?.scheme)
+        assertEquals("Pedido #1", intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("Cuerpo", intent.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(null, intent.component)
+    }
+
+    @Test
+    fun elIdDelPedidoSalDelExtraOdelEnlace() {
+        assertEquals(4, AppIntents.resolvedOrderIdOf(AppIntents.orderDetail(context, 4)))
+        val link = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("pizzeriaapp://pedido/7"))
+        assertEquals(7, AppIntents.resolvedOrderIdOf(link))
+        assertEquals(null, AppIntents.resolvedOrderIdOf(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("pizzeriaapp://pedido/abc"))))
+    }
+
+    @Test
+    fun sinAppQueLoAtiendaSeRetornaFalseEnVezDeFallar() {
+        assertEquals(false, context.startActivityOrFalse(Intent("cl.duoc.pizzeriaapp.ACCION_INEXISTENTE").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
+    }
 }

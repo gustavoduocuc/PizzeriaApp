@@ -205,4 +205,22 @@ class RegistrationViewModelTest : ViewModelTestBase() {
         assertEquals(OrderStatus.READY, list.value.single().status)
         assertEquals(UiMessage.OrderAdvanced(1, OrderStatus.READY), messages.current.value?.message)
     }
+
+    @Test
+    fun `cancelar un pedido emite el mensaje y lo deja cancelado`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val list = viewModel.orders.observe()
+        viewModel.onCancelClicked(1)
+        advanceUntilIdle()
+        assertEquals(OrderStatus.CANCELLED, list.value.single().status)
+        assertEquals(UiMessage.OrderCancelled(1), messages.current.value?.message)
+    }
+
+    @Test
+    fun `cancelar un pedido inexistente informa el error del Model`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.onCancelClicked(99)
+        advanceUntilIdle()
+        assertEquals(UiMessage.Failure("Pedido no encontrado: #99"), messages.current.value?.message)
+    }
 }

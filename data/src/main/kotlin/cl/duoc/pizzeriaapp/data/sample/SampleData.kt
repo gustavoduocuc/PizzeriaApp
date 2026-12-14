@@ -48,9 +48,14 @@ fun createDeliveryPeople(): List<DeliveryPerson> = listOf(
 
 /**
  * Tres pedidos del día ya registrados, con estados distintos y ids de [OrderIdGenerator];
- * sus clientes pasan por [customerRegistry].
+ * sus clientes pasan por [customerRegistry]. El pedido en camino lo lleva Valentina, tomada de
+ * [deliveryPeople] (la lista de repartidores del almacén, que ya la tiene no disponible).
  */
-fun createPreloadedOrders(menu: List<Product>, customerRegistry: CustomerRegistry): List<Order> {
+fun createPreloadedOrders(
+    menu: List<Product>,
+    customerRegistry: CustomerRegistry,
+    deliveryPeople: List<DeliveryPerson> = createDeliveryPeople()
+): List<Order> {
     val inPreparation = Order(
         OrderIdGenerator.nextId(), customerRegistry.register(Customer("Luis Rojas", "+56 (944) 444-4444", "luis@mail.com", "Av. Central 100")),
         listOf(menu[0], menu[0]), null, LocalDate.of(2026, 11, 5)
@@ -64,7 +69,7 @@ fun createPreloadedOrders(menu: List<Product>, customerRegistry: CustomerRegistr
         OrderIdGenerator.nextId(), customerRegistry.register(Customer("Pedro Soto", "+56 (966) 666-6666", "pedro@mail.com", "Pasaje Sur 7")),
         listOf(menu[2], menu[2], menu[0]), null, LocalDate.of(2026, 11, 20)
     )
-    onTheWay.deliveryPerson = DeliveryPerson("Rodrigo", "+56 (977) 777-7777", null, 1.5, false)
+    onTheWay.deliveryPerson = deliveryPeople.first { it.name == "Valentina" }
     onTheWay.changeStatus(OrderStatus.READY)
     onTheWay.changeStatus(OrderStatus.ON_THE_WAY)
     return listOf(inPreparation, ready, onTheWay)
