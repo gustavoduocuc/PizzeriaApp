@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">PizzeriaApp</string>
+
+    <!-- Notificaciones -->
+    <string name="channel_orders_name">Estado de pedidos</string>
+    <string name="channel_orders_description">Avisos de pedidos en camino y entregados</string>
+    <string name="channel_sync_name">Sincronización</string>
+    <string name="channel_sync_description">Avisos de sincronización de pedidos</string>
+    <string name="notification_order_on_the_way">Tu pedido #%1$d va en camino</string>
+    <string name="notification_order_delivered">Tu pedido #%1$d llegó</string>
+    <string name="notification_wifi_synced">Wi-Fi conectado: pedidos sincronizados (%1$d)</string>
+    <string name="notification_permission_title">Avisos de tus pedidos</string>
+    <string name="notification_permission_message">PizzeriaApp puede avisarte cuando un pedido va en camino o llegó, incluso con la app en segundo plano. Para eso necesita tu permiso para mostrar notificaciones.</string>
+    <string name="notification_permission_allow">Permitir</string>
+    <string name="notification_permission_not_now">Ahora no</string>
+    <string name="permission_read_orders">Leer los pedidos de PizzeriaApp</string>
+
 </resources>

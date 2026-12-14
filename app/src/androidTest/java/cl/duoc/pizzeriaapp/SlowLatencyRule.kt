@@ -13,7 +13,10 @@ class SlowLatencyRule(
     private val writeMillis: Long = 6_000
 ) : ExternalResource() {
 
-    override fun before() = testContainer().overrideDebugLatency(readMillis, writeMillis)
+    override fun before() {
+        grantNotificationPermission()
+        testContainer().overrideDebugLatency(readMillis, writeMillis)
+    }
 
     override fun after() {
         OpenScreens.closeAll()

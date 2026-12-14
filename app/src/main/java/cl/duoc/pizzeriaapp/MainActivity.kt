@@ -16,7 +16,8 @@ import cl.duoc.pizzeriaapp.ui.view.home.HomeRoute
  *
  * **Ciclo de vida y manifest:** es la Activity de lanzamiento (`MAIN`/`LAUNCHER`) y la única exportada. Usa
  * `launchMode="singleTop"` para que [AppIntents.home] (con `CLEAR_TOP`) reutilice esta instancia en vez de
- * apilar otra; en ese caso llega a [onNewIntent], que recarga el resumen si el Intent lo pide.
+ * apilar otra; en ese caso llega a [onNewIntent], que recarga el resumen si el Intent lo pide. Al iniciar,
+ * explica y pide el permiso de notificaciones ([NotificationPermissionPrompt]).
  */
 class MainActivity : ComponentActivity() {
 
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
                     onMenuOption = { startActivity(AppIntents.forMenuOption(this, it)) },
                     refreshRequest = refreshRequest
                 )
+                NotificationPermissionPrompt()
             }
         }
     }

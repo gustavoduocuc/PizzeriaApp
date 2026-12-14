@@ -72,6 +72,9 @@ fun orderCancelTag(orderId: Int) = "order_cancel_$orderId"
 fun orderShareTag(orderId: Int) = "order_share_$orderId"
 
 /** Etiquetas de pruebas del diálogo de confirmación de cancelación. */
+/** Etiqueta de pruebas del botón "Exportar pedidos". */
+const val EXPORT_ORDERS_TAG = "export_orders"
+
 const val CANCEL_DIALOG_CONFIRM_TAG = "cancel_dialog_confirm"
 const val CANCEL_DIALOG_DISMISS_TAG = "cancel_dialog_dismiss"
 
@@ -104,6 +107,7 @@ fun OrdersScreen(
     onShare: (order: OrderSnapshot) -> Unit,
     onOpenDetail: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
+    onExport: () -> Unit = {},
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {},
     sectionRequestId: Int = 0
@@ -142,7 +146,14 @@ fun OrdersScreen(
                 onConfirm = onConfirm
             )
         }
-        item(key = "list_title") { BlockHeader(stringResource(R.string.orders_list_title)) }
+        item(key = "list_title") {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                BlockHeader(stringResource(R.string.orders_list_title), modifier = Modifier.weight(1f))
+                TextButton(onClick = onExport, enabled = orders.isNotEmpty(), modifier = Modifier.testTag(EXPORT_ORDERS_TAG)) {
+                    Text(stringResource(R.string.export_orders_button))
+                }
+            }
+        }
         items(orders, key = { it.id }) { order ->
             OrderCard(
                 order = order,

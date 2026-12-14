@@ -124,4 +124,5 @@
     <string name="back_home_button">Volver a Inicio</string>
 
     <string name="promotional_label">Promocionable: %1$s</string>
+    <string name="export_orders_button">Exportar pedidos</string>
 </resources>

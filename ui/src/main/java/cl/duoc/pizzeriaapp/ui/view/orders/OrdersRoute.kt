@@ -2,6 +2,8 @@ package cl.duoc.pizzeriaapp.ui.view.orders
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import cl.duoc.pizzeriaapp.data.service.orderShareText
@@ -20,6 +22,7 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.RegistrationViewModel
  * Conecta [OrdersScreen] con [RegistrationViewModel] dentro del armazón común, con flecha atrás ([onBack]);
  * [sectionRequest] indica a qué sección desplazarse. [onOpenDetail] abre el detalle de un pedido y [onShare]
  * comparte un texto con otra app: retorna false si ninguna puede atenderlo, y entonces se avisa con un mensaje.
+ * [onExport] exporta los pedidos (CSV) con otra app y se evalúa igual: false avisa que no hay app disponible.
  */
 @Composable
 fun OrdersRoute(
@@ -28,6 +31,7 @@ fun OrdersRoute(
     onBack: () -> Unit,
     onOpenDetail: (orderId: Int) -> Unit,
     onShare: (text: String) -> Boolean,
+    onExport: suspend () -> Boolean,
     modifier: Modifier = Modifier,
     viewModel: RegistrationViewModel = viewModel(factory = RegistrationViewModel.Factory),
     shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory)
@@ -35,6 +39,7 @@ fun OrdersRoute(
     val customers by viewModel.customers.observeAsState(emptyList())
     val products by viewModel.products.observeAsState(emptyList())
     val orders by viewModel.orders.observeAsState(emptyList())
+    val scope = rememberCoroutineScope()
     val form by viewModel.orderForm.observeAsState(OrderFormUiState())
     PizzeriaScreenScaffold(
         title = stringResource(R.string.screen_orders),
@@ -60,6 +65,7 @@ fun OrdersRoute(
             onCancel = viewModel::onCancelClicked,
             onShare = { order -> if (!onShare(orderShareText(order))) viewModel.onNoAppAvailable() },
             onOpenDetail = onOpenDetail,
+            onExport = { scope.launch { if (!onExport()) viewModel.onNoAppAvailable() } },
             modifier = modifier,
             section = sectionRequest.section,
             sectionRequestId = sectionRequest.id

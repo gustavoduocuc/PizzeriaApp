@@ -1,11 +1,73 @@
 package cl.duoc.pizzeriaapp
 
 import android.app.Application
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import androidx.core.content.ContextCompat
+import cl.duoc.pizzeriaapp.data.service.OrderStatusWatcher
+import cl.duoc.pizzeriaapp.notification.NotificationHelper
+import cl.duoc.pizzeriaapp.provider.OrdersContract
+import cl.duoc.pizzeriaapp.receiver.OrderEvents
+import cl.duoc.pizzeriaapp.receiver.WifiSyncReceiver
+import cl.duoc.pizzeriaapp.service.OrderTrackingService
 import cl.duoc.pizzeriaapp.ui.container.AppContainer
 import cl.duoc.pizzeriaapp.ui.container.AppContainerProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-/** Aplicación de la pizzería: contiene el [AppContainer] del que los ViewModels obtienen sus dependencias. */
+/**
+ * Aplicación de la pizzería: contiene el [AppContainer] del que los ViewModels obtienen sus dependencias y
+ * conecta los componentes de plataforma con los pedidos.
+ *
+ * **Ciclo de vida:** existe mientras exista el proceso, así que todo lo que arranca en [onCreate] sigue activo con
+ * la app en segundo plano:
+ * - crea los canales de notificación;
+ * - registra [WifiSyncReceiver] para los cambios de conectividad (ver su KDoc para el motivo del registro en código);
+ * - observa los pedidos: ante cada cambio avisa a los observadores del `OrdersProvider` (`notifyChange`) y, si
+ *   cambió el estado de algún pedido, envía el broadcast explícito [OrderEvents.ACTION_ORDER_STATUS_CHANGED].
+ */
 class PizzeriaApplication : Application(), AppContainerProvider {
 
     override val container: AppContainer = AppContainer()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var ordersObservation: Job? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        NotificationHelper.createChannels(this)
+        registerWifiReceiver()
+        container.onStateReset = {
+            stopService(android.content.Intent(this, OrderTrackingService::class.java))
+            observeOrders()
+        }
+        observeOrders()
+    }
+
+    private fun registerWifiReceiver() {
+        val receiver = WifiSyncReceiver(orderCount = { currentOrderCount() })
+        @Suppress("DEPRECATION") // CONNECTIVITY_ACTION sigue entregándose a receivers registrados en código.
+        val filter = IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION)
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    private fun currentOrderCount(): Int = kotlinx.coroutines.runBlocking {
+        container.repositories.orders.orders.first().size
+    }
+
+    /** Empieza (o reinicia, si el almacén se reemplazó) la observación de los pedidos de [container]. */
+    private fun observeOrders() {
+        ordersObservation?.cancel()
+        ordersObservation = scope.launch {
+            val watcher = OrderStatusWatcher()
+            container.repositories.orders.orders.collect { orders ->
+                contentResolver.notifyChange(OrdersContract.CONTENT_URI, null)
+                watcher.observe(orders).forEach { sendBroadcast(OrderEvents.intent(this@PizzeriaApplication, it)) }
+            }
+        }
+    }
 }
