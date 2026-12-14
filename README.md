@@ -87,16 +87,16 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 
 | Paquete | Contenido |
 |---|---|
-| `navigation` | `PizzeriaApp()` (composable raíz con `Scaffold`, barra inferior o riel lateral y `SnackbarHost`), `AppDestination` (los 5 destinos), `PizzeriaTopBar` y `PizzeriaMenu` (barra superior con el menú desplegable), `MenuOption` (las 8 opciones), `DestinationNavigationBar` y `DestinationNavigationRail` (`NavigationBar` y `NavigationRail`), `FadeScreenHost` (transición Fade Out / Fade In entre destinos) y `ScrollToSectionEffect` (desplazamiento a la sección elegida) |
+| `navigation` | `PizzeriaScreenScaffold` (armazón común de cada pantalla: barra superior con flecha atrás, `SnackbarHost`, banner de progreso y ancho máximo de 840 dp), `AppDestination` (las 5 pantallas), `PizzeriaTopBar` y `PizzeriaMenu` (barra superior con el menú desplegable), `MenuOption` (las 7 opciones), `SectionRequest` y `ScrollToSectionEffect` (desplazamiento a la sección pedida) |
 | `motion` | `MotionTokens.kt`: duraciones (`SHORT`, `MEDIUM`), curva y transiciones reutilizables |
-| `viewmodel` | Un ViewModel por pantalla, cada uno con su `Factory`: `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel`, `AppNavigationViewModel` y `ConceptsViewModel` (más los presentadores internos de los formularios) |
+| `viewmodel` | Un ViewModel por pantalla, cada uno con su `Factory`: `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel` y `AppShellViewModel` (más los presentadores internos de los formularios) |
 | `container` | `AppContainer` (inyección manual: repositorios, `ProgressTracker` y `UserMessages`) y `AppContainerProvider`, que implementa `PizzeriaApplication` en `:app` |
 | `state` | Estados de UI inmutables (`HomeUiState`, `CustomerFormUiState`, `ProductFormUiState`, `OrderFormUiState`), `LoadingState` / `LoadingOperation`, `UiMessage` semántico, `ProgressTracker` y `UserMessages` |
 | `view` | `UiTexts.kt`: traduce `LoadingOperation` y `UiMessage` a textos de `strings.xml` |
-| `view/<pantalla>` | `home`, `customers`, `products`, `orders` y `concepts`: cada una con un `XxxRoute` (obtiene el ViewModel, observa sus LiveData y conecta los eventos) y un `XxxScreen` sin estado de negocio (solo UiState y lambdas, con su `@Preview`) |
+| `view/<pantalla>` | `home`, `customers`, `products`, `orders`, `delivery` y `orderdetail`: cada una con un `XxxRoute` (obtiene el ViewModel, observa sus LiveData y conecta los eventos) y un `XxxScreen` sin estado de negocio (solo UiState y lambdas, con su `@Preview`) |
 | `components` | `ValidatedTextField`, `SectionCard` y `OptionSelector` |
 
-**`:app`**: el punto de entrada. `MainActivity` aplica el tema `PizzeriaAppTheme` (`ui/theme`) y muestra `PizzeriaApp()`. También contiene el manifiesto, los íconos y `app_name`.
+**`:app`**: las Activities y el punto de entrada. Cada pantalla es una Activity que solo aplica el tema `PizzeriaAppTheme` (`ui/theme`) y aloja su Route de `:ui`: `MainActivity` (Inicio, la de lanzamiento), `OrdersActivity`, `CustomersActivity`, `ProductsActivity`, `DeliveryActivity` y `OrderDetailActivity`. `AppIntents` construye los Intents explícitos entre ellas y define los extras; el manifiesto declara a Inicio como Activity padre de las demás (`parentActivityName`), y el tema define el Fade entre Activities. También contiene los íconos y `app_name`.
 
 ## 3. `settings.gradle.kts` y dependencias principales
 
@@ -150,7 +150,7 @@ La app sigue Model–View–ViewModel con dependencias en una sola dirección: l
  │  XxxScreen (UiState+lambdas)   RegistrationViewModel            │ (solo  │  store (PizzeriaStore, en memoria) │
  │  navigation, components        CatalogViewModel                 │ inter- │  model, service, cart (reglas)     │
  │                                AppNavigationViewModel           │ faces) │  utils: validación, formato        │
- │                                ConceptsViewModel                │        │                                    │
+ │                                                                 │        │                                    │
  └──────────────── ui/container: AppContainer decide las implementaciones (inyección manual) ────────────────────┘
 ```
 
@@ -178,7 +178,7 @@ La app sigue Model–View–ViewModel con dependencias en una sola dirección: l
                                                                                                          observeAsState
                                                                                                          HomeScreen muestra
                                                                                                          "Clientes registrados: 4"
- Snackbar ◄── AppNavigationViewModel.message ◄── UserMessages (el texto lo elige la vista, strings.xml)
+ Snackbar ◄── AppShellViewModel.message ◄── UserMessages (el texto lo elige la vista, strings.xml)
 ```
 
 Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en su dispatcher dentro de un `Mutex`, de modo que operaciones simultáneas no pierden datos. Los repositorios retornan `OperationResult` en lugar de lanzar excepciones. No hay recargas manuales: todo lo que cambia en el almacén llega a la pantalla por los `Flow`.
@@ -189,13 +189,12 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 |---|---|---|
 | `XxxScreen` (`ui/view/<pantalla>`) | View | Mostrar un UiState y emitir eventos con lambdas; solo estado visual (menú, scroll, animaciones) |
 | `XxxRoute` | View | Observar los LiveData del ViewModel y conectar los eventos a la Screen |
-| `PizzeriaApp`, `FadeScreenHost` | View | `Scaffold`, barra superior, navegación, Snackbar, banner de progreso y transición entre pantallas |
+| `PizzeriaScreenScaffold` | View | Armazón de cada pantalla: barra superior con flecha atrás, Snackbar, banner de progreso y ancho máximo |
 | `UiTexts.kt` | View | Traducir `UiMessage` y `LoadingOperation` a textos de `strings.xml` |
 | `MainViewModel` | ViewModel | Resumen de Inicio y últimos pedidos, derivados de los flujos |
 | `RegistrationViewModel` | ViewModel | Formularios de registro de Cliente y Pedido, carrito y avance de estado |
 | `CatalogViewModel` | ViewModel | Consulta y alta de Productos |
-| `AppNavigationViewModel` | ViewModel | Destino y sección (restaurables), animación de entrada, progreso y mensajes |
-| `ConceptsViewModel` | ViewModel | Contenido de la pantalla Conceptos |
+| `AppShellViewModel` | ViewModel | Animación de entrada (restaurable), progreso, mensajes y carga de datos de las pantallas que no son Inicio |
 | `*UiState`, `UiMessage`, `LoadingOperation` | ViewModel | Estado inmutable y eventos semánticos, sin textos ni recursos |
 | `ProgressTracker`, `UserMessages` | ViewModel | Operaciones en curso y cola de mensajes de una sola vez |
 | `AppContainer` | Composición | Crea el almacén, los repositorios y los servicios; los ViewModels reciben sus interfaces |
@@ -207,8 +206,8 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 
 | Paquete | Capa | Qué hay |
 |---|---|---|
-| `ui/view/<pantalla>` | View | `XxxRoute` y `XxxScreen` de `home`, `customers`, `products`, `orders` y `concepts` |
-| `ui/navigation`, `ui/components`, `ui/motion`, `ui/theme` | View | Raíz de la app, barra y riel, componentes reutilizables, tokens de movimiento y tema |
+| `ui/view/<pantalla>` | View | `XxxRoute` y `XxxScreen` de `home`, `customers`, `products`, `orders`, `delivery` y `orderdetail` |
+| `ui/navigation`, `ui/components`, `ui/motion`, `ui/theme` | View | Armazón de pantalla y barra superior, componentes reutilizables, tokens de movimiento y tema |
 | `ui/viewmodel` | ViewModel | Los cinco ViewModels y los presentadores de formularios |
 | `ui/state` | ViewModel | UiStates, `UiMessage`, `LoadingOperation`, `ProgressTracker` y `UserMessages` |
 | `ui/container` | Composición | `AppContainer` y `AppContainerProvider` |
@@ -217,7 +216,7 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 | `data/store` | Model | `PizzeriaStore` y `SimulatedLatency` |
 | `data/model`, `data/service`, `data/cart` | Model | Entidades y reglas del negocio |
 | `utils` | Model | Validación, formato, `OperationResult` y reflexión |
-| `app` | Entrada | `MainActivity` y `PizzeriaApplication` (contiene el `AppContainer`) |
+| `app` | Entrada | Las 6 Activities, `AppIntents` y `PizzeriaApplication` (contiene el `AppContainer`) |
 
 ### Equivalencia de nombres de los ViewModels
 
@@ -226,8 +225,7 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 | `MainViewModel` | pantalla principal | Resumen de Inicio y últimos pedidos |
 | `RegistrationViewModel` | `RegistroViewModel` | Formularios de registro de Cliente y Pedido |
 | `CatalogViewModel` | `ConsultaViewModel` | Consulta y gestión de Productos |
-| `AppNavigationViewModel` | navegación | Destino, sección, progreso global y mensajes |
-| `ConceptsViewModel` | Conceptos | Contenido de la pantalla Conceptos |
+| `AppShellViewModel` | armazón de pantalla | Progreso global, mensajes, animación de entrada y carga inicial |
 
 ### Principios aplicados
 
@@ -246,7 +244,7 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 - **Room o una base de datos:** la persistencia es una lista en memoria; el requisito no pide guardar entre ejecuciones y una base de datos sumaría esquema, migraciones y pruebas sin aportar a lo que se evalúa.
 - **Hilt o Koin:** con cuatro dependencias, `AppContainer` basta y se entiende de un vistazo.
 - **Casos de uso (interactors):** cada acción es una sola llamada a un repositorio; una capa más solo reenviaría la llamada.
-- **Librería de navegación:** hay cinco destinos y un estado de navegación guardado en `SavedStateHandle`; `FadeScreenHost` controla la transición.
+- **Librería de navegación:** no se usa; cada pantalla es una Activity y se navega con Intents explícitos (`AppIntents`). El Fade entre Activities lo define el tema (`windowAnimationStyle`).
 
 ## 5. Cómo ejecutar en el emulador
 
@@ -284,21 +282,21 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:data` | `CartTest` | Agregar, agrupar, quitar, expandir y rango de cantidad |
 | `:data` | `OrderTest`, `OrderPricingTest` | Estados, operador `+`, desestructuración, aceptación, totales y descuentos |
 | `:data` | `EntityEqualityTest`, `PromotionsTest`, `PromotionPeriodTest`, `InventoryTest`, `OrderIdGeneratorTest`, `DomainClassesTest`, `ReportsTest` | Igualdad, promociones, periodo, inventario, ids, reflection y reportes |
-| `:ui` | `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest`, `AppNavigationViewModelTest` | Con repositorios falsos: carga y resumen derivado, registro de clientes, carrito y pedidos (con y sin stock), productos, navegación y restauración desde `SavedStateHandle` |
+| `:ui` | `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest`, `AppShellViewModelTest` | Con repositorios falsos: carga y resumen derivado, registro de clientes, carrito y pedidos (con y sin stock), productos, progreso global, mensajes y animación de entrada restaurable |
 | `:ui` | `ModelViewModelIntegrationTest` | Integración con repositorios y ViewModels reales: registrar cliente → Inicio, producto → pedido, pedido con y sin stock, avanzar estado |
 | `:ui` | `ViewModelArchitectureTest` | Ningún archivo de `ui/viewmodel/` importa Compose, `Context`, `R` ni `InMemory*` |
 | `:ui` | `ProgressTrackerTest` | Operaciones concurrentes, operación repetida ignorada, vuelta a `Idle` y cola de mensajes |
 | `:ui` | `CustomerFormUiStateTest`, `ProductFormUiStateTest`, `OrderFormUiStateTest` | Errores, campos tocados y validez de cada formulario |
-| `:ui` | `HomeContentTest` | Contenido de la pantalla Conceptos |
 | `:ui` | `NavigationStateTest` | Destino y sección guardados y restaurados, entrada de Inicio una sola vez, "Actualizar resumen" |
-| `:ui` | `MenuOptionsTest` | Las 8 opciones del menú: ids, destinos, secciones, grupos y opción actual |
+| `:ui` | `MenuOptionsTest` | Las 7 opciones del menú: ids, destinos, secciones, grupos y opción actual |
 | `:ui` | `SummaryErrorTest` | Indicador de fallo del resumen: carga inicial fallida, reintento exitoso, fallo al generar el resumen y fallo de otra operación |
 | `:ui` | `LoadingStateTest` | Estado de carga: carga inicial, fallo de la fuente de datos, llamada repetida y operaciones simultáneas |
-| `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; registrar un cliente desde la app y ver el resumen actualizado; contenido de Conceptos |
+| `:app` (instrumentada) | `AppIntentsTest` | Componente y extras de cada Intent explícito de `AppIntents` |
+| `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; logotipo y botones de Inicio; registrar un cliente en su Activity y ver el resumen actualizado en Inicio |
 | `:app` (instrumentada) | `MotionTest` | Fade In de la entrada de Inicio y transición Inicio → Pedidos, con el reloj de Compose controlado |
-| `:app` (instrumentada) | `MenuTest` | Menú: 8 opciones, opción actual, navegación al formulario y a la lista, cierre con Atrás |
+| `:app` (instrumentada) | `MenuTest` | Menú: 7 opciones, opción actual, Activity a la que lleva cada opción, sección inicial y cierre con Atrás |
 | `:app` (instrumentada) | `ProgressTest` | "Cargando datos..." y luego el resumen; "Generando resumen..." y luego el resumen; "Registrando cliente..." con el botón deshabilitado y el Snackbar "Cliente registrado"; usa `SlowLatencyRule` |
-| `:app` (instrumentada) | `HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest`, `ConceptsScreenTest` (`screens/`) | Cada `XxxScreen` sin ViewModel, con las variantes de su UiState (contenido, vacío, error, cargando) y sus eventos |
+| `:app` (instrumentada) | `HomeScreenTest`, `CustomersScreenTest`, `ProductsScreenTest`, `OrdersScreenTest` (`screens/`) | Cada `XxxScreen` sin ViewModel, con las variantes de su UiState (contenido, vacío, error, cargando) y sus eventos |
 | `:app` (instrumentada) | `EndToEndTest` | Registrar un cliente, crear un pedido con 2 productos y ver el resumen de Inicio actualizado |
 | `:app` (instrumentada) | `SummaryRetryTest` | Tarjeta de resumen con error: muestra "No se pudieron cargar los datos" y "Reintentar" llama al callback |
 
@@ -313,7 +311,7 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 | Dónde | Componente | Transición | Etiqueta |
 |---|---|---|---|
 | Entrada de Inicio: saludo, resumen y últimos pedidos, en cascada | `AnimatedVisibility` con `MutableTransitionState` (`HomeScreen`) | `HomeEntranceEnter`: Fade In `MEDIUM`, con 0, 150 y 300 ms de retraso. Solo la primera vez: no se repite al rotar. | `home_entrance_<i>` |
-| Cambio de pantalla, desde la barra, el riel o el menú | `AnimatedVisibility` por destino (`FadeScreenHost`) | `ScreenEnter` / `ScreenExit`: Fade In y Fade Out `MEDIUM` | `screen_<destino>` |
+| Cambio de pantalla (Activity), desde un botón de Inicio o el menú | `windowAnimationStyle` del tema (`res/anim/fade_in` y `fade_out`) | Fade In y Fade Out de 300 ms (`MEDIUM`) | — (animación de ventana) |
 | Título de la barra superior | `AnimatedContent` (`PizzeriaTopBar`) | `TextCrossfade`: sale el texto anterior en `SHORT` y entra el nuevo en `MEDIUM` | `top_bar_title` |
 | Tarjeta de resumen: progreso ↔ error ↔ resumen | `AnimatedContent` (`SummaryCard`) | `TextCrossfade`, con un alto mínimo para que la tarjeta no cambie de tamaño | `summary_content` |
 | Errores de validación bajo los campos | `AnimatedVisibility` (`FieldError`) | `FieldErrorEnter` / `FieldErrorExit`: fade y expansión `SHORT` | `field_error` |
@@ -324,10 +322,10 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 
 ### Navegación y menú desplegable
 
-- **Navegación:** el destino actual vive en `AppNavigationViewModel` (`navigationTarget`), guardado en `SavedStateHandle`, así que sobrevive a la rotación. La barra inferior, el riel lateral y el menú navegan con la misma función, `navigateTo`.
-- **Riel lateral:** reemplaza a la barra inferior cuando el ancho es de 600 dp o más (tablet o teléfono en horizontal). Con poco alto (menos de 480 dp), solo el destino seleccionado muestra su etiqueta.
+- **Navegación:** cada pantalla es una Activity y se abre con un Intent explícito de `AppIntents`; la sección a la que desplazarse viaja como extra y solo se aplica cuando la Activity se crea de cero, así que la rotación no repite el desplazamiento. Los botones de Inicio y el menú usan los mismos Intents.
+- **Inicio responsivo:** los botones de acceso se ordenan en 2 columnas con menos de 600 dp de ancho y en 4 con 600 dp o más; el contenido de cada pantalla mide como máximo 840 dp y queda centrado.
 - **Ancho del contenido:** en pantallas anchas mide como máximo 840 dp y queda centrado.
-- **Menú:** se abre con el botón ⋮ de la barra superior (`PizzeriaTopBar` → `DropdownMenu`). Tiene 8 opciones en 4 grupos separados por divisores. La opción que corresponde a la pantalla actual aparece en negrita con ✓. Atrás o un toque fuera cierran el menú.
+- **Menú:** se abre con el botón ⋮ de la barra superior (`PizzeriaTopBar` → `DropdownMenu`). Tiene 7 opciones en 4 grupos separados por divisores. La opción que corresponde a la pantalla actual aparece en negrita con ✓. Atrás o un toque fuera cierran el menú.
 
 | Opción | Ícono | Destino |
 |---|---|---|
@@ -338,13 +336,12 @@ Todas las duraciones y curvas salen de `MotionTokens` (`ui/.../motion/MotionToke
 | Nuevo pedido | `AddShoppingCart` | Pedidos, formulario |
 | Ver pedidos | `ReceiptLong` | Pedidos, lista |
 | Actualizar resumen | `Refresh` | Inicio; genera el resumen de nuevo |
-| Conceptos de Kotlin | `Info` | Conceptos |
 
 Al elegir una opción con sección (formulario o lista), la pantalla se desplaza a esa sección después de la transición (`ScrollToSectionEffect`). Los íconos vienen de `material-icons-extended`.
 
 ### Indicadores de progreso
 
-- **Estado observable:** `AppNavigationViewModel.loadingState` expone el `ProgressTracker` del contenedor como `LiveData<LoadingState>` con dos valores:
+- **Estado observable:** `AppShellViewModel.loadingState` expone el `ProgressTracker` del contenedor como `LiveData<LoadingState>` con dos valores:
   - `Idle`;
   - `Loading(operation)`, con la `LoadingOperation` en curso (la vista elige su texto).
 - **Un único camino:** toda operación asíncrona pasa por `ProgressTracker.launch`, que hace lo siguiente:
@@ -434,7 +431,6 @@ Animaciones:
 | **Clientes** | Formulario con nombre, dirección, teléfono y correo opcional. Cada campo muestra su error en cuanto se escribe en él, y "Registrar" se habilita solo con datos válidos. Debajo, la lista de clientes registrados. |
 | **Productos** | Formulario con nombre, precio y categoría (Pizza, Bebida o Ingrediente adicional) y el menú con categoría, precio y la marca "Promocionable: <descripción>" detectada por anotación. |
 | **Pedidos** | Formulario con cliente, fecha (hoy por defecto), carrito (producto, cantidad, "Agregar" y "Quitar"), notas y vista previa de totales; "Confirmar pedido" crea el pedido. Debajo, la lista de pedidos con id, fecha, cliente, productos, total, estado, repartidor y "Avanzar estado". |
-| **Conceptos** | La pantalla de demostración: menú, resumen de los pedidos de ejemplo y resumen integrado (combinación con `+`, desestructuración, promocionables, estructura de clases, igualdad y validaciones). |
 
 Al abrir la app hay 3 clientes (Luis Rojas, Marta Silva y Pedro Soto), 3 pedidos (en preparación, listo y en camino) y 6 productos en el menú. El resultado de cada acción aparece en un Snackbar.
 
@@ -468,7 +464,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
   - Si alcanza, se descuentan los ingredientes y el pedido queda en preparación.
 - **Estados:** En preparación → Listo → En camino. Al pasar a En camino se asigna el repartidor disponible más cercano, que queda no disponible. Si no hay ninguno, el pedido se queda en Listo.
 - **Ids:** todos los pedidos obtienen su id de `OrderIdGenerator`, una secuencia única.
-- **Combinar pedidos con `+`** (demostración en Conceptos) exige el mismo cliente, la misma fecha y que ambos estén en preparación. El resultado es un pedido nuevo con id nuevo.
+- **Combinar pedidos con `+`** (regla del dominio, probada en `:data`) exige el mismo cliente, la misma fecha y que ambos estén en preparación. El resultado es un pedido nuevo con id nuevo.
 - **Productos nuevos:** los agregados desde la app no consumen ingredientes.
 
 ## 10. Conceptos de Kotlin aplicados
@@ -524,7 +520,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Resumen (clientes, pedidos, último cliente) | `PizzeriaSummary` | `:data/repository/PizzeriaSummary.kt` |
 | Copia de un pedido para la interfaz | `OrderSnapshot` | `:data/repository/OrderSnapshot.kt` |
 | Resultado de una operación | `OperationResult` (`Success`, `Failure`) | `:utils/result/OperationResult.kt` |
-| Estado de la app (ViewModel) | `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel`, `AppNavigationViewModel` | `:ui/viewmodel/` |
+| Estado de la app (ViewModel) | `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel`, `AppShellViewModel` | `:ui/viewmodel/` |
 | Destino de navegación / pantalla de inicio | `AppDestination.HOME`, `HomeScreen` | `:ui/navigation/AppDestination.kt`, `:ui/view/home/HomeScreen.kt` |
 | Pantallas de clientes, productos y pedidos | `CustomersScreen`, `ProductsScreen`, `OrdersScreen` | `:ui/view/customers/`, `:ui/view/products/`, `:ui/view/orders/` |
 
@@ -552,9 +548,9 @@ El repositorio guarda todo en memoria y protege el estado con un `Mutex`; una pr
 
 Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, y los errores se calculan con funciones puras probadas en JVM. Solo se muestran los errores de los campos que el usuario ya tocó. Las acciones reciben `onSuccess`, así que un formulario se limpia solo si la operación salió bien.
 
-### Ids y Conceptos
+### Ids de pedido
 
-`OrderIdGenerator` es global, para que dos pedidos nunca compartan id. `PizzeriaApp()` crea primero el ViewModel de Conceptos (que usa los ids #1 a #7) y después el de la pizzería, cuyos pedidos empiezan en #8.
+`OrderIdGenerator` es global, para que dos pedidos nunca compartan id. Los pedidos precargados son #1, #2 y #3, y los que se crean después siguen esa secuencia.
 
 ### Otros
 
