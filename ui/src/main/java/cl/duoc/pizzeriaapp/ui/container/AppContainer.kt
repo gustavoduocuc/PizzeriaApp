@@ -67,7 +67,15 @@ class AppContainer(private val simulateLatency: Boolean = BuildConfig.DEBUG) {
         repositories = createRepositories()
         progressTracker = ProgressTracker()
         userMessages = UserMessages()
+        onStateReset?.invoke()
     }
+
+    /**
+     * Solo para pruebas: se invoca después de [resetState], para que quien observa los repositorios (como la
+     * `Application`, que emite los eventos de pedidos) vuelva a observar los nuevos.
+     */
+    @VisibleForTesting
+    var onStateReset: (() -> Unit)? = null
 }
 
 /** Implementada por la `Application` que contiene el [AppContainer]; las factories lo obtienen de ella. */
