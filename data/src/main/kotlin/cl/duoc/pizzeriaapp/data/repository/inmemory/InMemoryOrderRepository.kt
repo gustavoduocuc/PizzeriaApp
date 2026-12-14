@@ -12,6 +12,7 @@ import cl.duoc.pizzeriaapp.data.service.EMPTY_ORDER_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.NOT_ENOUGH_STOCK_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.NO_DELIVERY_PERSON_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.ORDER_ALREADY_ON_THE_WAY_MESSAGE
+import cl.duoc.pizzeriaapp.data.service.ORDER_NOT_ADVANCEABLE_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.ORDER_NOT_FOUND_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.OrderIdGenerator
 import cl.duoc.pizzeriaapp.data.service.PRODUCT_NOT_AVAILABLE_MESSAGE
@@ -72,8 +73,30 @@ internal class InMemoryOrderRepository(private val store: PizzeriaStore) : Order
                     deliveryPerson.deliverOrder(order)
                 }
                 OrderStatus.ON_THE_WAY -> error("El pedido #$orderId $ORDER_ALREADY_ON_THE_WAY_MESSAGE")
+                OrderStatus.DELIVERED, OrderStatus.CANCELLED -> error("El pedido #$orderId $ORDER_NOT_ADVANCEABLE_MESSAGE")
             }
             order.toSnapshot()
         }
     }
+
+    override suspend fun cancel(orderId: Int): OperationResult<OrderSnapshot> = store.write {
+        runOperation {
+            val order = findOrder(orderId)
+            order.changeStatus(OrderStatus.CANCELLED)
+            order.deliveryPerson?.isAvailable = true
+            order.toSnapshot()
+        }
+    }
+
+    override suspend fun markDelivered(orderId: Int): OperationResult<OrderSnapshot> = store.write {
+        runOperation {
+            val order = findOrder(orderId)
+            order.changeStatus(OrderStatus.DELIVERED)
+            order.deliveryPerson?.isAvailable = true
+            order.toSnapshot()
+        }
+    }
+
+    private fun PizzeriaStore.findOrder(orderId: Int): Order =
+        requireNotNull(orderList.find { it.id == orderId }) { "$ORDER_NOT_FOUND_MESSAGE: #$orderId" }
 }

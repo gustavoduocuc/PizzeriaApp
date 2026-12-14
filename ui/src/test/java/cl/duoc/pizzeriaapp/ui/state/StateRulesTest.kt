@@ -17,6 +17,8 @@ class StateRulesTest {
         assertTrue(snapshot(1, OrderStatus.IN_PREPARATION).canAdvance)
         assertTrue(snapshot(1, OrderStatus.READY).canAdvance)
         assertFalse(snapshot(1, OrderStatus.ON_THE_WAY).canAdvance)
+        assertFalse(snapshot(1, OrderStatus.DELIVERED).canAdvance)
+        assertFalse(snapshot(1, OrderStatus.CANCELLED).canAdvance)
     }
 
     @Test

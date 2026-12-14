@@ -81,6 +81,18 @@ class FakeOrderRepository(initial: List<OrderSnapshot> = emptyList()) : OrderRep
         state.value = state.value.map { if (it.id == orderId) advanced else it }
         return OperationResult.Success(advanced)
     }
+
+    override suspend fun cancel(orderId: Int): OperationResult<OrderSnapshot> = changeTo(orderId, OrderStatus.CANCELLED)
+
+    override suspend fun markDelivered(orderId: Int): OperationResult<OrderSnapshot> = changeTo(orderId, OrderStatus.DELIVERED)
+
+    private fun changeTo(orderId: Int, status: OrderStatus): OperationResult<OrderSnapshot> {
+        val order = state.value.firstOrNull { it.id == orderId }
+            ?: return OperationResult.Failure("Pedido no encontrado: #$orderId")
+        val changed = order.copy(status = status)
+        state.value = state.value.map { if (it.id == orderId) changed else it }
+        return OperationResult.Success(changed)
+    }
 }
 
 /** Inicializador que cuenta las llamadas, puede fallar y puede tardar [delayMillis] (tiempo virtual). */

@@ -89,6 +89,79 @@ class OrderRepositoryTest {
     }
 
     @Test
+    fun `cancelar un pedido en preparación o listo lo deja cancelado`() = runTest {
+        val fixture = loadedFixture()
+        val pepperoni = fixture.product("Pepperoni")
+        val inPreparation = fixture.orders.create(fixture.luis(), listOf(pepperoni), date, null).value()
+        val ready = fixture.orders.create(fixture.luis(), listOf(pepperoni), date, null).value()
+        fixture.orders.advanceStatus(ready.id).value()
+        assertEquals(OrderStatus.CANCELLED, fixture.orders.cancel(inPreparation.id).value().status)
+        assertEquals(OrderStatus.CANCELLED, fixture.orders.cancel(ready.id).value().status)
+        val states = fixture.orders.orders.first().associate { it.id to it.status }
+        assertEquals(OrderStatus.CANCELLED, states[inPreparation.id])
+        assertEquals(OrderStatus.CANCELLED, states[ready.id])
+    }
+
+    @Test
+    fun `cancelar un pedido en camino falla y no cambia a los repartidores`() = runTest {
+        val fixture = loadedFixture()
+        assertEquals(
+            OperationResult.Failure("Transición no permitida: En camino -> Cancelado"),
+            fixture.orders.cancel(3)
+        )
+        assertEquals(OrderStatus.ON_THE_WAY, fixture.orders.orders.first().first { it.id == 3 }.status)
+        assertEquals(listOf(true, false, true), fixture.store.deliveryStatuses.value.map { it.isAvailable })
+    }
+
+    @Test
+    fun `cancelar un pedido inexistente falla`() = runTest {
+        assertEquals(OperationResult.Failure("Pedido no encontrado: #999"), loadedFixture().orders.cancel(999))
+    }
+
+    @Test
+    fun `entregar un pedido en camino lo entrega y libera al repartidor`() = runTest {
+        val fixture = loadedFixture()
+        val order = fixture.orders.create(fixture.luis(), listOf(fixture.product("Pepperoni")), date, null).value()
+        fixture.orders.advanceStatus(order.id).value()
+        val onTheWay = fixture.orders.advanceStatus(order.id).value()
+        val courier = onTheWay.deliveryPersonName
+        assertEquals(false, fixture.store.deliveryStatuses.value.first { it.name == courier }.isAvailable)
+        val delivered = fixture.orders.markDelivered(order.id).value()
+        assertEquals(OrderStatus.DELIVERED, delivered.status)
+        assertEquals(courier, delivered.deliveryPersonName)
+        assertEquals(true, fixture.store.deliveryStatuses.value.first { it.name == courier }.isAvailable)
+    }
+
+    @Test
+    fun `entregar un pedido que no está en camino o ya entregado falla`() = runTest {
+        val fixture = loadedFixture()
+        val ready = fixture.orders.orders.first().first { it.status == OrderStatus.READY }
+        assertEquals(
+            OperationResult.Failure("Transición no permitida: Listo -> Entregado"),
+            fixture.orders.markDelivered(ready.id)
+        )
+        fixture.orders.markDelivered(3).value()
+        val availability = fixture.store.deliveryStatuses.value.map { it.isAvailable }
+        assertEquals(
+            OperationResult.Failure("Transición no permitida: Entregado -> Entregado"),
+            fixture.orders.markDelivered(3)
+        )
+        assertEquals(availability, fixture.store.deliveryStatuses.value.map { it.isAvailable })
+    }
+
+    @Test
+    fun `entregar un pedido inexistente falla`() = runTest {
+        assertEquals(OperationResult.Failure("Pedido no encontrado: #999"), loadedFixture().orders.markDelivered(999))
+    }
+
+    @Test
+    fun `un pedido entregado o cancelado ya no avanza`() = runTest {
+        val fixture = loadedFixture()
+        fixture.orders.markDelivered(3).value()
+        assertEquals(OperationResult.Failure("El pedido #3 ya terminó y no puede avanzar"), fixture.orders.advanceStatus(3))
+    }
+
+    @Test
     fun `los repositorios comparten estado`() = runTest {
         val fixture = loadedFixture()
         // Un producto agregado por ProductRepository se puede pedir con OrderRepository, y el pedido descuenta

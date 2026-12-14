@@ -73,6 +73,7 @@ const val NOT_ENOUGH_STOCK_MESSAGE: String = "No hay ingredientes suficientes"
 const val ORDER_NOT_FOUND_MESSAGE: String = "Pedido no encontrado"
 const val NO_DELIVERY_PERSON_MESSAGE: String = "No hay repartidores disponibles"
 const val ORDER_ALREADY_ON_THE_WAY_MESSAGE: String = "ya está en camino"
+const val ORDER_NOT_ADVANCEABLE_MESSAGE: String = "ya terminó y no puede avanzar"
 
 /** Mensajes de datos obligatorios de un cliente o de un producto. */
 const val NAME_REQUIRED_MESSAGE: String = "el nombre es obligatorio"

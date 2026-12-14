@@ -24,4 +24,16 @@ interface OrderRepository {
      * repartidor disponible más cercano; si no hay ninguno, falla y el pedido queda Listo.
      */
     suspend fun advanceStatus(orderId: Int): OperationResult<OrderSnapshot>
+
+    /**
+     * Cancela un pedido En preparación o Listo, que queda Cancelado. Si el pedido tuviera repartidor, vuelve a
+     * estar disponible. Falla sin modificar nada si el pedido no existe o está en otro estado.
+     */
+    suspend fun cancel(orderId: Int): OperationResult<OrderSnapshot>
+
+    /**
+     * Marca como Entregado un pedido En camino y deja disponible a su repartidor; el pedido conserva el nombre
+     * de quien lo entregó. Falla sin modificar nada si el pedido no existe o no está En camino.
+     */
+    suspend fun markDelivered(orderId: Int): OperationResult<OrderSnapshot>
 }

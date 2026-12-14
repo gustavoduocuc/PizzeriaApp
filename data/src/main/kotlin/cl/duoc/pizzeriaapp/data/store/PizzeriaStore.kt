@@ -3,6 +3,8 @@ package cl.duoc.pizzeriaapp.data.store
 import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.data.model.Order
 import cl.duoc.pizzeriaapp.data.model.Product
+import cl.duoc.pizzeriaapp.data.model.OrderStatus
+import cl.duoc.pizzeriaapp.data.repository.DeliveryStatus
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.toSnapshot
 import cl.duoc.pizzeriaapp.data.sample.createDeliveryPeople
@@ -53,6 +55,7 @@ internal class PizzeriaStore(
     private val _customers = MutableStateFlow<List<Customer>>(emptyList())
     private val _products = MutableStateFlow<List<Product>>(emptyList())
     private val _orders = MutableStateFlow<List<OrderSnapshot>>(emptyList())
+    private val _deliveryPeople = MutableStateFlow(computeDeliveryStatuses())
 
     /** Clientes registrados, en orden de registro. */
     val customers: StateFlow<List<Customer>> = _customers.asStateFlow()
@@ -62,6 +65,9 @@ internal class PizzeriaStore(
 
     /** Pedidos en orden de creación, como copias inmutables. */
     val orders: StateFlow<List<OrderSnapshot>> = _orders.asStateFlow()
+
+    /** Repartidores con su disponibilidad y el pedido que llevan, como copias inmutables. */
+    val deliveryStatuses: StateFlow<List<DeliveryStatus>> = _deliveryPeople.asStateFlow()
 
     /**
      * Espera la latencia de escritura, ejecuta [block] con acceso exclusivo al estado y publica el estado
@@ -101,5 +107,12 @@ internal class PizzeriaStore(
         _customers.value = customerRegistry.all.toList()
         _products.value = catalog.all.toList()
         _orders.value = orderList.map { it.toSnapshot() }
+        _deliveryPeople.value = computeDeliveryStatuses()
+    }
+
+    /** Cada repartidor con el pedido En camino que lleva, si lo hay; los pedidos ya entregados no cuentan. */
+    private fun computeDeliveryStatuses(): List<DeliveryStatus> = deliveryPeople.map { person ->
+        val assigned = orderList.firstOrNull { it.status == OrderStatus.ON_THE_WAY && it.deliveryPerson === person }
+        DeliveryStatus(person.name, person.phone, person.distanceKm, person.isAvailable, assigned?.toSnapshot())
     }
 }

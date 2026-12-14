@@ -141,7 +141,7 @@ fun buildDailyReport(orders: Array<Order>): ReportSection {
             "| Total: ${formatAmount(total)} | Estado: ${order.status.label}"
     }
     val pendingOrders = orders.filter { it.status == OrderStatus.IN_PREPARATION }
-    val completedOrders = orders.filter { it.status == OrderStatus.READY || it.status == OrderStatus.ON_THE_WAY }
+    val completedOrders = orders.filter { it.status == OrderStatus.READY || it.status == OrderStatus.ON_THE_WAY || it.status == OrderStatus.DELIVERED }
     lines += SEPARATOR
     lines += "Pendientes (${pendingOrders.size}): " + pendingOrders.joinToString(", ") { "#${it.id}" }
     lines += "Completados (${completedOrders.size}): " + completedOrders.joinToString(", ") { "#${it.id}" }

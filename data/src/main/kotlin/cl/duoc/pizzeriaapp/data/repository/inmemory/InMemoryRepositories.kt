@@ -2,6 +2,7 @@ package cl.duoc.pizzeriaapp.data.repository.inmemory
 
 import cl.duoc.pizzeriaapp.data.repository.CustomerRepository
 import cl.duoc.pizzeriaapp.data.repository.DataInitializer
+import cl.duoc.pizzeriaapp.data.repository.DeliveryRepository
 import cl.duoc.pizzeriaapp.data.repository.OrderRepository
 import cl.duoc.pizzeriaapp.data.repository.ProductRepository
 import cl.duoc.pizzeriaapp.data.store.PizzeriaStore
@@ -14,6 +15,7 @@ class InMemoryRepositories internal constructor(
     val customers: CustomerRepository,
     val products: ProductRepository,
     val orders: OrderRepository,
+    val delivery: DeliveryRepository,
     val initializer: DataInitializer
 )
 
@@ -30,6 +32,7 @@ fun createInMemoryRepositories(
         customers = InMemoryCustomerRepository(store),
         products = InMemoryProductRepository(store),
         orders = InMemoryOrderRepository(store),
+        delivery = InMemoryDeliveryRepository(store),
         initializer = InMemoryDataInitializer(store)
     )
 }
