@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.PizzeriaApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        Transición entre Activities: Fade Out de la saliente y Fade In de la entrante (300 ms). Se define en el
+        tema para que cubra abrir, finish() y el botón atrás en todas las APIs (minSdk 26), sin código por versión.
+    -->
+    <style name="Theme.PizzeriaApp.WindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/fade_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/fade_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/fade_out</item>
+    </style>
+
+    <style name="Theme.PizzeriaApp" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/Theme.PizzeriaApp.WindowAnimation</item>
+    </style>
 </resources>

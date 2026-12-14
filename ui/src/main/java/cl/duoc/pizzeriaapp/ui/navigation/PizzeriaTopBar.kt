@@ -1,8 +1,8 @@
 package cl.duoc.pizzeriaapp.ui.navigation
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -28,25 +28,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import cl.duoc.pizzeriaapp.ui.R
-import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
 
 /**
- * Barra superior: el nombre de la pantalla actual, que cambia con un fundido, y el botón "Abrir menú"
- * con el menú desplegable de accesos directos. [onOptionSelected] recibe la opción elegida; el menú
- * ya se cerró al llamarla.
+ * Barra superior: el [title] de la pantalla, la flecha atrás "Volver" si [onBack] no es null (pantallas
+ * secundarias) y el botón "Abrir menú" con el menú desplegable de accesos directos. [destination] es la
+ * pantalla actual, para marcar su opción en el menú (null si ninguna opción la representa). [onOptionSelected]
+ * recibe la opción elegida; el menú ya se cerró al llamarla.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PizzeriaTopBar(
-    destination: AppDestination,
+    title: String,
+    destination: AppDestination?,
     onOptionSelected: (MenuOption) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null
 ) {
     TopAppBar(
         modifier = modifier,
-        title = {
-            AnimatedContent(targetState = destination, transitionSpec = { TextCrossfade }, label = "top_bar_title") {
-                Text(text = stringResource(it.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back))
+                }
             }
         },
         actions = { PizzeriaMenu(destination, onOptionSelected) }
@@ -62,10 +67,10 @@ fun PizzeriaTopBar(
  * el menú todavía hace su Fade Out, y la marca no debe saltar a la opción elegida.
  */
 @Composable
-fun PizzeriaMenu(destination: AppDestination, onOptionSelected: (MenuOption) -> Unit, modifier: Modifier = Modifier) {
+fun PizzeriaMenu(destination: AppDestination?, onOptionSelected: (MenuOption) -> Unit, modifier: Modifier = Modifier) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var openedOn by rememberSaveable { mutableStateOf(destination) }
-    val current = currentMenuOption(openedOn)
+    val current = openedOn?.let(::currentMenuOption)
     Box(modifier = modifier) {
         IconButton(onClick = {
             openedOn = destination
@@ -119,6 +124,6 @@ private fun MenuOptionItem(option: MenuOption, isCurrent: Boolean, onClick: () -
 @Composable
 fun PizzeriaTopBarPreview() {
     MaterialTheme {
-        PizzeriaTopBar(destination = AppDestination.ORDERS, onOptionSelected = {})
+        PizzeriaTopBar(title = "Pedidos", destination = AppDestination.ORDERS, onOptionSelected = {}, onBack = {})
     }
 }

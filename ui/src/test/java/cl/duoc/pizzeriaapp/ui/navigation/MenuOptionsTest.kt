@@ -10,9 +10,9 @@ class MenuOptionsTest {
     private val options = menuOptions()
 
     @Test
-    fun `hay ocho opciones con ids unicos`() {
-        assertEquals(8, options.size)
-        assertEquals(8, options.map { it.id }.toSet().size)
+    fun `hay siete opciones con ids unicos`() {
+        assertEquals(7, options.size)
+        assertEquals(7, options.map { it.id }.toSet().size)
     }
 
     @Test
@@ -24,16 +24,15 @@ class MenuOptionsTest {
             Triple(R.string.menu_view_menu, AppDestination.PRODUCTS, ScreenSection.LIST),
             Triple(R.string.menu_new_order, AppDestination.ORDERS, ScreenSection.FORM),
             Triple(R.string.menu_view_orders, AppDestination.ORDERS, ScreenSection.LIST),
-            Triple(R.string.menu_refresh_summary, AppDestination.HOME, ScreenSection.TOP),
-            Triple(R.string.menu_kotlin_concepts, AppDestination.CONCEPTS, ScreenSection.TOP)
+            Triple(R.string.menu_refresh_summary, AppDestination.HOME, ScreenSection.TOP)
         )
         assertEquals(expected, options.map { Triple(it.labelRes, it.target.destination, it.target.section) })
     }
 
     @Test
-    fun `las opciones estan agrupadas en orden de a dos`() {
+    fun `las opciones estan en cuatro grupos`() {
         assertEquals(
-            MenuGroup.entries.flatMap { listOf(it, it) },
+            listOf(MenuGroup.CUSTOMERS, MenuGroup.CUSTOMERS, MenuGroup.PRODUCTS, MenuGroup.PRODUCTS, MenuGroup.ORDERS, MenuGroup.ORDERS, MenuGroup.GENERAL),
             options.map { it.group }
         )
     }
@@ -50,7 +49,7 @@ class MenuOptionsTest {
             AppDestination.CUSTOMERS to "view_customers",
             AppDestination.PRODUCTS to "view_menu",
             AppDestination.ORDERS to "view_orders",
-            AppDestination.CONCEPTS to "kotlin_concepts"
+            AppDestination.DELIVERY to null
         )
         assertEquals(expected, AppDestination.entries.associateWith { currentMenuOption(it)?.id })
     }

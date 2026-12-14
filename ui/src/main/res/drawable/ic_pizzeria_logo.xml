@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logotipo propio de la pizzería: una pizza vista desde arriba (masa, salsa, queso y pepperonis) con una porción cortada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Masa -->
+    <path
+        android:fillColor="#E0A24D"
+        android:pathData="M48,48m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
+    <!-- Salsa -->
+    <path
+        android:fillColor="#C0392B"
+        android:pathData="M48,48m-36,0a36,36 0,1 1,72 0a36,36 0,1 1,-72 0" />
+    <!-- Queso -->
+    <path
+        android:fillColor="#F6D55C"
+        android:pathData="M48,48m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0" />
+    <!-- Pepperonis -->
+    <path
+        android:fillColor="#B03A2E"
+        android:pathData="M34,36m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <path
+        android:fillColor="#B03A2E"
+        android:pathData="M60,34m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <path
+        android:fillColor="#B03A2E"
+        android:pathData="M38,60m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <path
+        android:fillColor="#B03A2E"
+        android:pathData="M62,58m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <!-- Albahaca -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M48,46m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <!-- Corte de la porción -->
+    <path
+        android:strokeColor="#FFF8E7"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M48,48L82,22M48,48L88,48" />
+</vector>

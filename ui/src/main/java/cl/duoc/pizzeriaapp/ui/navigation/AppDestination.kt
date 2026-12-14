@@ -3,20 +3,23 @@ package cl.duoc.pizzeriaapp.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.DeliveryDining
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.ui.graphics.vector.ImageVector
 import cl.duoc.pizzeriaapp.ui.R
 
-/** Pantallas principales de la app, en el orden en que se muestran en la barra de navegación. */
+/**
+ * Pantallas de la app. Cada una es una Activity (ver `AppIntents` en `:app`); el destino da su título y su
+ * ícono, que también usan los botones de Inicio.
+ */
 enum class AppDestination(@StringRes val labelRes: Int, val icon: ImageVector) {
-    HOME(R.string.tab_home, Icons.Filled.Home),
-    CUSTOMERS(R.string.tab_customers, Icons.Filled.People),
-    PRODUCTS(R.string.tab_products, Icons.Filled.RestaurantMenu),
-    ORDERS(R.string.tab_orders, Icons.AutoMirrored.Filled.ReceiptLong),
-    CONCEPTS(R.string.tab_concepts, Icons.Filled.Info)
+    HOME(R.string.screen_home, Icons.Filled.Home),
+    CUSTOMERS(R.string.screen_customers, Icons.Filled.People),
+    PRODUCTS(R.string.screen_products, Icons.Filled.RestaurantMenu),
+    ORDERS(R.string.screen_orders, Icons.AutoMirrored.Filled.ReceiptLong),
+    DELIVERY(R.string.screen_delivery, Icons.Filled.DeliveryDining)
 }
 
 /**
@@ -29,7 +32,7 @@ enum class ScreenSection(val itemIndex: Int?) {
     LIST(1)
 }
 
-/** Destino de navegación: la pantalla y la sección donde se abre. */
+/** Destino de una opción del menú: la pantalla y la sección donde se abre. */
 data class NavigationTarget(
     val destination: AppDestination,
     val section: ScreenSection = ScreenSection.TOP

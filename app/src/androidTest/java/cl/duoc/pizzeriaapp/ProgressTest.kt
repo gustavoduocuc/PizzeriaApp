@@ -2,7 +2,7 @@ package cl.duoc.pizzeriaapp
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,9 +14,7 @@ import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_ADDRESS_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_NAME_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.view.customers.CUSTOMER_PHONE_FIELD_TAG
 import cl.duoc.pizzeriaapp.ui.view.customers.REGISTER_CUSTOMER_BUTTON_TAG
-import cl.duoc.pizzeriaapp.ui.navigation.AppDestination
 import cl.duoc.pizzeriaapp.ui.navigation.MENU_OPTION_TAG_PREFIX
-import cl.duoc.pizzeriaapp.ui.navigation.destinationTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -30,7 +28,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ProgressTest {
 
-    private val composeRule = createAndroidComposeRule<MainActivity>()
+    private val composeRule = createEmptyComposeRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(SlowLatencyRule()).around(composeRule)
@@ -44,6 +42,7 @@ class ProgressTest {
 
     @Test
     fun alIniciarSeMuestraCargandoDatosYLuegoElResumen() {
+        launchScreen<MainActivity>()
         waitFor { exists("Cargando datos...") }
         waitFor { !exists("Cargando datos...") }
         composeRule.onNodeWithText(initialSummary).assertIsDisplayed()
@@ -51,6 +50,7 @@ class ProgressTest {
 
     @Test
     fun actualizarResumenMuestraGenerandoResumenYLuegoElResumen() {
+        launchScreen<MainActivity>()
         waitFor { exists(initialSummary) }
         composeRule.onNodeWithContentDescription("Abrir menú").performClick()
         composeRule.onNodeWithTag("${MENU_OPTION_TAG_PREFIX}refresh_summary").performClick()
@@ -63,8 +63,8 @@ class ProgressTest {
 
     @Test
     fun registrarUnClienteMuestraLaBarraYDeshabilitaElBoton() {
-        waitFor { exists(initialSummary) }
-        composeRule.onNodeWithTag(destinationTag(AppDestination.CUSTOMERS)).performClick()
+        launchScreen<CustomersActivity>()
+        waitFor { exists("Nuevo cliente") }
         composeRule.onNodeWithTag(CUSTOMER_NAME_FIELD_TAG).performTextInput("Ana Pérez")
         composeRule.onNodeWithTag(CUSTOMER_ADDRESS_FIELD_TAG).performTextInput("Av. Siempre Viva 742")
         composeRule.onNodeWithTag(CUSTOMER_PHONE_FIELD_TAG).performTextInput("569123456789")

@@ -1,12 +1,16 @@
 <resources>
     <string name="greeting">Bienvenidos a la mejor pizzería de la ciudad</string>
+    <string name="home_intro">Gestiona pedidos, clientes, productos y repartidores de tu pizzería desde un solo lugar.</string>
+    <string name="logo_description">Logotipo de la pizzería</string>
 
-    <!-- Pestañas -->
-    <string name="tab_home">Inicio</string>
-    <string name="tab_customers">Clientes</string>
-    <string name="tab_products">Productos</string>
-    <string name="tab_orders">Pedidos</string>
-    <string name="tab_concepts">Conceptos</string>
+    <!-- Pantallas (títulos de la barra superior y de los botones de Inicio) -->
+    <string name="screen_home">Inicio</string>
+    <string name="screen_customers">Clientes</string>
+    <string name="screen_products">Productos</string>
+    <string name="screen_orders">Pedidos</string>
+    <string name="screen_delivery">Repartidores</string>
+    <string name="screen_order_detail">Detalle del pedido</string>
+    <string name="navigate_back">Volver</string>
 
     <!-- Barra superior y menú -->
     <string name="open_menu">Abrir menú</string>
@@ -17,7 +21,6 @@
     <string name="menu_new_order">Nuevo pedido</string>
     <string name="menu_view_orders">Ver pedidos</string>
     <string name="menu_refresh_summary">Actualizar resumen</string>
-    <string name="menu_kotlin_concepts">Conceptos de Kotlin</string>
 
     <!-- Progreso -->
     <string name="progress_loading_data">Cargando datos...</string>
@@ -91,9 +94,9 @@
     <string name="unassigned">Sin asignar</string>
     <string name="advance_status_button">Avanzar estado</string>
 
-    <!-- Conceptos -->
-    <string name="menu_title">Menú</string>
-    <string name="orders_title">Pedidos de ejemplo</string>
-    <string name="integrated_summary_title">Resumen integrado</string>
+    <!-- Repartidores y detalle (contenido mínimo; se completa en la Fase 3) -->
+    <string name="delivery_placeholder">El seguimiento de repartidores estará disponible pronto.</string>
+    <string name="order_detail_placeholder">Pedido #%1$d</string>
+
     <string name="promotional_label">Promocionable: %1$s</string>
 </resources>
