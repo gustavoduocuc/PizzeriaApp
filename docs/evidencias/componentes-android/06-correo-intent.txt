@@ -1,0 +1,2 @@
+$ adb shell dumpsys activity activities | grep -m1 SENDTO
+      Intent { act=android.intent.action.SENDTO dat=mailto: flg=0x10480000 xflg=0x4 cmp=com.google.android.gm/.ComposeActivityGmailExternal (has extras) }

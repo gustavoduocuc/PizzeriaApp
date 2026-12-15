@@ -89,7 +89,14 @@ $ adb shell dumpsys activity services cl.duoc.pizzeriaapp   (con un pedido en ca
 notificaciones: "Siguiendo 2 pedidos en camino", "Tu pedido #2 va en camino"
 ```
 
-Estos comandos se ejecutaron solo en el teléfono mediano. Los pasos manuales A a G en el teléfono pequeño y la tablet siguen pendientes de ejecutar a mano; las pruebas automáticas de tamaño cubren su contenido, no el aspecto en pantalla.
+Estos comandos se ejecutaron solo en el teléfono mediano.
+
+Verificado en capturas (`docs/evidencias/componentes-android/`):
+
+- **`Small_Phone`, vertical** (`16-telefono-pequeno.png`): Inicio muestra el logotipo, el saludo, los 4 botones en 2 × 2 y la tarjeta de resumen completos, sin recortes.
+- **`Medium_Tablet`, horizontal** (`15-tablet-horizontal.png`): Inicio con el contenido centrado y de ancho limitado, y los 4 botones en una sola fila.
+
+El resto de los pasos A a G en esos dos dispositivos queda por confirmar.
 
 ---
 
