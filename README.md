@@ -246,10 +246,7 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 | `:ui` | `ViewModelArchitectureTest` | Ningún archivo de `ui/viewmodel/` importa Compose, `Context`, `R` ni `InMemory*` |
 | `:ui` | `ProgressTrackerTest` | Operaciones concurrentes, operación repetida ignorada, vuelta a `Idle` y cola de mensajes |
 | `:ui` | `CustomerFormUiStateTest`, `ProductFormUiStateTest`, `OrderFormUiStateTest` | Errores, campos tocados y validez de cada formulario |
-| `:ui` | `NavigationStateTest` | Destino y sección guardados y restaurados, entrada de Inicio una sola vez, "Actualizar resumen" |
 | `:ui` | `MenuOptionsTest` | Las 7 opciones del menú: ids, destinos, secciones, grupos y opción actual |
-| `:ui` | `SummaryErrorTest` | Indicador de fallo del resumen: carga inicial fallida, reintento exitoso, fallo al generar el resumen y fallo de otra operación |
-| `:ui` | `LoadingStateTest` | Estado de carga: carga inicial, fallo de la fuente de datos, llamada repetida y operaciones simultáneas |
 | `:app` (instrumentada) | `AppIntentsTest` | Componente y extras de cada Intent explícito, selector de compartir, correo `mailto:`, id desde el extra o el enlace y acción sin app que la atienda |
 | `:app` (instrumentada) | `OrderDetailActivityTest` | Detalle desde un enlace válido, inexistente e inválido, "Volver a Inicio", detalle desde la lista y confirmar la entrega del pedido precargado |
 | `:app` (instrumentada) | `PizzeriaAppTest` | Saludo y resumen en Inicio; logotipo y botones de Inicio; registrar un cliente en su Activity y ver el resumen actualizado en Inicio |
@@ -333,11 +330,57 @@ En debug, el almacén simula la latencia de una fuente de datos real (`Simulated
   - `MenuTest`: menú;
   - `ProgressTest`: indicadores en la interfaz;
   - `SummaryRetryTest`: error de la tarjeta de resumen y botón "Reintentar";
-  - `NavigationStateTest`, `MenuOptionsTest`, `LoadingStateTest` y `SummaryErrorTest`: estado, en JVM.
+  - `MenuOptionsTest`: opciones del menú, en JVM.
 - **Pruebas instrumentadas en los 3 dispositivos:** 14/14 en `Small_Phone`, `Medium_Phone_API_37.0` y `Medium_Tablet`, con 0 fallos y 0 omitidas (commit `bfe403c`, 2026-11-29). Los reportes están en [`docs/evidencias/reportes/`](docs/evidencias/reportes/).
 - **Validación manual** en un teléfono pequeño, un teléfono mediano y una tablet, en vertical, horizontal y modo oscuro: los 7 casos, los resultados, los 12 ajustes realizados, el rendimiento y las evidencias están en [`docs/TESTING.md`](docs/TESTING.md).
 
-### Evidencias
+### Evidencias: componentes de Android e intents
+
+Capturas hechas con `scripts/capture-evidence.sh` y `scripts/capture-devices.sh` (adb; los toques buscan el texto en `uiautomator dump`). Están en [`docs/evidencias/componentes-android/`](docs/evidencias/componentes-android/). Los pasos manuales por dispositivo y orientación (`Small_Phone` y `Medium_Tablet`) están en [`dispositivos/`](docs/evidencias/componentes-android/dispositivos/) y sus resultados en [`docs/TESTING.md`](docs/TESTING.md).
+
+| Archivo | Qué demuestra | Resultado |
+|---|---|---|
+| [`01-inicio-logo-botones.png`](docs/evidencias/componentes-android/01-inicio-logo-botones.png) | Inicio con logotipo, saludo y los 4 botones de navegación | OK |
+| [`02-pedidos-formulario-validacion.png`](docs/evidencias/componentes-android/02-pedidos-formulario-validacion.png) | Cantidad = 0: el error «La cantidad debe estar entre 1 y 100» bajo el campo y «Agregar» deshabilitado | OK |
+| [`03-pedidos-lista-tarjetas.png`](docs/evidencias/componentes-android/03-pedidos-lista-tarjetas.png) | Lista de pedidos con tarjetas y botones Actualizar, Cancelar y Compartir (deshabilitados en el pedido en camino) | OK |
+| [`04-detalle-pedido.png`](docs/evidencias/componentes-android/04-detalle-pedido.png) | Detalle del pedido #1 abierto desde su tarjeta (Intent explícito) | OK |
+| [`05-compartir-selector.png`](docs/evidencias/componentes-android/05-compartir-selector.png) | `ACTION_SEND` con selector del sistema y el texto del pedido | OK |
+| [`06-correo-asunto-cuerpo.png`](docs/evidencias/componentes-android/06-correo-asunto-cuerpo.png) | `ACTION_SENDTO mailto:` abre Gmail. Asunto y cuerpo verificados en IntentsTest → enviarPorCorreoLanzaSendtoMailtoConAsuntoYCuerpo | Observación: Gmail del emulador no tiene cuenta y muestra su bienvenida; no se ve el borrador |
+| [`07-enlace-externo.png`](docs/evidencias/componentes-android/07-enlace-externo.png) | Enlace `pizzeriaapp://pedido/1` abre el detalle con la app cerrada | OK |
+| [`08-repartidores.png`](docs/evidencias/componentes-android/08-repartidores.png) | Repartidores con su estado y «Confirmar entrega» en la ocupada | OK |
+| [`09-servicio-en-camino.png`](docs/evidencias/componentes-android/09-servicio-en-camino.png) | Al pasar el pedido #2 a «En camino» y salir de la app: «Tu pedido #2 va en camino» | OK |
+| [`11-servicio-dumpsys.png`](docs/evidencias/componentes-android/11-servicio-dumpsys.png) · [`.txt`](docs/evidencias/componentes-android/11-servicio-dumpsys.txt) | `dumpsys` del servicio: `isForeground=true` (la imagen es un extracto; el `.txt` tiene la salida completa) | OK |
+| [`10-servicio-llego.png`](docs/evidencias/componentes-android/10-servicio-llego.png) | 20 s después: «Tu pedido #2 llegó» (agrupada con la del #3, que ya estaba en camino) | OK |
+| [`12-receiver-wifi.png`](docs/evidencias/componentes-android/12-receiver-wifi.png) | Wi-Fi apagado y encendido con la app en segundo plano: «Wi-Fi conectado: pedidos sincronizados (3)» | OK |
+| [`13-provider-denegado.png`](docs/evidencias/componentes-android/13-provider-denegado.png) · [`.txt`](docs/evidencias/componentes-android/13-provider-denegado.txt) | `content query` desde `adb shell`: `SecurityException` por falta del permiso `READ_ORDERS` | OK |
+| [`14-exportar-csv.png`](docs/evidencias/componentes-android/14-exportar-csv.png) | «Exportar pedidos» abre el selector con el CSV (`_id,customer_name,status,total,date`) | OK |
+| [`15-tablet-horizontal.png`](docs/evidencias/componentes-android/15-tablet-horizontal.png) | `Medium_Tablet` en horizontal: contenido centrado y 4 botones en una fila | OK |
+| [`16-telefono-pequeno.png`](docs/evidencias/componentes-android/16-telefono-pequeno.png) | `Small_Phone` en vertical: Inicio completo, botones en 2 × 2 | OK |
+| [`17-modo-oscuro.png`](docs/evidencias/componentes-android/17-modo-oscuro.png) | Inicio en modo oscuro | OK |
+| [`18-reporte-instrumentadas.png`](docs/evidencias/componentes-android/18-reporte-instrumentadas.png) | `connectedDebugAndroidTest` en `Medium_Phone_API_37.0`: 100 pruebas, 0 fallos ([salida](docs/evidencias/componentes-android/18-reporte-instrumentadas.txt)) | OK |
+
+| Pedidos: validación | Lista de pedidos | Detalle |
+|---|---|---|
+| <img src="docs/evidencias/componentes-android/02-pedidos-formulario-validacion.png" alt="Error de cantidad" width="240"> | <img src="docs/evidencias/componentes-android/03-pedidos-lista-tarjetas.png" alt="Tarjetas de pedidos" width="240"> | <img src="docs/evidencias/componentes-android/04-detalle-pedido.png" alt="Detalle del pedido" width="240"> |
+
+| Compartir | Servicio en primer plano | Pedido llegó |
+|---|---|---|
+| <img src="docs/evidencias/componentes-android/05-compartir-selector.png" alt="Selector de compartir" width="240"> | <img src="docs/evidencias/componentes-android/09-servicio-en-camino.png" alt="Notificación va en camino" width="240"> | <img src="docs/evidencias/componentes-android/10-servicio-llego.png" alt="Notificación llegó" width="240"> |
+
+| Receiver de Wi-Fi | Exportar CSV | Modo oscuro |
+|---|---|---|
+| <img src="docs/evidencias/componentes-android/12-receiver-wifi.png" alt="Notificación de Wi-Fi" width="240"> | <img src="docs/evidencias/componentes-android/14-exportar-csv.png" alt="Exportar pedidos" width="240"> | <img src="docs/evidencias/componentes-android/17-modo-oscuro.png" alt="Inicio en modo oscuro" width="240"> |
+
+Tablet en horizontal y teléfono pequeño:
+
+| `Medium_Tablet` horizontal | `Small_Phone` vertical |
+|---|---|
+| <img src="docs/evidencias/componentes-android/15-tablet-horizontal.png" alt="Tablet horizontal" width="420"> | <img src="docs/evidencias/componentes-android/16-telefono-pequeno.png" alt="Teléfono pequeño" width="200"> |
+
+### Navegación anterior (barra inferior y riel lateral)
+
+Evidencias hechas antes de que la navegación pasara a Activities y botones de Inicio.
+
 
 Las capturas y grabaciones están en [`docs/evidencias/`](docs/evidencias/). Cada animación tiene su GIF (que se ve aquí) y su MP4 original.
 
@@ -444,7 +487,7 @@ total                  = subtotal - descuento por cantidad - descuento de promoc
 | Funciones de extensión y referencias | `:data/repository/OrderSnapshot.kt`, `Order.toSnapshot()`; `:ui/navigation/PizzeriaApp.kt` (`catalogViewModel::onAddClicked`) |
 | Funciones genéricas e `inline` | `:utils/validation/Validations.kt`, `isWithinRange<T : Comparable<T>>`; `:utils/result/OperationResult.kt`, `inline fun <T> runOperation` |
 | Colecciones | `:data/service/Inventory.kt` (`flatMap`, `groupBy`, `mapNotNull`); `:data/repository/PizzeriaRepository.kt` (`groupingBy().eachCount()`); `:data/cart/Cart.kt` (`flatMap`, `filterNot`) |
-| POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:ui/view/concepts/HomeContent.kt` |
+| POO, herencia y modificadores | `:data/model/User.kt` (`open`) → `Customer`, `DeliveryPerson`; `:data/model/Product.kt` (`abstract`) → `Pizza` → `FeaturedPizza`; `:data/model/Order.kt` (`private set`); `internal` en `:data/repository/inmemory/InMemoryDataInitializer.kt` |
 | `enum class` | `:data/model/OrderStatus.kt`, `ProductCategory.kt`; `:ui/navigation/AppDestination.kt` (con `@StringRes` e `ImageVector`) |
 | `object` y `companion object` | `:data/service/OrderIdGenerator.kt`; `:ui/viewmodel/MainViewModel.kt`, `Factory` |
 | `data class` | `:data/repository/PizzeriaSummary.kt`, `OrderSnapshot.kt`; `:data/cart/Cart.kt`; estados de formularios en `:ui` |
