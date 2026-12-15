@@ -150,8 +150,24 @@ step_05() {
 
 step_06() {
   echo "06 correo"; go_orders; open_order 1
-  tap_text "Enviar por correo"; sleep 4; shot 06-correo-asunto-cuerpo
-  a shell input keyevent KEYCODE_BACK; sleep 1
+  tap_text "Enviar por correo"; sleep 20
+  # La primera vez Gmail muestra su tour de bienvenida y, al terminarlo, vuelve a la app: se repite el toque.
+  if a shell dumpsys window | grep mCurrentFocus | grep -q WelcomeTour; then
+    tap_text "SKIP"; tap_text "TAKE ME TO GMAIL"; sleep 4
+    tap_text "Enviar por correo"; sleep 20
+  fi
+  # Si Gmail muestra el panel "Suggestions" (contactos de la cuenta), hay que repetir la captura: no debe versionarse.
+  shot 06-correo-asunto-cuerpo
+  # El campo "From" muestra la cuenta del emulador: se tapa antes de guardar la imagen en el repositorio.
+  magick "$OUT/06-correo-asunto-cuerpo.png" -fill '#dcd8e4' -draw "rectangle 180,268 760,340" \
+    -font /System/Library/Fonts/Menlo.ttc -fill '#444444' -pointsize 30 -annotate +196+316 "(correo del remitente oculto)" \
+    "$OUT/06-correo-asunto-cuerpo.png"
+  # El correo no se envía: el borrador se cierra o se descarta.
+  # Se sale con atrás; si el borrador sigue abierto (el primer atrás cierra solo el teclado), menú ⋮ → Discard.
+  a shell input keyevent KEYCODE_BACK; sleep 2
+  if a shell dumpsys window | grep mCurrentFocus | grep -q Compose; then
+    tap_text "More options" --contains && tap_text "Discard"
+  fi
 }
 
 step_07() {

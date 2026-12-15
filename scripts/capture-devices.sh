@@ -4,6 +4,8 @@
 # docs/evidencias/componentes-android/dispositivos/. El resultado de cada verificación queda en resultados.txt.
 #
 # Uso: scripts/capture-devices.sh [small-phone|tablet ...]
+# Para repetir solo algunos pasos u orientaciones (reemplaza solo sus capturas y líneas de resultados):
+#   STEPS="A F" ORIENTATIONS=landscape scripts/capture-devices.sh small-phone
 set -u
 source "$(dirname "$0")/capture-evidence.sh"
 OUT="$ROOT/docs/evidencias/componentes-android/dispositivos"
@@ -103,6 +105,8 @@ step_F() {
     scroll_to "$b"; has "$b" || ok=0
   done
   [ $ok = 1 ] && check F "los 4 botones de Inicio son alcanzables" true || check F "los 4 botones de Inicio son alcanzables" false
+  # En el teléfono pequeño horizontal (360 dp de alto) la segunda fila de botones queda bajo el borde: se captura desplazada.
+  [ "$PREFIX" = small-phone-horizontal ] && dshot f-inicio-botones
   tap_text "Pedidos"; scroll_to "Compartir"; check F "Pedidos: las tarjetas con sus botones son alcanzables" has "Compartir"; dshot f-pedidos
   a shell input keyevent KEYCODE_BACK; sleep 1.5
   tap_scroll "Repartidores"; dshot f-repartidores; scroll_to "Confirmar entrega"; check F "Repartidores: «Confirmar entrega» es alcanzable" has "Confirmar entrega"
@@ -123,11 +127,14 @@ run_device() { # <nombre> <serial> <prefijo>
   night=$(a shell cmd uimode night | tr -d '\r' | sed 's/.*: //')
   a shell cmd uimode night no
   local o
-  for o in portrait landscape; do
+  local st
+  for o in ${ORIENTATIONS:-portrait landscape}; do
     PREFIX="$3-$([ $o = portrait ] && echo vertical || echo horizontal)"
     echo "== $1, $o"; set_orientation $o
-    step_A; step_B; step_C; step_D; step_E; step_F
-    step_G
+    for st in ${STEPS:-A B C D E F G}; do
+      grep -v "^$PREFIX $st " "$RESULTS" > "$RESULTS.tmp"; mv "$RESULTS.tmp" "$RESULTS"
+      "step_$st"
+    done
   done
   a shell cmd uimode night "${night:-no}"
   a shell wm user-rotation free
@@ -137,8 +144,6 @@ run_device() { # <nombre> <serial> <prefijo>
 targets=("$@"); [ ${#targets[@]} -eq 0 ] && targets=(small-phone tablet)
 touch "$RESULTS"
 for t in "${targets[@]}"; do
-  # Reemplaza solo las líneas de este dispositivo en resultados.txt.
-  grep -v "^$t" "$RESULTS" > "$RESULTS.tmp"; mv "$RESULTS.tmp" "$RESULTS"
   case "$t" in
     small-phone) run_device Small_Phone "$SMALL" small-phone;;
     tablet) run_device Medium_Tablet "$TABLET" tablet;;

@@ -220,12 +220,12 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 246 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 249 |
 | `./gradlew :utils:test` | 29 pruebas de `:utils` |
 | `./gradlew :data:test` | 136 pruebas de `:data` |
 | `./gradlew :ui:testDebugUnitTest` | 75 pruebas de `:ui` |
 | `./gradlew :app:testDebugUnitTest` | 6 pruebas de `:app` (decisiones puras del aviso de Wi-Fi y del permiso de notificaciones) |
-| `./gradlew connectedDebugAndroidTest` | 100 pruebas de UI (36 de flujo y de Activities, 19 de componentes —provider, servicio, receivers y notificaciones—, 8 de intents y de integración y 37 de pantallas y adaptabilidad) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew connectedDebugAndroidTest` | 101 pruebas de UI (36 de flujo y de Activities, 19 de componentes —provider, servicio, receivers y notificaciones—, 8 de intents y de integración y 38 de pantallas y adaptabilidad) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 | `./gradlew :data:jacocoTestReport` | Cobertura de `:data` (`data/build/reports/jacoco/test/html/index.html`) |
 | `./gradlew :ui:createDebugUnitTestCoverageReport` | Cobertura de `:ui` (`ui/build/reports/coverage/test/debug/index.html`) |
@@ -345,7 +345,7 @@ Capturas hechas con `scripts/capture-evidence.sh` y `scripts/capture-devices.sh`
 | [`03-pedidos-lista-tarjetas.png`](docs/evidencias/componentes-android/03-pedidos-lista-tarjetas.png) | Lista de pedidos con tarjetas y botones Actualizar, Cancelar y Compartir (deshabilitados en el pedido en camino) | OK |
 | [`04-detalle-pedido.png`](docs/evidencias/componentes-android/04-detalle-pedido.png) | Detalle del pedido #1 abierto desde su tarjeta (Intent explícito) | OK |
 | [`05-compartir-selector.png`](docs/evidencias/componentes-android/05-compartir-selector.png) | `ACTION_SEND` con selector del sistema y el texto del pedido | OK |
-| [`06-correo-asunto-cuerpo.png`](docs/evidencias/componentes-android/06-correo-asunto-cuerpo.png) | `ACTION_SENDTO mailto:` abre Gmail. Asunto y cuerpo verificados en IntentsTest → enviarPorCorreoLanzaSendtoMailtoConAsuntoYCuerpo | Observación: Gmail del emulador no tiene cuenta y muestra su bienvenida; no se ve el borrador |
+| [`06-correo-asunto-cuerpo.png`](docs/evidencias/componentes-android/06-correo-asunto-cuerpo.png) | `ACTION_SENDTO mailto:` abre el borrador de Gmail en `Medium_Phone_API_37.0` con el asunto «Pedido #1» y el cuerpo con los datos del pedido (el remitente se tapó en la imagen). El borrador se descartó sin enviarlo. Complemento: asunto y cuerpo también verificados en IntentsTest → enviarPorCorreoLanzaSendtoMailtoConAsuntoYCuerpo | OK |
 | [`07-enlace-externo.png`](docs/evidencias/componentes-android/07-enlace-externo.png) | Enlace `pizzeriaapp://pedido/1` abre el detalle con la app cerrada | OK |
 | [`08-repartidores.png`](docs/evidencias/componentes-android/08-repartidores.png) | Repartidores con su estado y «Confirmar entrega» en la ocupada | OK |
 | [`09-servicio-en-camino.png`](docs/evidencias/componentes-android/09-servicio-en-camino.png) | Al pasar el pedido #2 a «En camino» y salir de la app: «Tu pedido #2 va en camino» | OK |
@@ -357,7 +357,7 @@ Capturas hechas con `scripts/capture-evidence.sh` y `scripts/capture-devices.sh`
 | [`15-tablet-horizontal.png`](docs/evidencias/componentes-android/15-tablet-horizontal.png) | `Medium_Tablet` en horizontal: contenido centrado y 4 botones en una fila | OK |
 | [`16-telefono-pequeno.png`](docs/evidencias/componentes-android/16-telefono-pequeno.png) | `Small_Phone` en vertical: Inicio completo, botones en 2 × 2 | OK |
 | [`17-modo-oscuro.png`](docs/evidencias/componentes-android/17-modo-oscuro.png) | Inicio en modo oscuro | OK |
-| [`18-reporte-instrumentadas.png`](docs/evidencias/componentes-android/18-reporte-instrumentadas.png) | `connectedDebugAndroidTest` en `Medium_Phone_API_37.0`: 100 pruebas, 0 fallos ([salida](docs/evidencias/componentes-android/18-reporte-instrumentadas.txt)) | OK |
+| [`18-reporte-instrumentadas.png`](docs/evidencias/componentes-android/18-reporte-instrumentadas.png) | `connectedDebugAndroidTest` en `Medium_Phone_API_37.0`: 101 pruebas, 0 fallos ([salida](docs/evidencias/componentes-android/18-reporte-instrumentadas.txt)) | OK |
 
 | Pedidos: validación | Lista de pedidos | Detalle |
 |---|---|---|

@@ -27,7 +27,7 @@ Las pruebas instrumentadas están en `app/src/androidTest/java/cl/duoc/pizzeriaa
 | Receiver de Wi-Fi: avisa una vez por conexión y no con datos móviles | Instrumentada y JVM | `NotificationsAndWifiTest` → `alConectarseAWifiSeAvisaConLaCantidadDePedidos`, `conDatosMovilesNoSeAvisa`, `noRepiteElAvisoMientrasSigueEnWifi`; `WifiSyncTest` | Cumple |
 | Canales de notificación y explicación del permiso | Instrumentada y JVM | `NotificationsAndWifiTest` → `laAppCreaLosDosCanales`, `laExplicacionDelPermisoOfreceAceptarORechazar`; `NotificationPermissionTest` | Cumple |
 | Integración: pedido nuevo → En camino → provider, servicio y Repartidores | Instrumentada | `ComponentsIntegrationTest` → `unPedidoNuevoEnCaminoSeVeEnElProviderEnElServicioYEnRepartidores` | Cumple |
-| Adaptabilidad compacta (360 × 640 dp): Inicio, Pedidos y Repartidores | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioCompacto`, `pedidosCompacto`, `repartidoresCompacto` | Cumple |
+| Adaptabilidad compacta (360 × 640 dp y horizontal 640 × 360 dp): Inicio, Pedidos y Repartidores | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioCompacto`, `inicioCompactoHorizontal`, `pedidosCompacto`, `repartidoresCompacto`; JVM: `HomeButtonColumnsTest` | Cumple |
 | Adaptabilidad expandida (1280 × 800 dp): Inicio, Pedidos y Repartidores | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioExpandido`, `pedidosExpandido`, `repartidoresExpandido` | Cumple |
 | Inicio en modo oscuro | Instrumentada, Compose | `AdaptiveLayoutTest` → `inicioEnModoOscuro` | Cumple |
 
@@ -35,13 +35,18 @@ Las pruebas de adaptabilidad fuerzan el tamaño con `DeviceConfigurationOverride
 
 ### Resultados de la última ejecución
 
-Ejecución del 2026-12-14 con `./gradlew test assembleDebug :app:connectedDebugAndroidTest`, en `Medium_Phone_API_37.0` (API 37) y Gradle 9.6.0:
+Ejecución del 2026-12-15 con `./gradlew test assembleDebug :app:connectedDebugAndroidTest`, en `Medium_Phone_API_37.0` (API 37) y Gradle 9.6.0:
 
 | Suite | Pruebas | Resultado |
 |---|---|---|
-| JVM (`:data` 136, `:ui` 75, `:utils` 29, `:app` 6) | 246 | Todas en verde |
-| Instrumentadas (`app/src/androidTest`) | 100 | Todas en verde |
+| JVM (`:data` 136, `:ui` 78, `:utils` 29, `:app` 6) | 249 | Todas en verde |
+| Instrumentadas (`app/src/androidTest`) | 101 | Todas en verde |
 | `assembleDebug` | — | En verde |
+
+Las instrumentadas se ejecutaron completas solo en `Medium_Phone_API_37.0`. En los otros dos dispositivos se corrieron aparte y no están todas en verde; no se corrigieron en este ajuste:
+
+- `Small_Phone`: `OrdersScreenTest` e `IntentsTest` (23 pruebas) tienen 10 fallos. Los mensajes son «no se encontró el nodo» o «no se muestra»: el elemento queda bajo el borde de una pantalla de 640 dp de alto, y las pruebas no desplazan. Los mismos 10 fallan sin el ajuste de Inicio.
+- `Medium_Tablet`: en `EndToEndTest`, `IntentsTest`, `OrderDetailActivityTest`, `PizzeriaAppTest` y `ProgressTest` (19 pruebas) fallan 3: dos de `IntentsTest` y una de `OrderDetailActivityTest`. No se investigó su causa.
 
 ### Pasos manuales en tres dispositivos
 
@@ -97,17 +102,17 @@ Ejecutados con `scripts/capture-devices.sh` (adb y `uiautomator`, sin coordenada
 
 | # | Escenario | `Small_Phone` vertical | `Small_Phone` horizontal | `Medium_Tablet` vertical | `Medium_Tablet` horizontal |
 |---|---|---|---|---|---|
-| A | Navegación | OK | OK (hay que desplazar Inicio para llegar a Repartidores) | OK | OK |
+| A | Navegación | OK | OK (hay que desplazar Inicio para ver la segunda fila de botones) | OK | OK |
 | B | Compartir y correo | OK ¹ | OK ¹ | OK ¹ | OK ¹ |
 | C | Enlace externo | OK | OK | OK | OK |
 | D | Seguimiento en segundo plano | OK ² | OK ² | OK ² | OK ² |
 | E | Exportar pedidos | OK | OK | OK | OK |
-| F | Adaptabilidad | OK | **Observación** ³ | OK | OK |
+| F | Adaptabilidad | OK | OK ³ | OK | OK |
 | G | Modo oscuro | OK | OK | OK | OK |
 
 1. El selector de compartir aparece con el texto del pedido. «Enviar por correo» abre Gmail, pero el emulador no tiene cuenta y Gmail muestra su bienvenida, así que no se ve el borrador. El asunto y el cuerpo se verifican en `IntentsTest`.
 2. Llega «Tu pedido #2 va en camino» con el servicio en primer plano (`isForeground=true`) y, a los 20 s, «Tu pedido #2 llegó» (agrupada con la del #3, que ya estaba en camino). Después el servicio se detiene.
-3. En horizontal, con 4 botones en una fila, el texto del botón «Repartidores» se corta («Repartid…»). En Inicio los botones quedan en el borde inferior y hay que desplazar para verlos completos. Es un defecto de aspecto: el botón se alcanza y funciona. No se modificó código de producción.
+3. Ajuste: en el teléfono pequeño en horizontal (640 × 360 dp) los 4 botones de Inicio quedaban en una fila de unos 146 dp cada uno y «Repartidores» se cortaba («Repartid…»). Ahora Inicio usa 4 columnas solo si cada botón mide al menos 180 dp y, si no, 2 × 2 (`homeButtonColumns`), de modo que ninguna etiqueta se corta; la captura `small-phone-horizontal-f-inicio-botones.png` muestra los 4 botones completos. La segunda fila queda bajo el borde y se alcanza desplazando Inicio (la pantalla mide 360 dp de alto). Se cubre con `AdaptiveLayoutTest` → `inicioCompactoHorizontal`, que falló antes del ajuste («Textos cortados: [Repartidores]») y pasa después. Además, el armazón de las pantallas aplica explícitamente los insets seguros (`safeDrawing`); las cinco Activities lo usan porque todas pasan por `PizzeriaScreenScaffold`.
 
 En la tablet en vertical el contenido ocupa todo el ancho (500 dp, bajo el máximo de 840 dp); en horizontal queda centrado con ese máximo.
 
@@ -318,7 +323,7 @@ Las pruebas de ambos módulos corren en la JVM, sin emulador.
 
 ## 9. Arquitectura MVVM: verificación
 
-Resultados de la verificación de la arquitectura MVVM: `./gradlew test` con **199 pruebas, 0 fallos** (`:utils` 25, `:data` 106, `:ui` 68) y `./gradlew :app:connectedDebugAndroidTest` con **37 pruebas, 0 fallos** en `Medium_Phone_API_37.0`. Las pruebas instrumentadas se ejecutaron solo en ese emulador; en `Small_Phone` y `Medium_Tablet` quedan pendientes. Las rutas son relativas al módulo de cada prueba (`data/src/test/kotlin/cl/duoc/pizzeriaapp/data/`, `ui/src/test/java/cl/duoc/pizzeriaapp/ui/` y `app/src/androidTest/java/cl/duoc/pizzeriaapp/`).
+Resultados de la verificación de la arquitectura MVVM: `./gradlew test` con **199 pruebas, 0 fallos** (`:utils` 25, `:data` 106, `:ui` 68) y `./gradlew :app:connectedDebugAndroidTest` con **37 pruebas, 0 fallos** en `Medium_Phone_API_37.0`. Esas cifras son las de esa verificación; las actuales y las pruebas instrumentadas en `Small_Phone` y `Medium_Tablet` están en "Resultados de la última ejecución". Las rutas son relativas al módulo de cada prueba (`data/src/test/kotlin/cl/duoc/pizzeriaapp/data/`, `ui/src/test/java/cl/duoc/pizzeriaapp/ui/` y `app/src/androidTest/java/cl/duoc/pizzeriaapp/`).
 
 ### 9.1 Matriz de escenarios
 
@@ -365,13 +370,7 @@ El total de `:ui` es bajo (20 % de instrucciones) porque las pantallas de Compos
 1. Enciende un emulador (por ejemplo `Medium_Phone_API_37.0`).
 2. Ejecuta las pruebas instrumentadas: `./gradlew connectedDebugAndroidTest`. El reporte queda en `app/build/reports/androidTests/connected/debug/index.html`.
 3. Después de las pruebas instrumentadas, instala la app de nuevo antes de los recorridos manuales: `./gradlew installDebug` (así los recorridos parten de la app normal, no de la variante de prueba).
-4. Recorridos manuales (resultado: **pendiente**, los ejecuta el equipo en sus emuladores):
-   1. **Inicio:** al abrir, saludo y "Cargando datos..."; luego "Clientes registrados: 3 / Pedidos realizados: 3 / Último cliente registrado: Pedro Soto" y 3 pedidos recientes.
-   2. **Registro de cliente:** en Clientes, un teléfono inválido muestra el error en vivo y deshabilita "Registrar"; con datos válidos aparece "Registrando cliente...", el Snackbar "Cliente registrado: …" y el formulario se limpia; en Inicio el resumen pasa a 4 clientes.
-   3. **Pedido con varios productos:** en Pedidos elegir cliente, agregar 2 o más productos, ver la vista previa de totales y confirmar; el carrito se vacía y el pedido aparece primero en la lista y en Inicio.
-   4. **Productos:** agregar un producto válido y comprobar que aparece en el menú y en el selector de Pedidos; los productos "Cuatro Quesos" y "Combo Familiar" muestran "Promocionable".
-   5. **Conceptos:** la pantalla lista el menú y los resúmenes de ejemplo.
-   6. **Rotación:** girar el dispositivo en cada pantalla y comprobar que se conservan el destino, la sección y lo escrito en los formularios, y que la animación de entrada de Inicio no se repite.
+4. Recorridos manuales: **reemplazados** por los pasos A a G de "Pasos manuales en tres dispositivos", que usan la navegación actual (botones de Inicio y Activities), y su resultado real está en "Resultados de los pasos A a G". La lista anterior (Inicio con "Cargando datos...", registro de cliente, pedido con varios productos, Productos, Conceptos y Rotación) quedó obsoleta: la pantalla Conceptos ya no existe, la rotación se recorre en los pasos A a G en vertical y horizontal, y el resto lo cubren `MainViewModelTest`, `RegistrationViewModelTest`, `CatalogViewModelTest` y `EndToEndTest`.
 
 ### 9.4 Evidencias
 
