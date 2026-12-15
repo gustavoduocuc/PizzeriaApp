@@ -47,8 +47,8 @@ import org.junit.runner.RunWith
 import java.time.LocalDate
 
 /**
- * Adaptabilidad de Inicio, Pedidos y Repartidores: se muestran en tamaño compacto (360 × 640 dp) y expandido
- * (1280 × 800 dp) forzando el tamaño con [DeviceConfigurationOverride], y Inicio en modo oscuro. Comprueban que
+ * Adaptabilidad de Inicio, Pedidos y Repartidores: se muestran en tamaño compacto (360 × 640 dp), compacto horizontal
+ * (640 × 360 dp) y expandido (1280 × 800 dp) forzando el tamaño con [DeviceConfigurationOverride], y Inicio en modo oscuro. Comprueban que
  * los botones son alcanzables y que ningún texto visible queda cortado.
  */
 @RunWith(AndroidJUnit4::class)
@@ -58,6 +58,7 @@ class AdaptiveLayoutTest {
     val composeRule = createComposeRule()
 
     private val compact = DpSize(360.dp, 640.dp)
+    private val compactLandscape = DpSize(640.dp, 360.dp)
     private val expanded = DpSize(1280.dp, 800.dp)
 
     private val date = LocalDate.of(2026, 11, 20)
@@ -138,6 +139,9 @@ class AdaptiveLayoutTest {
 
     @Test
     fun inicioCompacto() = checkHome(compact)
+
+    @Test
+    fun inicioCompactoHorizontal() = checkHome(compactLandscape)
 
     @Test
     fun inicioExpandido() = checkHome(expanded)

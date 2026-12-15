@@ -1,9 +1,11 @@
 package cl.duoc.pizzeriaapp.ui.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -28,7 +30,8 @@ import kotlinx.coroutines.launch
  * Armazón común de todas las pantallas (una por Activity): barra superior con [title], flecha atrás si
  * [onBack] no es null y menú desplegable, Snackbar para los mensajes de resultado, barra de progreso global
  * y el [content] centrado con un ancho máximo de [CONTENT_MAX_WIDTH] (la barra de progreso y los mensajes
- * ocupan todo el ancho). Obtiene [AppShellViewModel], que comparte el progreso y los mensajes con las demás
+ * ocupan todo el ancho). El contenido respeta los insets seguros (`safeDrawing`: barras del sistema, cámara
+ * y teclado), también en horizontal. Obtiene [AppShellViewModel], que comparte el progreso y los mensajes con las demás
  * Activities mediante el contenedor.
  *
  * [hideProgressInSummaryCard] es true en Inicio: allí la carga y el resumen se muestran en la tarjeta de
@@ -71,7 +74,8 @@ fun PizzeriaScreenScaffold(
     Scaffold(
         modifier = modifier,
         topBar = { PizzeriaTopBar(title, destination, onMenuOption, onBack = onBack) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         // La barra de progreso se superpone al borde superior del contenido: no lo desplaza al aparecer.
         Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
