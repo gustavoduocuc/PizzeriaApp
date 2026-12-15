@@ -91,12 +91,25 @@ notificaciones: "Siguiendo 2 pedidos en camino", "Tu pedido #2 va en camino"
 
 Estos comandos se ejecutaron solo en el teléfono mediano.
 
-Verificado en capturas (`docs/evidencias/componentes-android/`):
+#### Resultados de los pasos A a G en `Small_Phone` y `Medium_Tablet`
 
-- **`Small_Phone`, vertical** (`16-telefono-pequeno.png`): Inicio muestra el logotipo, el saludo, los 4 botones en 2 × 2 y la tarjeta de resumen completos, sin recortes.
-- **`Medium_Tablet`, horizontal** (`15-tablet-horizontal.png`): Inicio con el contenido centrado y de ancho limitado, y los 4 botones en una sola fila.
+Ejecutados con `scripts/capture-devices.sh` (adb y `uiautomator`, sin coordenadas fijas), en vertical y en horizontal. Hay una captura por paso, dispositivo y orientación en [`docs/evidencias/componentes-android/dispositivos/`](evidencias/componentes-android/dispositivos/), por ejemplo `small-phone-horizontal-d-seguimiento.png`; cada una se revisó a ojo. Las 80 comprobaciones automáticas, una por línea, están en [`resultados.txt`](evidencias/componentes-android/dispositivos/resultados.txt).
 
-El resto de los pasos A a G en esos dos dispositivos queda por confirmar.
+| # | Escenario | `Small_Phone` vertical | `Small_Phone` horizontal | `Medium_Tablet` vertical | `Medium_Tablet` horizontal |
+|---|---|---|---|---|---|
+| A | Navegación | OK | OK (hay que desplazar Inicio para llegar a Repartidores) | OK | OK |
+| B | Compartir y correo | OK ¹ | OK ¹ | OK ¹ | OK ¹ |
+| C | Enlace externo | OK | OK | OK | OK |
+| D | Seguimiento en segundo plano | OK ² | OK ² | OK ² | OK ² |
+| E | Exportar pedidos | OK | OK | OK | OK |
+| F | Adaptabilidad | OK | **Observación** ³ | OK | OK |
+| G | Modo oscuro | OK | OK | OK | OK |
+
+1. El selector de compartir aparece con el texto del pedido. «Enviar por correo» abre Gmail, pero el emulador no tiene cuenta y Gmail muestra su bienvenida, así que no se ve el borrador. El asunto y el cuerpo se verifican en `IntentsTest`.
+2. Llega «Tu pedido #2 va en camino» con el servicio en primer plano (`isForeground=true`) y, a los 20 s, «Tu pedido #2 llegó» (agrupada con la del #3, que ya estaba en camino). Después el servicio se detiene.
+3. En horizontal, con 4 botones en una fila, el texto del botón «Repartidores» se corta («Repartid…»). En Inicio los botones quedan en el borde inferior y hay que desplazar para verlos completos. Es un defecto de aspecto: el botón se alcanza y funciona. No se modificó código de producción.
+
+En la tablet en vertical el contenido ocupa todo el ancho (500 dp, bajo el máximo de 840 dp); en horizontal queda centrado con ese máximo.
 
 ---
 

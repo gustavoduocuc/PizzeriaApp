@@ -336,7 +336,7 @@ En debug, el almacén simula la latencia de una fuente de datos real (`Simulated
 
 ### Evidencias: componentes de Android e intents
 
-Capturas hechas con `scripts/capture-evidence.sh` (adb; los toques buscan el texto en `uiautomator dump`). Están en [`docs/evidencias/componentes-android/`](docs/evidencias/componentes-android/).
+Capturas hechas con `scripts/capture-evidence.sh` y `scripts/capture-devices.sh` (adb; los toques buscan el texto en `uiautomator dump`). Están en [`docs/evidencias/componentes-android/`](docs/evidencias/componentes-android/). Los pasos manuales por dispositivo y orientación (`Small_Phone` y `Medium_Tablet`) están en [`dispositivos/`](docs/evidencias/componentes-android/dispositivos/) y sus resultados en [`docs/TESTING.md`](docs/TESTING.md).
 
 | Archivo | Qué demuestra | Resultado |
 |---|---|---|
@@ -345,14 +345,14 @@ Capturas hechas con `scripts/capture-evidence.sh` (adb; los toques buscan el tex
 | [`03-pedidos-lista-tarjetas.png`](docs/evidencias/componentes-android/03-pedidos-lista-tarjetas.png) | Lista de pedidos con tarjetas y botones Actualizar, Cancelar y Compartir (deshabilitados en el pedido en camino) | OK |
 | [`04-detalle-pedido.png`](docs/evidencias/componentes-android/04-detalle-pedido.png) | Detalle del pedido #1 abierto desde su tarjeta (Intent explícito) | OK |
 | [`05-compartir-selector.png`](docs/evidencias/componentes-android/05-compartir-selector.png) | `ACTION_SEND` con selector del sistema y el texto del pedido | OK |
-| [`06-correo-asunto-cuerpo.png`](docs/evidencias/componentes-android/06-correo-asunto-cuerpo.png) | `ACTION_SENDTO mailto:` resuelto por Gmail ([`06-correo-intent.txt`](docs/evidencias/componentes-android/06-correo-intent.txt)) | Observación: Gmail del emulador no tiene cuenta y muestra su bienvenida; no se ve el borrador con asunto y cuerpo |
+| [`06-correo-asunto-cuerpo.png`](docs/evidencias/componentes-android/06-correo-asunto-cuerpo.png) | `ACTION_SENDTO mailto:` abre Gmail. Asunto y cuerpo verificados en IntentsTest → enviarPorCorreoLanzaSendtoMailtoConAsuntoYCuerpo | Observación: Gmail del emulador no tiene cuenta y muestra su bienvenida; no se ve el borrador |
 | [`07-enlace-externo.png`](docs/evidencias/componentes-android/07-enlace-externo.png) | Enlace `pizzeriaapp://pedido/1` abre el detalle con la app cerrada | OK |
 | [`08-repartidores.png`](docs/evidencias/componentes-android/08-repartidores.png) | Repartidores con su estado y «Confirmar entrega» en la ocupada | OK |
 | [`09-servicio-en-camino.png`](docs/evidencias/componentes-android/09-servicio-en-camino.png) | Al pasar el pedido #2 a «En camino» y salir de la app: «Tu pedido #2 va en camino» | OK |
-| [`11-servicio-dumpsys.txt`](docs/evidencias/componentes-android/11-servicio-dumpsys.txt) | `dumpsys` del servicio: `isForeground=true` | OK |
+| [`11-servicio-dumpsys.png`](docs/evidencias/componentes-android/11-servicio-dumpsys.png) · [`.txt`](docs/evidencias/componentes-android/11-servicio-dumpsys.txt) | `dumpsys` del servicio: `isForeground=true` (la imagen es un extracto; el `.txt` tiene la salida completa) | OK |
 | [`10-servicio-llego.png`](docs/evidencias/componentes-android/10-servicio-llego.png) | 20 s después: «Tu pedido #2 llegó» (agrupada con la del #3, que ya estaba en camino) | OK |
 | [`12-receiver-wifi.png`](docs/evidencias/componentes-android/12-receiver-wifi.png) | Wi-Fi apagado y encendido con la app en segundo plano: «Wi-Fi conectado: pedidos sincronizados (3)» | OK |
-| [`13-provider-denegado.txt`](docs/evidencias/componentes-android/13-provider-denegado.txt) | `content query` desde `adb shell`: `SecurityException` por falta del permiso `READ_ORDERS` | OK |
+| [`13-provider-denegado.png`](docs/evidencias/componentes-android/13-provider-denegado.png) · [`.txt`](docs/evidencias/componentes-android/13-provider-denegado.txt) | `content query` desde `adb shell`: `SecurityException` por falta del permiso `READ_ORDERS` | OK |
 | [`14-exportar-csv.png`](docs/evidencias/componentes-android/14-exportar-csv.png) | «Exportar pedidos» abre el selector con el CSV (`_id,customer_name,status,total,date`) | OK |
 | [`15-tablet-horizontal.png`](docs/evidencias/componentes-android/15-tablet-horizontal.png) | `Medium_Tablet` en horizontal: contenido centrado y 4 botones en una fila | OK |
 | [`16-telefono-pequeno.png`](docs/evidencias/componentes-android/16-telefono-pequeno.png) | `Small_Phone` en vertical: Inicio completo, botones en 2 × 2 | OK |

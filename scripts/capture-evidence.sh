@@ -76,15 +76,29 @@ tap_text() {
   echo "  !! no se encontró: $*" >&2; return 1
 }
 
-# Desplaza hacia abajo hasta que el texto aparezca (máximo 6 gestos).
+# Tamaño de la pantalla actual ("ancho alto"), tomado de los bounds del nodo raíz del dump.
+screen_size() {
+  a shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  a exec-out cat /sdcard/ui.xml | python3 -I -c '
+import re, sys
+m = re.search(r"bounds=\"\[0,0\]\[(\d+),(\d+)\]\"", sys.stdin.read())
+print(m.group(1), m.group(2))'
+}
+
+# Desplaza hacia abajo (gesto proporcional al tamaño de la pantalla) hasta que el texto aparezca.
 scroll_to() {
-  local n=0
-  while ! find_node "$1" >/dev/null && [ $n -lt 6 ]; do
-    a shell input swipe 540 1800 540 700 300; sleep 1; n=$((n + 1))
+  local n=0 w h
+  while ! find_node "$@" >/dev/null && [ $n -lt 14 ]; do
+    read -r w h <<< "$(screen_size)"
+    a shell input swipe $((w / 2)) $((h * 6 / 10)) $((w / 2)) $((h * 35 / 100)) 300; sleep 1; n=$((n + 1))
   done
 }
 
-launch() { a shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; }
+# Abre la app con `am start` (monkey devuelve la rotación al modo libre y desharía el giro de pantalla).
+launch() {
+  local act; act=$(a shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -1 | tr -d '\r')
+  a shell am start -n "$act" >/dev/null; sleep 4
+}
 fresh() { a shell am force-stop "$PKG"; launch; }
 go_orders() { fresh; tap_text "Pedidos"; }
 open_order() { scroll_to "Pedido #$1"; tap_text "Pedido #$1"; }
@@ -137,9 +151,6 @@ step_05() {
 step_06() {
   echo "06 correo"; go_orders; open_order 1
   tap_text "Enviar por correo"; sleep 4; shot 06-correo-asunto-cuerpo
-  # Gmail sin cuenta no llega al borrador: se deja constancia del intent que recibió.
-  { echo "\$ adb shell dumpsys activity activities | grep -m1 SENDTO"
-    a shell dumpsys activity activities | grep -m1 "android.intent.action.SENDTO"; } > "$OUT/06-correo-intent.txt"
   a shell input keyevent KEYCODE_BACK; sleep 1
 }
 
@@ -217,10 +228,14 @@ step_18() {
   (cd "$ROOT" && ./gradlew installDebug -q)
 }
 
-STEPS=(01 02 03 04 05 06 07 08 09_11_10 12 13 14 15 16 17 18)
-if [ $# -gt 0 ]; then STEPS=("$@"); else prepare || exit 1; fi
-for s in "${STEPS[@]}"; do
-  case "$s" in 09|10|11) s=09_11_10;; esac
-  "step_$s"
-done
-echo "Listo: $OUT"
+main() {
+  STEPS=(01 02 03 04 05 06 07 08 09_11_10 12 13 14 15 16 17 18)
+  if [ $# -gt 0 ]; then STEPS=("$@"); else prepare || exit 1; fi
+  for s in "${STEPS[@]}"; do
+    case "$s" in 09|10|11) s=09_11_10;; esac
+    "step_$s"
+  done
+  echo "Listo: $OUT"
+}
+# Solo se ejecuta al invocarlo directamente; otros scripts pueden cargar sus funciones con `source`.
+[ "${BASH_SOURCE[0]}" = "$0" ] && main "$@"
