@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ## 2.0.0 (en desarrollo)
 
 ### Agregado
+- Asignación de repartidor, panel de entregas en vivo con tiempo estimado, línea de tiempo del pedido, registro de actividad con filtros y exportación, y resumen del día.
 - Pedidos con tamaños, extras y preferencia de entrega; edición, eliminación con "Deshacer", búsqueda, filtros, orden y agrupación.
 - Edición y eliminación de clientes y productos, disponibilidad del menú y activación de repartidores.
 - Inicio de sesión con roles (administrador y cliente), bloqueo por intentos, sesión con expiración, recuperación y cambio de contraseña, y cierre de sesión (`docs/seguridad.md`).
@@ -17,6 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - `scripts/verify-persistence.sh`: comprueba que un pedido sobrevive a `am force-stop`.
 
 ### Cambiado
+- La entrega simulada solo ocurre con los tiempos de demostración activados.
 - La app abre en el inicio de sesión; las pantallas exigen sesión y rol. Sin copia de seguridad de los datos.
 - `AppContainer` recibe una fábrica de repositorios; la app usa los de Room. Los repositorios en memoria quedan solo como dobles de prueba.
 - Crear, avanzar, cancelar y entregar un pedido quedan registrados como eventos.

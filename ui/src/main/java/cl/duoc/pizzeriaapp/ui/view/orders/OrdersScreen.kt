@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.orders
 
+import cl.duoc.pizzeriaapp.data.repository.DeliveryStatus
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,6 +103,8 @@ fun orderCancelTag(orderId: Int) = "order_cancel_$orderId"
 fun orderShareTag(orderId: Int) = "order_share_$orderId"
 fun orderEditTag(orderId: Int) = "order_edit_$orderId"
 fun orderDeleteTag(orderId: Int) = "order_delete_$orderId"
+fun orderAssignTag(orderId: Int) = "order_assign_$orderId"
+const val AUTO_ASSIGN_TAG = "auto_assign"
 
 /** Etiquetas de pruebas del diálogo de confirmación de cancelación. */
 /** Etiqueta de pruebas del botón "Exportar pedidos". */
@@ -157,6 +160,14 @@ fun OrdersScreen(
                 listActions.onDelete(orderId)
             },
             onDismiss = { pendingDeleteId = null }
+        )
+    }
+    var assigningId by rememberSaveable { mutableStateOf<Int?>(null) }
+    assigningId?.let { orderId ->
+        AssignCourierDialog(
+            couriers = list.couriers,
+            onAssign = { assigningId = null; listActions.onAssign(orderId, it) },
+            onDismiss = { assigningId = null }
         )
     }
     val scope = rememberCoroutineScope()
@@ -227,7 +238,8 @@ fun OrdersScreen(
                         formActions.onEdit(order.id)
                         scope.launch { listState.animateScrollToItem(0) }
                     },
-                    onDelete = { pendingDeleteId = order.id }
+                    onDelete = { pendingDeleteId = order.id },
+                    onAssign = { assigningId = order.id }
                 )
             }
         }
@@ -266,7 +278,8 @@ data class OrderListActions(
     val onGrouped: () -> Unit = {},
     val onDelete: (Int) -> Unit = {},
     val onUndo: () -> Unit = {},
-    val onUndoExpired: () -> Unit = {}
+    val onUndoExpired: () -> Unit = {},
+    val onAssign: (Int, Long?) -> Unit = { _, _ -> }
 )
 
 /** Acciones del formulario sobre tamaño, extras, entrega y edición. */
@@ -516,7 +529,8 @@ fun OrderCard(
     modifier: Modifier = Modifier,
     busy: Boolean = false,
     onEdit: () -> Unit = {},
-    onDelete: () -> Unit = {}
+    onDelete: () -> Unit = {},
+    onAssign: () -> Unit = {}
 ) {
     ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth().testTag(orderCardTag(order.id))) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -544,6 +558,11 @@ fun OrderCard(
                 text = stringResource(R.string.order_delivery_person, order.deliveryPersonName ?: stringResource(R.string.unassigned)),
                 style = MaterialTheme.typography.bodyMedium
             )
+            if (order.status == OrderStatus.READY && order.deliveryType == DeliveryType.DELIVERY) {
+                TextButton(onClick = onAssign, enabled = !busy, modifier = Modifier.testTag(orderAssignTag(order.id))) {
+                    Text(stringResource(R.string.assign_courier_button))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 OrderActionButton(
                     text = stringResource(R.string.update_order_button),
@@ -618,4 +637,29 @@ fun OrdersScreenPreview() {
             onCancel = {}, onShare = {}, onOpenDetail = {}
         )
     }
+}
+
+/** Lista de repartidores disponibles con su carga, y la asignación automática (null). */
+@Composable
+private fun AssignCourierDialog(couriers: List<DeliveryStatus>, onAssign: (Long?) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.assign_courier_button)) },
+        text = {
+            Column {
+                if (couriers.isEmpty()) Text(stringResource(R.string.no_couriers))
+                couriers.forEach { courier ->
+                    TextButton(onClick = { onAssign(courier.id) }) {
+                        Text(stringResource(R.string.courier_option, courier.name, courier.activeDeliveries, courier.distanceKm.toString()))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAssign(null) }, enabled = couriers.isNotEmpty(), modifier = Modifier.testTag(AUTO_ASSIGN_TAG)) {
+                Text(stringResource(R.string.auto_assign_button))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_button)) } }
+    )
 }

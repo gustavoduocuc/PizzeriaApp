@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import cl.duoc.pizzeriaapp.data.model.ActivityEvent
+import cl.duoc.pizzeriaapp.data.repository.ActivityEventRepository
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -31,10 +35,16 @@ class OrderDetailViewModel(
     private val orderId: Int?,
     orderRepository: OrderRepository,
     private val initializer: DataInitializer,
-    private val messages: UserMessages
+    private val messages: UserMessages,
+    events: ActivityEventRepository? = null
 ) : ViewModel() {
 
     private val loaded = MutableStateFlow(false)
+
+    /** Hechos del pedido, del más antiguo al más reciente. */
+    val timeline: LiveData<List<ActivityEvent>> = (events?.events ?: flowOf(emptyList())).map { all ->
+        all.filter { it.entityType == "order" && it.entityId == orderId?.toLong() }.reversed()
+    }.asLiveData()
 
     /** Estado del detalle: cargando, el pedido o "no encontrado". */
     val state: LiveData<OrderDetailUiState> = combine(orderRepository.orders, loaded) { orders, isLoaded ->
@@ -71,7 +81,7 @@ class OrderDetailViewModel(
                 val container = appContainer()
                 OrderDetailViewModel(
                     orderId, container.repositories.orders, container.repositories.initializer,
-                    container.userMessages
+                    container.userMessages, container.repositories.events
                 )
             }
         }

@@ -77,7 +77,7 @@ fun OrdersRoute(
             listActions = OrderListActions(
                 listViewModel::onQueryChanged, listViewModel::onStatusToggled, listViewModel::onDateFilterSelected,
                 listViewModel::onSortSelected, listViewModel::onDirectionToggled, listViewModel::onGroupedToggled,
-                listViewModel::onDelete, listViewModel::onUndoDelete, listViewModel::onUndoExpired
+                listViewModel::onDelete, listViewModel::onUndoDelete, listViewModel::onUndoExpired, listViewModel::onAssign
             ),
             formActions = OrderFormActions(
                 viewModel::onSizeSelected, viewModel::onExtraToggled, viewModel::onDeliveryTypeSelected,

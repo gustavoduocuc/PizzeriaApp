@@ -37,6 +37,7 @@ class FreshStateRule : ExternalResource() {
     override fun before() {
         grantNotificationPermission()
         testContainer().resetState()
+        testContainer().settings.demoTimes = true
         // Las pantallas del personal exigen sesión: cada prueba empieza con la del administrador.
         signInForTest(Role.ADMIN)
     }

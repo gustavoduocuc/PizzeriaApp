@@ -1,5 +1,10 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import cl.duoc.pizzeriaapp.data.repository.DeliveryRepository
+import cl.duoc.pizzeriaapp.data.repository.DeliveryStatus
+import cl.duoc.pizzeriaapp.data.service.bestCourier
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -33,7 +38,9 @@ data class OrderListUiState(
     val orders: List<OrderSnapshot> = emptyList(),
     val total: Int = 0,
     /** Último pedido eliminado, mientras se puede deshacer. */
-    val deletedOrderId: Int? = null
+    val deletedOrderId: Int? = null,
+    /** Repartidores disponibles para asignar. */
+    val couriers: List<DeliveryStatus> = emptyList()
 )
 
 /** Búsqueda, filtros, orden y eliminación de pedidos. Los criterios sobreviven a la recreación de la pantalla. */
@@ -41,15 +48,31 @@ class OrderListViewModel(
     private val saved: SavedStateHandle,
     private val repository: OrderRepository,
     private val sessions: SessionManager?,
-    private val messages: UserMessages
+    private val messages: UserMessages,
+    private val delivery: DeliveryRepository? = null
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(restoreFilter())
     private val deleted = MutableStateFlow<DeletedOrder?>(null)
 
-    val state: LiveData<OrderListUiState> = combine(repository.orders, filter, deleted) { orders, criteria, removed ->
-        OrderListUiState(criteria, filterOrders(orders, criteria, LocalDate.now()), orders.size, removed?.orderId)
+    private val couriers = delivery?.deliveryPeople ?: flowOf(emptyList())
+
+    val state: LiveData<OrderListUiState> = combine(repository.orders, filter, deleted, couriers) { orders, criteria, removed, people ->
+        OrderListUiState(
+            criteria, filterOrders(orders, criteria, LocalDate.now()), orders.size, removed?.orderId,
+            people.filter { it.isActive && it.isAvailable }
+        )
     }.asLiveData()
+
+    /** Asigna el repartidor [personId] al pedido, o el que corresponda si es null. */
+    fun onAssign(orderId: Int, personId: Long?) {
+        viewModelScope.launch {
+            val id = personId ?: delivery?.deliveryPeople?.first()?.let(::bestCourier)?.id
+            val result = if (id == null) OperationResult.Failure("No hay repartidores disponibles") else
+                repository.assign(orderId, id)
+            if (result is OperationResult.Failure) messages.show(UiMessage.Failure(result.message))
+        }
+    }
 
     fun onQueryChanged(query: String) = change { copy(query = query) }
 
@@ -111,7 +134,8 @@ class OrderListViewModel(
             initializer {
                 val container = appContainer()
                 OrderListViewModel(
-                    createSavedStateHandle(), container.repositories.orders, container.auth.sessions, container.userMessages
+                    createSavedStateHandle(), container.repositories.orders, container.auth.sessions, container.userMessages,
+                    container.repositories.delivery
                 )
             }
         }

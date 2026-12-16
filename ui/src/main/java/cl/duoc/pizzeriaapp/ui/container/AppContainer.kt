@@ -44,6 +44,9 @@ class AppContainer(
     var repositories: AppRepositories = createRepositories(reset = false)
         private set
 
+    /** Ajustes guardados; `:app` los reemplaza por la versión persistente. */
+    var settings: AppSettings = InMemorySettings()
+
     /** Entrega el código de recuperación; `:app` pone la notificación y las pruebas, un doble. */
     var recoveryCodeSender: RecoveryCodeSender = RecoveryCodeSender { _, _ -> }
 

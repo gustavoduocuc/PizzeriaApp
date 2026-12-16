@@ -21,7 +21,8 @@ interface EventRecorder {
 /** [EventRecorder] que guarda los eventos en un [ActivityEventRepository] con la hora de [clock]. */
 class RepositoryEventRecorder(
     private val events: ActivityEventRepository,
-    private val clock: Clock = SystemTimeClock
+    private val clock: Clock = SystemTimeClock,
+    private val currentActor: suspend () -> Long? = { null }
 ) : EventRecorder {
 
     override suspend fun record(
@@ -33,7 +34,7 @@ class RepositoryEventRecorder(
         entityId: Long?
     ) {
         events.record(ActivityEvent(
-            timestampMillis = clock.nowMillis(), type = type, severity = severity, actorUserId = actorUserId,
+            timestampMillis = clock.nowMillis(), type = type, severity = severity, actorUserId = actorUserId ?: currentActor(),
             entityType = entityType, entityId = entityId, message = message
         ))
     }

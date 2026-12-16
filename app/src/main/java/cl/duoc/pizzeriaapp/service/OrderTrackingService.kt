@@ -26,9 +26,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Servicio en primer plano que sigue los pedidos En camino: muestra la notificación persistente "Siguiendo N
- * pedidos en camino", avisa "Tu pedido #id va en camino" y "Tu pedido #id llegó", y simula la entrega
- * marcando cada pedido como Entregado [DEFAULT_DELIVERY_DELAY_MS] después de que quedó En camino. Se detiene
- * solo cuando no quedan pedidos en camino.
+ * pedidos en camino" y avisa "Tu pedido #id va en camino" y "Tu pedido #id llegó". Con tiempos de demostración
+ * simula además la entrega: marca cada pedido como Entregado [DEFAULT_DELIVERY_DELAY_MS] después de que quedó En
+ * camino; sin ellos la entrega la confirma una persona. Se detiene solo cuando no quedan pedidos en camino.
  *
  * **Inicio:** lo inicia `OrderEventsReceiver` con `ContextCompat.startForegroundService` cuando un pedido pasa
  * a En camino ([startIntent]); iniciarlo de nuevo con el servicio activo solo registra el pedido, sin duplicar
@@ -63,7 +63,8 @@ class OrderTrackingService : Service() {
     }
 
     private suspend fun observeOrders() {
-        val orders = (application as AppContainerProvider).container.repositories.orders
+        val container = (application as AppContainerProvider).container
+        val orders = container.repositories.orders
         val deliveries = mutableMapOf<Int, Job>()
         orders.orders.collect { list ->
             watcher.observe(list).forEach { change ->
@@ -76,9 +77,12 @@ class OrderTrackingService : Service() {
             val onTheWay = onTheWayIds(list)
             deliveries.keys.retainAll(onTheWay.toSet())
             onTheWay.filter { it !in deliveries }.forEach { id ->
-                deliveries[id] = scope.launch {
-                    delay(deliveryDelayMillis)
-                    orders.markDelivered(id)
+                // Fuera de los tiempos de demostración la entrega la confirma una persona.
+                if (container.settings.demoTimes) {
+                    deliveries[id] = scope.launch {
+                        delay(deliveryDelayMillis)
+                        orders.markDelivered(id)
+                    }
                 }
             }
             if (onTheWay.isEmpty()) stopSelf() else showPersistent(onTheWay.size)
@@ -102,7 +106,7 @@ class OrderTrackingService : Service() {
 
     companion object {
         /** Tiempo entre que un pedido queda En camino y su entrega simulada. */
-        const val DEFAULT_DELIVERY_DELAY_MS = 20_000L
+        const val DEFAULT_DELIVERY_DELAY_MS = 60_000L
 
         /**
          * Tiempo de la entrega simulada. Solo las pruebas lo cambian (para no esperar 20 s); en uso normal

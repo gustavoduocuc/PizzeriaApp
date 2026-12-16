@@ -26,6 +26,40 @@ Acceso, sesiones y recuperación de contraseña: [`docs/seguridad.md`](docs/segu
 
 Cada alta, cambio y eliminación queda registrada como evento.
 
+## Entregas
+
+Un pedido Listo con entrega a domicilio se asigna a mano ("Asignar repartidor") o solo (menor carga y, a igual carga, el más cercano). La pantalla de repartidores muestra las entregas en vivo con tiempo estimado (10 min; 1 min con tiempos de demostración, que además entregan solos).
+
+```mermaid
+sequenceDiagram
+  participant A as Administrador
+  participant R as Repositorio (Room)
+  participant S as OrderTrackingService
+  A->>R: asignar repartidor
+  R-->>A: pedido En camino + evento
+  R-->>S: cambio de estado
+  S-->>A: aviso "va en camino"
+  Note over A: el panel calcula el avance desde la salida
+  A->>R: confirmar entrega
+  R-->>S: pedido Entregado
+```
+
+## Registro de actividad
+
+Menú ⋮ › Actividad (o "Ver actividad" en Inicio): eventos agrupados por día, con filtros por severidad, fecha, actor, entidad, tipo y texto, resolución de alertas y exportación a CSV.
+
+```mermaid
+flowchart LR
+  Acceso --> E[(Eventos)]
+  Pedidos --> E
+  Clientes --> E
+  Menú --> E
+  Repartidores --> E
+  E --> Actividad
+  E --> L[Línea de tiempo del pedido]
+  E --> H[Resumen del día]
+```
+
 ## 1. Requisitos
 
 | Requisito | Versión usada |

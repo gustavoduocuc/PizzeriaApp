@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.delivery
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.DeliveryPanelUiState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
@@ -41,7 +42,10 @@ fun DeliveryScreen(
     onConfirmDelivery: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
-    onActiveChanged: (id: Long, active: Boolean) -> Unit = { _, _ -> }
+    onActiveChanged: (id: Long, active: Boolean) -> Unit = { _, _ -> },
+    panel: DeliveryPanelUiState? = null,
+    onPanelStatus: (OrderStatus?) -> Unit = {},
+    onDemoTimes: (Boolean) -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier,
@@ -50,6 +54,10 @@ fun DeliveryScreen(
     ) {
         items(deliveryPeople, key = { it.name }) { person ->
             DeliveryCard(person, onConfirmDelivery, busy, onActiveChanged)
+        }
+        if (panel != null) {
+            item(key = "panel") { DeliveryPanelHeader(panel, onPanelStatus, onDemoTimes) }
+            items(panel.deliveries, key = { "live_${it.order.id}" }) { LiveDeliveryCard(it, Modifier.animateItem()) }
         }
     }
 }

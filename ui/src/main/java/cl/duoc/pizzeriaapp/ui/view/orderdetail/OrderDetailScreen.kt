@@ -1,5 +1,8 @@
 package cl.duoc.pizzeriaapp.ui.view.orderdetail
 
+import cl.duoc.pizzeriaapp.data.model.ActivityEvent
+import cl.duoc.pizzeriaapp.data.service.localDateTime
+import java.time.format.DateTimeFormatter
 import cl.duoc.pizzeriaapp.ui.components.ProductImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,19 +51,22 @@ fun OrderDetailScreen(
     onShare: () -> Unit,
     onEmail: () -> Unit,
     onBackHome: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    timeline: List<ActivityEvent> = emptyList()
 ) {
     when (state) {
         OrderDetailUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(modifier = Modifier.testTag(ORDER_DETAIL_LOADING_TAG))
         }
-        is OrderDetailUiState.Found -> OrderDetailContent(state.order, onShare, onEmail, modifier)
+        is OrderDetailUiState.Found -> OrderDetailContent(state.order, onShare, onEmail, modifier, timeline)
         OrderDetailUiState.NotFound -> OrderNotFound(onBackHome, modifier)
     }
 }
 
 @Composable
-private fun OrderDetailContent(order: OrderSnapshot, onShare: () -> Unit, onEmail: () -> Unit, modifier: Modifier) {
+private fun OrderDetailContent(
+    order: OrderSnapshot, onShare: () -> Unit, onEmail: () -> Unit, modifier: Modifier, timeline: List<ActivityEvent>
+) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -86,6 +92,13 @@ private fun OrderDetailContent(order: OrderSnapshot, onShare: () -> Unit, onEmai
             }
             Button(onClick = onEmail, modifier = Modifier.weight(1f).testTag(ORDER_DETAIL_EMAIL_TAG)) {
                 Text(stringResource(R.string.email_button), maxLines = 1)
+            }
+        }
+        if (timeline.isNotEmpty()) {
+            Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleMedium)
+            val format = DateTimeFormatter.ofPattern("dd-MM HH:mm")
+            timeline.forEach { event ->
+                Text("${event.localDateTime().format(format)} · ${event.message}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

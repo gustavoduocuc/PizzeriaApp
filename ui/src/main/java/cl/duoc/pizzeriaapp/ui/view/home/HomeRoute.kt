@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.view.home
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.DaySummaryViewModel
+import cl.duoc.pizzeriaapp.ui.navigation.LocalAccountActions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,8 +30,11 @@ fun HomeRoute(
     modifier: Modifier = Modifier,
     refreshRequest: Int = 0,
     mainViewModel: MainViewModel = viewModel(factory = MainViewModel.Factory),
-    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory)
+    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory),
+    dayViewModel: DaySummaryViewModel = viewModel(factory = DaySummaryViewModel.Factory)
 ) {
+    val day by dayViewModel.summary.observeAsState()
+    val account = LocalAccountActions.current
     LaunchedEffect(Unit) { mainViewModel.onStart() }
     LaunchedEffect(refreshRequest) { if (refreshRequest > 0) mainViewModel.onRefreshClicked() }
     val state by mainViewModel.uiState.observeAsState(HomeUiState())
@@ -47,7 +52,9 @@ fun HomeRoute(
             onRetry = mainViewModel::onRetryClicked,
             onNavigate = onNavigate,
             animateEntrance = !shell.introPlayed,
-            onEntranceStarted = shell::onIntroPlayed
+            onEntranceStarted = shell::onIntroPlayed,
+            daySummary = day,
+            onActivity = account?.onActivity
         )
     }
 }
