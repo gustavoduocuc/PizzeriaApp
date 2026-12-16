@@ -189,6 +189,25 @@ class RegistrationViewModelTest : ViewModelTestBase() {
     }
 
     @Test
+    fun `confirmar o registrar dos veces seguidas no crea duplicados`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val form = viewModel.orderForm.observe()
+        viewModel.addToCart()
+        advanceUntilIdle()
+        assertTrue(form.value.canConfirm)
+
+        viewModel.onConfirmOrderClicked()
+        viewModel.onConfirmOrderClicked()
+        viewModel.fillCustomer()
+        viewModel.onRegisterClicked()
+        viewModel.onRegisterClicked()
+        advanceUntilIdle()
+
+        assertEquals(1, orders.createCalls)
+        assertEquals(1, customers.registerCalls)
+    }
+
+    @Test
     fun `los pedidos se emiten del mas reciente al mas antiguo`() = runTest(dispatcher) {
         orders.state.value = listOf(snapshot(1), snapshot(2), snapshot(3))
         val list = viewModel().orders.observe()

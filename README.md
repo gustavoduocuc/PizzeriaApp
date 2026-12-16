@@ -28,6 +28,17 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 scripts/demo-reset.sh                          # reinstala, borra datos y activa los tiempos de demostración
 ```
 
+### Grabar la demostración en video
+
+Las pantallas con contraseñas (ingreso, recuperación y cambio) usan `FLAG_SECURE`: en una grabación salen en negro. En el build release esto no se puede desactivar. Si el video debe mostrarlas, grábalo con el build debug:
+
+```bash
+./gradlew installDebug                         # si ya está el release instalado, desinstálalo antes (cambia la firma)
+adb shell settings put global pizzeria_allow_screenshots 1
+adb shell am force-stop cl.duoc.pizzeriaapp    # el ajuste se lee al abrir la pantalla
+adb shell settings delete global pizzeria_allow_screenshots   # al terminar
+```
+
 La firma se lee de `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), que no se versiona. Sin ese archivo el release sale sin firmar.
 
 ## Arquitectura
@@ -43,6 +54,7 @@ Arquitectura hexagonal con MVVM.
 | `:data` | Dominio en Kotlin puro: modelos, reglas y puertos |
 | `:persistence` | Adaptadores Room y DataStore |
 | `:utils` | Validaciones, formato y `OperationResult` |
+| `:baselineprofile` | Genera el Baseline Profile de `:app`; no va en el APK |
 
 ## Cómo compilar y probar
 
@@ -150,7 +162,7 @@ Todas duran menos de 400 ms y respetan la escala de animación del sistema (en 0
 <tr><td align="center"><img src="docs/evidencias/v2/09-eliminar-deshacer.png" width="180"><br>Eliminar y deshacer</td><td align="center"><img src="docs/evidencias/v2/10-clientes-crud.png" width="180"><br>Clientes</td><td align="center"><img src="docs/evidencias/v2/11-menu-categorias.png" width="180"><br>Menú</td><td align="center"><img src="docs/evidencias/v2/13-asignar-repartidor.png" width="180"><br>Asignar repartidor</td></tr>
 <tr><td align="center"><img src="docs/evidencias/v2/14-panel-entregas-en-vivo.png" width="180"><br>Entregas en vivo</td><td align="center"><img src="docs/evidencias/v2/16-actividad-filtros.png" width="180"><br>Actividad</td><td align="center"><img src="docs/evidencias/v2/17-linea-de-tiempo.png" width="180"><br>Línea de tiempo</td><td align="center"><img src="docs/evidencias/v2/18-notificacion-por-llegar.png" width="180"><br>Pedido por llegar</td></tr>
 <tr><td align="center"><img src="docs/evidencias/v2/19-alerta-demora.png" width="180"><br>Alerta de demora</td><td align="center"><img src="docs/evidencias/v2/20-bandeja-notificaciones.png" width="180"><br>Bandeja</td><td align="center"><img src="docs/evidencias/v2/21-promocion-publicada.png" width="180"><br>Promoción publicada</td><td align="center"><img src="docs/evidencias/v2/22-portal-mis-pedidos.png" width="180"><br>Portal: mis pedidos</td></tr>
-<tr><td align="center"><img src="docs/evidencias/v2/23-portal-historial.png" width="180"><br>Portal: historial</td><td align="center"><img src="docs/evidencias/v2/24-error-y-reintentar.png" width="180"><br>Error y reintentar</td><td align="center"><img src="docs/evidencias/v2/25-modo-oscuro.png" width="180"><br>Modo oscuro</td><td align="center"><img src="docs/evidencias/v2/26-tablet.png" width="180"><br>Tablet</td></tr>
+<tr><td align="center"><img src="docs/evidencias/v2/23-portal-historial.png" width="180"><br>Portal: historial</td><td align="center"><img src="docs/evidencias/v2/24-error-eliminar-cliente.png" width="180"><br>Error: cliente con pedidos activos</td><td align="center"><img src="docs/evidencias/v2/25-modo-oscuro.png" width="180"><br>Modo oscuro</td><td align="center"><img src="docs/evidencias/v2/26-tablet.png" width="180"><br>Tablet</td></tr>
 </table>
 
 Prueba de estrés: [`monkey.txt`](docs/evidencias/v2/monkey.txt).
@@ -172,5 +184,5 @@ Prueba de estrés: [`monkey.txt`](docs/evidencias/v2/monkey.txt).
 - No hay servidor: los datos viven en el dispositivo y las cuentas de cliente vienen de los datos de ejemplo.
 - Sin rol de repartidor ni gestión de usuarios: el administrador coordina las entregas.
 - El descuento de una promoción es informativo y no modifica el total del pedido.
-- Si la base de datos no se puede abrir (disco dañado o sin permisos), la app se cierra.
-- Sin Baseline Profile ni Macrobenchmark; los filtros se resuelven en memoria.
+- Si la base de datos no se puede abrir al arrancar, solo se puede reintentar o restablecer los datos (no hay copia de seguridad).
+- Sin Macrobenchmark; el rendimiento solo se midió en emulador y los filtros se resuelven en memoria.

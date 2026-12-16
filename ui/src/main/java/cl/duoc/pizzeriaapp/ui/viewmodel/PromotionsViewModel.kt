@@ -56,13 +56,17 @@ class PromotionsViewModel(
         }
     }
 
+    /** Guardados en curso: un segundo toque con los mismos datos crearía otra promoción. */
+    private val saving = mutableSetOf<Promotion>()
+
     private fun run(promotion: Promotion, done: String) {
+        if (!saving.add(promotion)) return
         launchSafely(messages) {
             when (val result = repository.save(promotion)) {
                 is OperationResult.Success -> messages.show(UiMessage.Done(done))
                 is OperationResult.Failure -> messages.show(UiMessage.Failure(result.message))
             }
-        }
+        }.invokeOnCompletion { saving.remove(promotion) }
     }
 
     companion object {

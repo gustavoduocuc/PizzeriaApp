@@ -64,7 +64,7 @@ class AuthStores(context: Context) : SessionStore, RecoveryCodeStore {
         dataStore.edit { it.remove(codeKey(email)) }
     }
 
-    /** Borra todo, como en una instalación nueva (solo para pruebas). */
+    /** Borra todo, como en una instalación nueva (al restablecer los datos y en pruebas). */
     suspend fun wipe() {
         dataStore.edit { it.clear() }
     }

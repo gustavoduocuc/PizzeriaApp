@@ -3,6 +3,8 @@ package cl.duoc.pizzeriaapp
 import android.content.pm.ApplicationInfo
 import android.os.StrictMode
 import android.widget.Toast
+import android.util.Log
+import cl.duoc.pizzeriaapp.persistence.DatabaseHealth
 import androidx.work.Configuration
 import kotlinx.coroutines.withContext
 import cl.duoc.pizzeriaapp.data.model.EventSeverity
@@ -55,8 +57,15 @@ class PizzeriaApplication : Application(), AppContainerProvider, Configuration.P
     /** WorkManager se configura cuando se usa por primera vez, no al arrancar. */
     override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
 
-    /** Base Room en disco: los datos sobreviven a cerrar la app. Se abre al primer uso. */
-    private val database: PizzeriaDatabase by lazy { PizzeriaDatabase.create(this) }
+    /** Base Room en disco: los datos sobreviven a cerrar la app. La abre [openDatabase] al arrancar. */
+    private lateinit var database: PizzeriaDatabase
+
+    /**
+     * Tipo del error que impidió abrir la base; null si está disponible. Mientras no sea null, nadie debe tocar
+     * [container]: las pantallas muestran [DatabaseErrorActivity].
+     */
+    var databaseFailure: String? = null
+        private set
 
     /** Sesión y códigos de recuperación en DataStore. */
     private val authStores: AuthStores by lazy { AuthStores(this) }
@@ -86,6 +95,49 @@ class PizzeriaApplication : Application(), AppContainerProvider, Configuration.P
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) enableStrictMode()
         CrashRecovery.install(this)
         NotificationHelper.createChannels(this)
+        trackVisibleScreens()
+        if (openDatabase()) startData()
+    }
+
+    private fun openDatabase(): Boolean = DatabaseHealth.open(this).fold(
+        onSuccess = {
+            database = it
+            databaseFailure = null
+            true
+        },
+        onFailure = {
+            val type = it.javaClass.simpleName
+            Log.e("PizzeriaApplication", "No se pudo abrir la base de datos: $type")
+            databaseFailure = type
+            DatabaseFailureLog.save(this, type)
+            false
+        }
+    )
+
+    /** Vuelve a intentar abrir la base; si ahora se puede, arranca lo que quedó pendiente. */
+    fun retryDatabase(): Boolean {
+        if (databaseFailure == null) return true
+        if (!openDatabase()) return false
+        startData()
+        return true
+    }
+
+    /**
+     * Borra la base y la sesión, y vuelve a cargar los datos iniciales. Los ajustes del dispositivo se
+     * conservan. Devuelve false si tampoco así se pudo abrir.
+     */
+    suspend fun resetDatabase(): Boolean {
+        withContext(Dispatchers.IO) {
+            DatabaseHealth.delete(this@PizzeriaApplication)
+            authStores.wipe()
+        }
+        if (!retryDatabase()) return false
+        container.repositories.initializer.loadInitialData()
+        return true
+    }
+
+    /** Arranca todo lo que necesita la base. */
+    private fun startData() {
         // La sesión guardada se lee al arrancar para que la primera pantalla no espere.
         scope.launch { container.auth.sessions.current() }
         registerWifiReceiver()
@@ -96,7 +148,7 @@ class PizzeriaApplication : Application(), AppContainerProvider, Configuration.P
         observeOrders()
         container.onNotification = ::showIfMine
         startReminders()
-        recordLastCrash()
+        recordPreviousErrors()
     }
 
     /** Solo se muestra en el sistema lo dirigido a quien tiene la sesión abierta; lo demás queda en su bandeja. */
@@ -112,26 +164,37 @@ class PizzeriaApplication : Application(), AppContainerProvider, Configuration.P
         StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedSqlLiteObjects().detectLeakedClosableObjects().penaltyLog().build())
     }
 
-    /** Deja registrado el cierre inesperado de la ejecución anterior. */
-    private fun recordLastCrash() {
+    /** Registra, ahora que la base está disponible, el cierre inesperado o la falla de apertura anteriores. */
+    private fun recordPreviousErrors() {
         scope.launch {
-            val type = withContext(Dispatchers.IO) { CrashRecovery.consume(this@PizzeriaApplication) } ?: return@launch
+            val (crash, database) = withContext(Dispatchers.IO) {
+                CrashRecovery.consume(this@PizzeriaApplication) to DatabaseFailureLog.consume(this@PizzeriaApplication)
+            }
+            if (crash == null && database == null) return@launch
             container.repositories.initializer.loadInitialData()
-            RepositoryEventRecorder(container.repositories.events, SystemTimeClock).record(
-                EventType.SYSTEM_ERROR, "La app se cerró inesperadamente ($type)", EventSeverity.ALERT
-            )
-            Toast.makeText(this@PizzeriaApplication, R.string.crash_recovered, Toast.LENGTH_LONG).show()
+            val events = RepositoryEventRecorder(container.repositories.events, SystemTimeClock)
+            database?.let {
+                events.record(EventType.SYSTEM_ERROR, "No se pudo abrir la base de datos ($it)", EventSeverity.ALERT)
+            }
+            crash?.let {
+                events.record(EventType.SYSTEM_ERROR, "La app se cerró inesperadamente ($it)", EventSeverity.ALERT)
+                Toast.makeText(this@PizzeriaApplication, R.string.crash_recovered, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     private fun startReminders() {
         scope.launch(Dispatchers.IO) { RemindersWorker.schedulePeriodic(this@PizzeriaApplication) }
+    }
+
+    /** Se registra siempre, también con la base dañada, para no perder la cuenta si se recupera. */
+    private fun trackVisibleScreens() {
         var visible = 0
         RemindersWorker.isAppOpen = { visible > 0 }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 visible++
-                if (container.settings.demoTimes) RemindersWorker.scheduleDemo(this@PizzeriaApplication)
+                if (databaseFailure == null && container.settings.demoTimes) RemindersWorker.scheduleDemo(this@PizzeriaApplication)
             }
 
             override fun onActivityStopped(activity: Activity) { visible-- }
