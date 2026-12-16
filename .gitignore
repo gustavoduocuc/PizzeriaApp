@@ -15,3 +15,9 @@
 local.properties
 .kotlin
 /.idea/
+
+# Firma y binarios
+*.jks
+*.keystore
+keystore.properties
+*.apk
