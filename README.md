@@ -54,6 +54,7 @@ Arquitectura hexagonal con MVVM.
 | `:data` | Dominio en Kotlin puro: modelos, reglas y puertos |
 | `:persistence` | Adaptadores Room y DataStore |
 | `:utils` | Validaciones, formato y `OperationResult` |
+| `:baselineprofile` | Genera el Baseline Profile de `:app`; no va en el APK |
 
 ## Cómo compilar y probar
 
