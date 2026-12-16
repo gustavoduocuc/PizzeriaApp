@@ -1,3 +1,0 @@
-12-15 22:32:47.584 15694 15740 I TestRunner: started: alBorrarUnaCuentaSeBorranSusAvisos(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.595  1747  1789 W libbinder.Binder: Binder transaction to android.content.IContentProvider, function: UNKNOWN_FUNCTION_NAME, code: 21, took 1946ms. Data bytes: 516 Reply bytes: 468 Flags: 18
-12-15 22:32:47.604 15694 15740 I TestRunner: finished: alBorrarUnaCuentaSeBorranSusAvisos(cl.duoc.pizzeriaapp.persistence.DaoTest)

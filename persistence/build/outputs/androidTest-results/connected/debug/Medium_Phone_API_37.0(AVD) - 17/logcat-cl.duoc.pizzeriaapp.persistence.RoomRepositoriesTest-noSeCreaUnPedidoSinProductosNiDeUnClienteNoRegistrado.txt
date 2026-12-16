@@ -1,2 +1,0 @@
-12-15 22:32:47.864 15694 15740 I TestRunner: started: noSeCreaUnPedidoSinProductosNiDeUnClienteNoRegistrado(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:47.891 15694 15740 I TestRunner: finished: noSeCreaUnPedidoSinProductosNiDeUnClienteNoRegistrado(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

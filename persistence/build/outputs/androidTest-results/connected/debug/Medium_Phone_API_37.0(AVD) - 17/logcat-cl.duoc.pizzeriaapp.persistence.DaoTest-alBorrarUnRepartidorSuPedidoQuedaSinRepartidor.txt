@@ -1,2 +1,0 @@
-12-15 22:32:47.551 15694 15740 I TestRunner: started: alBorrarUnRepartidorSuPedidoQuedaSinRepartidor(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.567 15694 15740 I TestRunner: finished: alBorrarUnRepartidorSuPedidoQuedaSinRepartidor(cl.duoc.pizzeriaapp.persistence.DaoTest)

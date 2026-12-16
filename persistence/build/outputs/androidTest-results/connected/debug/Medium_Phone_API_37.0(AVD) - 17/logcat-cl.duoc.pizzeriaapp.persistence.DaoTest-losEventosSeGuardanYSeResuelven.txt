@@ -1,2 +1,0 @@
-12-15 22:32:47.717 15694 15740 I TestRunner: started: losEventosSeGuardanYSeResuelven(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.730 15694 15740 I TestRunner: finished: losEventosSeGuardanYSeResuelven(cl.duoc.pizzeriaapp.persistence.DaoTest)

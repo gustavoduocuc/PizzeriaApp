@@ -1,5 +1,0 @@
-cl.duoc.pizzeriaapp.persistence.test.persistence-updated_navigation_xml-0 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/generated/updated_navigation_xml/debugAndroidTest
-cl.duoc.pizzeriaapp.persistence.test.persistence-packageDebugAndroidTestResources-1 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/incremental/debugAndroidTest/packageDebugAndroidTestResources/merged.dir
-cl.duoc.pizzeriaapp.persistence.test.persistence-packageDebugAndroidTestResources-2 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/incremental/debugAndroidTest/packageDebugAndroidTestResources/stripped.dir
-cl.duoc.pizzeriaapp.persistence.test.persistence-debugAndroidTest-3 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources
-gradleHome-0 /Users/gustavo.dominguez/.gradle

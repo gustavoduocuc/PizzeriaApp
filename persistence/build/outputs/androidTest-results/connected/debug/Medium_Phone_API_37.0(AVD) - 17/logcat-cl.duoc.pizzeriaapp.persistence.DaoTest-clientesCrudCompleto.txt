@@ -1,2 +1,0 @@
-12-15 22:32:47.754 15694 15740 I TestRunner: started: clientesCrudCompleto(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.765 15694 15740 I TestRunner: finished: clientesCrudCompleto(cl.duoc.pizzeriaapp.persistence.DaoTest)

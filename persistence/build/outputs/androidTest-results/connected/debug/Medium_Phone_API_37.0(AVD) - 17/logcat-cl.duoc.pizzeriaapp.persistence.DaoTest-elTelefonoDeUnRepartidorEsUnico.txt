@@ -1,2 +1,0 @@
-12-15 22:32:47.695 15694 15740 I TestRunner: started: elTelefonoDeUnRepartidorEsUnico(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.704 15694 15740 I TestRunner: finished: elTelefonoDeUnRepartidorEsUnico(cl.duoc.pizzeriaapp.persistence.DaoTest)

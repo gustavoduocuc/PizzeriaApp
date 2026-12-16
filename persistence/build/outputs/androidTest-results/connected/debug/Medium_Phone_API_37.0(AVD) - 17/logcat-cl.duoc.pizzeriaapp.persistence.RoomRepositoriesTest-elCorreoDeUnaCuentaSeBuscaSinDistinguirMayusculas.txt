@@ -1,2 +1,0 @@
-12-15 22:32:48.286 15694 15740 I TestRunner: started: elCorreoDeUnaCuentaSeBuscaSinDistinguirMayusculas(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:48.303 15694 15740 I TestRunner: finished: elCorreoDeUnaCuentaSeBuscaSinDistinguirMayusculas(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

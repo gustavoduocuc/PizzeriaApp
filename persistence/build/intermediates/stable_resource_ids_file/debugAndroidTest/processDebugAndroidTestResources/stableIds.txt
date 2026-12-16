@@ -1,2 +1,0 @@
-cl.duoc.pizzeriaapp.persistence.test:style/WhiteBackgroundTheme = 0x7f010001
-cl.duoc.pizzeriaapp.persistence.test:style/WhiteBackgroundDialogTheme = 0x7f010000

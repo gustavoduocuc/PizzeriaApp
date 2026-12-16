@@ -1,2 +1,0 @@
-12-15 22:32:47.685 15694 15740 I TestRunner: started: variosClientesSinCorreoConviven(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.694 15694 15740 I TestRunner: finished: variosClientesSinCorreoConviven(cl.duoc.pizzeriaapp.persistence.DaoTest)

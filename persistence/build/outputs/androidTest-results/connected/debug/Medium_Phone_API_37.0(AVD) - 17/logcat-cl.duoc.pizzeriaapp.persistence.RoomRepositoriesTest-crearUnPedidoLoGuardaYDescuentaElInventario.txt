@@ -1,2 +1,0 @@
-12-15 22:32:48.253 15694 15740 I TestRunner: started: crearUnPedidoLoGuardaYDescuentaElInventario(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:48.285 15694 15740 I TestRunner: finished: crearUnPedidoLoGuardaYDescuentaElInventario(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

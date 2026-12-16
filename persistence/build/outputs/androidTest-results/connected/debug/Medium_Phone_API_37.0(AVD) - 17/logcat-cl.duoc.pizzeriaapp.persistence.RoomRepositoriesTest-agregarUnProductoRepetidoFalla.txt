@@ -1,2 +1,0 @@
-12-15 22:32:48.019 15694 15740 I TestRunner: started: agregarUnProductoRepetidoFalla(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:48.038 15694 15740 I TestRunner: finished: agregarUnProductoRepetidoFalla(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

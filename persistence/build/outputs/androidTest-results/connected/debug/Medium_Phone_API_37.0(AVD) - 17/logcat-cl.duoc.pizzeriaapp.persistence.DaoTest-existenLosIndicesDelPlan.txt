@@ -1,2 +1,0 @@
-12-15 22:32:47.679 15694 15740 I TestRunner: started: existenLosIndicesDelPlan(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.685 15694 15740 I TestRunner: finished: existenLosIndicesDelPlan(cl.duoc.pizzeriaapp.persistence.DaoTest)

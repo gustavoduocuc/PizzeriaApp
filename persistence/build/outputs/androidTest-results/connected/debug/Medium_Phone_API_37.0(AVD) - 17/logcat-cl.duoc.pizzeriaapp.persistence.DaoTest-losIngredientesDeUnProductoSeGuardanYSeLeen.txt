@@ -1,2 +1,0 @@
-12-15 22:32:47.605 15694 15740 I TestRunner: started: losIngredientesDeUnProductoSeGuardanYSeLeen(cl.duoc.pizzeriaapp.persistence.DaoTest)
-12-15 22:32:47.621 15694 15740 I TestRunner: finished: losIngredientesDeUnProductoSeGuardanYSeLeen(cl.duoc.pizzeriaapp.persistence.DaoTest)

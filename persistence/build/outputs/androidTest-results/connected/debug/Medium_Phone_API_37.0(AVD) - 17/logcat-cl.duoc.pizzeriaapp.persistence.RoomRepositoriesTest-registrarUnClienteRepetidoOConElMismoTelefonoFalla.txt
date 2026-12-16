@@ -1,3 +1,0 @@
-12-15 22:32:47.777 15694 15740 I TestRunner: started: registrarUnClienteRepetidoOConElMismoTelefonoFalla(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:47.784  1299  2153 I AiAiVC  : Centralized allowlist: requested package com.google.android.googlequicksearchbox is in the allowlist
-12-15 22:32:47.813 15694 15740 I TestRunner: finished: registrarUnClienteRepetidoOConElMismoTelefonoFalla(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

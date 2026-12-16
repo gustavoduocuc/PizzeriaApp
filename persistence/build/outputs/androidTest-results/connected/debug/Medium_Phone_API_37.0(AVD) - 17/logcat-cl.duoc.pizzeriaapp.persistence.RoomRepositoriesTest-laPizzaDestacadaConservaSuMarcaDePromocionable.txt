@@ -1,2 +1,0 @@
-12-15 22:32:47.928 15694 15740 I TestRunner: started: laPizzaDestacadaConservaSuMarcaDePromocionable(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:47.952 15694 15740 I TestRunner: finished: laPizzaDestacadaConservaSuMarcaDePromocionable(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

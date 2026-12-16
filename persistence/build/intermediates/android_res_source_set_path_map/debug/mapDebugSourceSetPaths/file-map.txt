@@ -1,9 +1,0 @@
-cl.duoc.pizzeriaapp.persistence-pngs-0 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/generated/res/pngs/debug
-cl.duoc.pizzeriaapp.persistence-updated_navigation_xml-1 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/generated/updated_navigation_xml/debug
-cl.duoc.pizzeriaapp.persistence-mergeDebugResources-2 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
-cl.duoc.pizzeriaapp.persistence-mergeDebugResources-3 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
-cl.duoc.pizzeriaapp.persistence-debug-4 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/merged_res/debug/mergeDebugResources
-cl.duoc.pizzeriaapp.persistence-debug-5 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/build/intermediates/packaged_res/debug/packageDebugResources
-cl.duoc.pizzeriaapp.persistence-debug-6 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/src/debug/res
-cl.duoc.pizzeriaapp.persistence-main-7 /Users/gustavo.dominguez/dev/personal/duoc/PizzeriaApp/persistence/src/main/res
-gradleHome-0 /Users/gustavo.dominguez/.gradle

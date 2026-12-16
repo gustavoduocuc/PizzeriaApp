@@ -1,2 +1,0 @@
-12-15 22:32:48.195 15694 15740 I TestRunner: started: avanzarUnPedidoLoAsignaAlRepartidorDisponibleMasCercano(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
-12-15 22:32:48.226 15694 15740 I TestRunner: finished: avanzarUnPedidoLoAsignaAlRepartidorDisponibleMasCercano(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
