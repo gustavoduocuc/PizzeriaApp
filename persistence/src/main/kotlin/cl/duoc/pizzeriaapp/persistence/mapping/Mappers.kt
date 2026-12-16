@@ -28,6 +28,8 @@ import cl.duoc.pizzeriaapp.utils.format.normalizeText
 
 // Conversión entre las filas de Room y los modelos de :data. Ningún modelo de :data conoce las entidades.
 
+// Conversión entre las filas de la base y los modelos del dominio (toDomain / toEntity).
+
 fun CustomerEntity.toDomain(): Customer = Customer(
     name = name, phone = phone, email = email, address = address, id = id,
     preferences = CustomerPreferences(favoritePizza, preferredSize, preferenceNotes, acceptsPromotions),

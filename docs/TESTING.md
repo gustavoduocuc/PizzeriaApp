@@ -2,6 +2,18 @@
 
 Este documento tiene dos partes: la matriz de pruebas de los componentes de Android, los intents y la adaptabilidad (secciones "Componentes y adaptabilidad"), y la validación manual de las animaciones, el menú desplegable y los indicadores de progreso (secciones 1 a 9). La segunda contiene la validación manual de las animaciones, el menú desplegable y los indicadores de progreso en varios dispositivos. Registra los resultados, los ajustes que salieron de esas pruebas, las evidencias y la tabla de cumplimiento. Las pruebas automatizadas se describen en la sección 6 del [README](../README.md#6-cómo-correr-las-pruebas).
 
+## Prueba de humo del release
+
+`scripts/smoke-release.sh`: ingreso del administrador, pedido, asignación, entrega e ingreso de la clienta con el pedido entregado en su portal.
+
+| Dispositivo | Resultado |
+|---|---|
+| Small_Phone | Superada |
+| Medium_Phone_API_37.0 | Superada |
+| Medium_Tablet | Superada |
+
+Las pruebas instrumentadas (app y persistencia) corren en `Medium_Phone_API_37.0`; los informes quedan en `build/reports` de cada módulo.
+
 ## Componentes y adaptabilidad
 
 ### Matriz de escenarios

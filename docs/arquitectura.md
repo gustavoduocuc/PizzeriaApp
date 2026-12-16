@@ -90,3 +90,30 @@ El esquema de cada versión se exporta a `persistence/schemas`. La versión actu
 - **Cuenta y persona son cosas distintas.** `UserAccount` es la cuenta de acceso; `User` (en `model`) es la persona del negocio de la que heredan `Customer` y `DeliveryPerson`.
 - **El hasher ya existe, la política de contraseñas no.** `Pbkdf2PasswordHasher` protege las contraseñas de las cuentas de demostración desde el primer inicio.
 - **Un solo `AppRepositories`.** Agrupa todos los puertos y es lo que `AppContainer` entrega a los ViewModels y a los componentes de plataforma.
+
+## Patrones aplicados
+
+| Patrón | Dónde |
+|---|---|
+| Puertos y adaptadores | Interfaces de `:data/repository`, implementadas en `:persistence` |
+| MVVM con estado observable | ViewModels con `LiveData` y pantallas sin estado de negocio |
+| Repositorio | `Room*Repository` |
+| Máquina de estados | `OrderTransitions` |
+| Inyección manual | `AppContainer` |
+| Observador | `Flow` de Room hacia la interfaz y los avisos |
+| Reglas puras y despachador | `NotificationRules` y `NotificationDispatcher` |
+| Plantilla de pantalla | `PizzeriaScreenScaffold` y `AuthenticatedActivity` |
+
+## Estructuras de Kotlin aplicadas
+
+| Estructura | Ejemplo |
+|---|---|
+| `data class` | `OrderSnapshot`, estados de pantalla |
+| `sealed class` / `interface` | `OperationResult`, `AppError`, `Recipient` |
+| `enum class` | `OrderStatus`, `Role`, `NotificationChannelType` |
+| `object` | `NotificationRules` |
+| Herencia y clases abstractas | `Product` y sus subclases, `User` |
+| Funciones de extensión | `ActivityEvent.localDateTime`, `toDomain` / `toEntity` |
+| Funciones de orden superior | `runOperation`, `launchSafely` |
+| Corrutinas y `Flow` | Repositorios, `RemindersWorker` |
+| Anotaciones y reflexión | `@Promotional` |

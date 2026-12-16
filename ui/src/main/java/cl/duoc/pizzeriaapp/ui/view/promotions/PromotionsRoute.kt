@@ -11,6 +11,7 @@ import cl.duoc.pizzeriaapp.ui.navigation.PizzeriaScreenScaffold
 import cl.duoc.pizzeriaapp.ui.viewmodel.PromotionsUiState
 import cl.duoc.pizzeriaapp.ui.viewmodel.PromotionsViewModel
 
+/** Conecta las promociones con su ViewModel. */
 @Composable
 fun PromotionsRoute(
     onMenuOption: (MenuOption) -> Unit,

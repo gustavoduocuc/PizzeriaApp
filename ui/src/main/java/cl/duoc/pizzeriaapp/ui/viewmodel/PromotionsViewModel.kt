@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/** Promociones visibles y filtro aplicado. */
 data class PromotionsUiState(
     val promotions: List<Promotion> = emptyList(),
     val filter: PromotionStatus? = null,

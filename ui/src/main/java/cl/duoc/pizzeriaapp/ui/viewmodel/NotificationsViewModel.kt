@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
+/** Bandeja de avisos y preferencias. */
 data class NotificationsUiState(
     val notifications: List<AppNotification> = emptyList(),
     val unread: Int = 0,

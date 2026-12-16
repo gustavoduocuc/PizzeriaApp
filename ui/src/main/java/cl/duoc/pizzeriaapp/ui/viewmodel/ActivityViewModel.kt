@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/** Estado del registro de actividad: filtro y eventos visibles. */
 data class ActivityUiState(
     val filter: EventFilter = EventFilter(),
     val events: List<ActivityEvent> = emptyList(),

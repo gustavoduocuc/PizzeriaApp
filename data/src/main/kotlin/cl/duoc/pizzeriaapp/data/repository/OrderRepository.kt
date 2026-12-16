@@ -67,6 +67,7 @@ data class OrderDraft(
     val date: LocalDate
 )
 
+/** Producto pedido en un borrador, con tamaño y extras. */
 data class DraftItem(val productId: Long, val size: PizzaSize, val extraIds: List<Long>, val quantity: Int)
 
 /** Pedido eliminado; [payload] es lo que el adaptador necesita para restaurarlo. */

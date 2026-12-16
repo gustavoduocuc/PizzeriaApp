@@ -42,8 +42,10 @@ import java.time.LocalDate
 
 const val NEW_PROMOTION_TAG = "new_promotion"
 const val PROMOTION_TITLE_TAG = "promotion_title"
+/** Etiqueta de prueba del elemento. */
 fun publishPromotionTag(id: Long) = "publish_promotion_$id"
 
+/** Listado y edición de promociones. */
 @Composable
 fun PromotionsScreen(
     state: PromotionsUiState,

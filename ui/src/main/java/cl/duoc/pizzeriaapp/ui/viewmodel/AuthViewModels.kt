@@ -42,6 +42,7 @@ data class LoginUiState(
     val errorCount: Int = 0
 )
 
+/** Inicio de sesión, con bloqueo por intentos fallidos. */
 class LoginViewModel(
     private val initializer: DataInitializer,
     private val login: LoginUseCase,
@@ -109,6 +110,7 @@ class LoginViewModel(
 /** Pasos de la recuperación de contraseña. */
 enum class RecoveryStep { EMAIL, CODE, PASSWORD, DONE }
 
+/** Paso y errores de la recuperación de contraseña. */
 data class RecoveryUiState(
     val step: RecoveryStep = RecoveryStep.EMAIL,
     val email: String = "",
@@ -123,6 +125,7 @@ data class RecoveryUiState(
     val inProgress: Boolean = false
 )
 
+/** Recuperación de contraseña por código. */
 class RecoveryViewModel(
     private val initializer: DataInitializer,
     private val recovery: RecoveryUseCase,
@@ -195,6 +198,7 @@ class RecoveryViewModel(
     }
 }
 
+/** Formulario de cambio de contraseña. */
 data class ChangePasswordUiState(
     val currentPassword: String = "",
     val password: String = "",
@@ -205,6 +209,7 @@ data class ChangePasswordUiState(
     val inProgress: Boolean = false
 )
 
+/** Cambio de contraseña del usuario con sesión. */
 class ChangePasswordViewModel(
     private val changePassword: ChangePasswordUseCase,
     private val sessions: SessionManager

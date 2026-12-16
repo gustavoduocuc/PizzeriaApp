@@ -16,6 +16,7 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.NotificationsViewModel
 import cl.duoc.pizzeriaapp.ui.viewmodel.PortalUiState
 import cl.duoc.pizzeriaapp.ui.viewmodel.PortalViewModel
 
+/** Conecta el portal del cliente con su ViewModel. */
 @Composable
 fun PortalRoute(
     actions: PortalActions,

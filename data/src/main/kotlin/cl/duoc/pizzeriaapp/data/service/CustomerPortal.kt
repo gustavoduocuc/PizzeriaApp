@@ -11,6 +11,7 @@ fun ordersOfCustomer(orders: List<OrderSnapshot>, customerId: Long?): List<Order
 /** En qué momento de su vida está una promoción. */
 enum class PromotionStatus(val label: String) { ACTIVE("Vigentes"), SCHEDULED("Programadas"), EXPIRED("Vencidas"), DRAFT("Sin publicar") }
 
+/** Situación de una promoción en la fecha indicada. */
 fun promotionStatus(promotion: Promotion, today: LocalDate): PromotionStatus = when {
     today.isAfter(promotion.validUntil) -> PromotionStatus.EXPIRED
     !promotion.isPublished -> PromotionStatus.DRAFT

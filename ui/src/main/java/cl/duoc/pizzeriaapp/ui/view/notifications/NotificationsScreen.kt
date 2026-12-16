@@ -43,6 +43,7 @@ fun ChannelPreferences(enabled: Map<NotificationChannelType, Boolean>, onChanged
     }
 }
 
+/** Bandeja de avisos. */
 @Composable
 fun NotificationsScreen(
     state: NotificationsUiState,

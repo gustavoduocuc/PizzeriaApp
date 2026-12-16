@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.view.delivery
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -27,6 +29,7 @@ import cl.duoc.pizzeriaapp.ui.motion.MotionTokens
 import cl.duoc.pizzeriaapp.ui.viewmodel.DeliveryPanelUiState
 import cl.duoc.pizzeriaapp.ui.viewmodel.LiveDelivery
 
+/** Etiqueta de prueba del elemento. */
 fun liveDeliveryTag(orderId: Int) = "live_delivery_$orderId"
 
 /** Encabezado del panel: tiempos de demostración y filtro por estado. */
@@ -34,8 +37,12 @@ fun liveDeliveryTag(orderId: Int) = "live_delivery_$orderId"
 fun DeliveryPanelHeader(state: DeliveryPanelUiState, onStatus: (OrderStatus?) -> Unit, onDemoTimes: (Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.live_deliveries_title), style = MaterialTheme.typography.titleLarge)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(state.demoTimes, onDemoTimes)
+        // Toda la fila activa el interruptor: objetivo táctil amplio y una sola etiqueta para lectores de pantalla.
+        Row(
+            Modifier.fillMaxWidth().toggleable(state.demoTimes, role = Role.Switch, onValueChange = onDemoTimes),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Switch(state.demoTimes, null)
             Text(stringResource(R.string.demo_times_label))
         }
         FilterChipsRow(listOf(OrderStatus.READY, OrderStatus.ON_THE_WAY), { it == state.status }, { it.label }, { onStatus(it) })

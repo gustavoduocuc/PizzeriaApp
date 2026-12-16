@@ -104,11 +104,17 @@ const val CONFIRM_ORDER_BUTTON_TAG = "confirm_order_button"
 
 /** Etiquetas de pruebas de la tarjeta de un pedido y de sus botones, según el id del pedido. */
 fun orderCardTag(orderId: Int) = "order_card_$orderId"
+/** Etiqueta de prueba del elemento. */
 fun orderAdvanceTag(orderId: Int) = "order_advance_$orderId"
+/** Etiqueta de prueba del elemento. */
 fun orderCancelTag(orderId: Int) = "order_cancel_$orderId"
+/** Etiqueta de prueba del elemento. */
 fun orderShareTag(orderId: Int) = "order_share_$orderId"
+/** Etiqueta de prueba del elemento. */
 fun orderEditTag(orderId: Int) = "order_edit_$orderId"
+/** Etiqueta de prueba del elemento. */
 fun orderDeleteTag(orderId: Int) = "order_delete_$orderId"
+/** Etiqueta de prueba del elemento. */
 fun orderAssignTag(orderId: Int) = "order_assign_$orderId"
 const val AUTO_ASSIGN_TAG = "auto_assign"
 

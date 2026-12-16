@@ -26,6 +26,7 @@ const val SYSTEM_ACTOR = 0L
 
 val ActivityEvent.isOpenAlert: Boolean get() = severity == EventSeverity.ALERT && status == EventStatus.OPEN
 
+/** Fecha y hora del evento en la zona indicada. */
 fun ActivityEvent.localDateTime(zone: ZoneId = ZoneId.systemDefault()): LocalDateTime =
     LocalDateTime.ofInstant(Instant.ofEpochMilli(timestampMillis), zone)
 

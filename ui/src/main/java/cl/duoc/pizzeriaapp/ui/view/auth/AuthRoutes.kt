@@ -27,6 +27,7 @@ fun LoginRoute(onSignedIn: (Role) -> Unit, onForgot: () -> Unit, viewModel: Logi
     LoginScreen(state, viewModel::onEmail, viewModel::onPassword, viewModel::onRemember, viewModel::submit, onForgot, viewModel::onLockExpired)
 }
 
+/** Conecta la recuperación de contraseña con su ViewModel. */
 @Composable
 fun RecoveryRoute(onBackToLogin: () -> Unit, viewModel: RecoveryViewModel = viewModel(factory = RecoveryViewModel.Factory)) {
     val state by viewModel.state.observeAsState(RecoveryUiState())
@@ -36,6 +37,7 @@ fun RecoveryRoute(onBackToLogin: () -> Unit, viewModel: RecoveryViewModel = view
     )
 }
 
+/** Conecta el cambio de contraseña con su ViewModel. */
 @Composable
 fun ChangePasswordRoute(onBack: () -> Unit, viewModel: ChangePasswordViewModel = viewModel(factory = ChangePasswordViewModel.Factory)) {
     val state by viewModel.state.observeAsState(ChangePasswordUiState())

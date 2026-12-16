@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
+/** Listado de clientes con su filtro. */
 data class CustomerListUiState(val filter: CustomerFilter = CustomerFilter(), val customers: List<Customer> = emptyList())
 
 /** Búsqueda, filtros, edición y eliminación de clientes. Los criterios sobreviven a la recreación de la pantalla. */
