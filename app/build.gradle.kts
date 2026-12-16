@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.baselineprofile)
 }
 
 // La firma se lee de keystore.properties, que no se versiona; sin el archivo el release sale sin firmar.
@@ -54,6 +55,9 @@ android {
 }
 
 dependencies {
+    // Instala el Baseline Profile que genera :baselineprofile y que viaja dentro del APK.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.work.runtime)
     androidTestImplementation(libs.androidx.work.testing)
     implementation(platform(libs.androidx.compose.bom))

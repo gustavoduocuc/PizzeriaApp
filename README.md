@@ -184,4 +184,4 @@ Prueba de estrés: [`monkey.txt`](docs/evidencias/v2/monkey.txt).
 - Sin rol de repartidor ni gestión de usuarios: el administrador coordina las entregas.
 - El descuento de una promoción es informativo y no modifica el total del pedido.
 - Si la base de datos no se puede abrir al arrancar, solo se puede reintentar o restablecer los datos (no hay copia de seguridad).
-- Sin Baseline Profile ni Macrobenchmark; los filtros se resuelven en memoria.
+- Sin Macrobenchmark; el rendimiento solo se midió en emulador y los filtros se resuelven en memoria.
