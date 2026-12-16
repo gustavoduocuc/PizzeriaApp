@@ -33,11 +33,12 @@ scripts/demo-reset.sh                          # reinstala, borra datos y activa
 Las pantallas con contraseñas (ingreso, recuperación y cambio) usan `FLAG_SECURE`: en una grabación salen en negro. En el build release esto no se puede desactivar. Si el video debe mostrarlas, grábalo con el build debug:
 
 ```bash
-./gradlew installDebug                         # si ya está el release instalado, desinstálalo antes (cambia la firma)
-adb shell settings put global pizzeria_allow_screenshots 1
-adb shell am force-stop cl.duoc.pizzeriaapp    # el ajuste se lee al abrir la pantalla
+./gradlew assembleDebug
+scripts/demo-reset.sh --debug                  # instala el debug, borra datos y permite capturar las pantallas
 adb shell settings delete global pizzeria_allow_screenshots   # al terminar
 ```
+
+El build debug agrega una latencia simulada, por lo que se ven los indicadores de progreso. Para que el video se vea fluido, abre el emulador con GPU por hardware (`emulator -avd <nombre> -gpu host`).
 
 La firma se lee de `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), que no se versiona. Sin ese archivo el release sale sin firmar.
 

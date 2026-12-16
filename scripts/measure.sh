@@ -32,7 +32,7 @@ done
 frames() {
     adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
     for _ in 1 2 3 4 5 6; do ui_swipe_up; done
-    echo "$1:"; adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames:|50th percentile|90th percentile|95th percentile" | head -5
+    echo "$1:"; adb shell dumpsys SurfaceFlinger | grep -m1 "GLES:" | cut -c1-150; adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|(50th|90th|95th) (gpu )?percentile|Number (Missed Vsync|Slow UI thread|Slow issue draw)" | head -12
 }
 ui_scroll_tap "Pedidos"; ui_wait "Nuevo pedido"; frames "Pedidos"
 adb shell input keyevent 4; sleep 1
