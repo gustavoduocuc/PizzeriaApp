@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp
 
+import cl.duoc.pizzeriaapp.data.model.Role
 import org.junit.rules.ExternalResource
 
 /**
@@ -16,6 +17,7 @@ class SlowLatencyRule(
     override fun before() {
         grantNotificationPermission()
         testContainer().overrideDebugLatency(readMillis, writeMillis)
+        signInForTest(Role.ADMIN)
     }
 
     override fun after() {

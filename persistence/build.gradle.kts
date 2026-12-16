@@ -37,6 +37,7 @@ dependencies {
     // api: PizzeriaDatabase extiende RoomDatabase, que quien la crea necesita ver.
     api(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)

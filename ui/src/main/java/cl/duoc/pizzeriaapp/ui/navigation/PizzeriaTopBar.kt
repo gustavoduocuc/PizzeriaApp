@@ -3,7 +3,9 @@ package cl.duoc.pizzeriaapp.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -71,6 +73,7 @@ fun PizzeriaMenu(destination: AppDestination?, onOptionSelected: (MenuOption) ->
     var expanded by rememberSaveable { mutableStateOf(false) }
     var openedOn by rememberSaveable { mutableStateOf(destination) }
     val current = openedOn?.let(::currentMenuOption)
+    val account = LocalAccountActions.current
     Box(modifier = modifier) {
         IconButton(onClick = {
             openedOn = destination
@@ -87,6 +90,19 @@ fun PizzeriaMenu(destination: AppDestination?, onOptionSelected: (MenuOption) ->
                         onOptionSelected(option)
                     }
                 }
+            }
+            if (account != null) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_change_password)) },
+                    onClick = { expanded = false; account.onChangePassword() },
+                    leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.menu_sign_out)) },
+                    onClick = { expanded = false; account.onSignOut() },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) }
+                )
             }
         }
     }

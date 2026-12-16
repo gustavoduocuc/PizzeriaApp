@@ -37,6 +37,18 @@ object AppIntents {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_REFRESH, refresh)
 
+    /** Abre el inicio de sesión limpiando la pila; [pendingOrderId] se abre después de ingresar. */
+    fun login(context: Context, pendingOrderId: Int? = null): Intent =
+        Intent(context, LoginActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .apply { pendingOrderId?.let { putExtra(EXTRA_ORDER_ID, it) } }
+
+    /** Abre la recuperación de contraseña. */
+    fun recovery(context: Context): Intent = Intent(context, RecoveryActivity::class.java)
+
+    /** Abre el cambio de contraseña. */
+    fun changePassword(context: Context): Intent = Intent(context, ChangePasswordActivity::class.java)
+
     /** Abre Pedidos, desplazada a [section]. */
     fun orders(context: Context, section: ScreenSection = ScreenSection.TOP): Intent =
         Intent(context, OrdersActivity::class.java).putExtra(EXTRA_SECTION, section.name)

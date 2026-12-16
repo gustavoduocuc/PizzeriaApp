@@ -15,4 +15,8 @@
     <string name="notification_permission_not_now">Ahora no</string>
     <string name="permission_read_orders">Leer los pedidos de PizzeriaApp</string>
 
+    <string name="channel_security_name">Seguridad</string>
+    <string name="recovery_code_notification">Tu código de recuperación es %1$s. Vence en 10 minutos.</string>
+    <string name="portal_title">Mi portal</string>
+    <string name="sign_out">Cerrar sesión</string>
 </resources>

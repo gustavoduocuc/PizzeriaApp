@@ -23,7 +23,7 @@ import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
  * desplazamiento. Elegir en el menú una opción de la pantalla actual no abre otra Activity: pide un
  * desplazamiento nuevo con [onSameScreenOption].
  */
-abstract class ScreenActivity : ComponentActivity() {
+abstract class ScreenActivity : AuthenticatedActivity() {
 
     /** Pantalla que representa esta Activity, para distinguir las opciones del menú que apuntan a ella. */
     protected abstract val destination: AppDestination
@@ -32,11 +32,9 @@ abstract class ScreenActivity : ComponentActivity() {
     protected var sectionRequest by mutableStateOf(SectionRequest())
         private set
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+    override fun onAuthenticated(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) sectionRequest = SectionRequest(AppIntents.sectionOf(intent), 0)
-        setContent { PizzeriaAppTheme { Content() } }
+        setAppContent { Content() }
     }
 
     /** Route de la pantalla. */
