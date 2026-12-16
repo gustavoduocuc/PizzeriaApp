@@ -233,4 +233,27 @@
     <string name="today_title">Hoy</string>
     <string name="today_summary">Pedidos: %1$d · Entregas: %2$d · Alertas abiertas: %3$d</string>
     <string name="view_activity_button">Ver actividad</string>
+
+    <!-- Avisos, promociones y portal -->
+    <string name="screen_notifications">Notificaciones</string>
+    <string name="unread_count">Sin leer: %1$d</string>
+    <string name="mark_all_read">Marcar todas como leídas</string>
+    <string name="preferences_button">Preferencias</string>
+    <string name="no_notifications">No tienes notificaciones.</string>
+    <string name="unread_label">Sin leer</string>
+    <string name="screen_promotions">Promociones</string>
+    <string name="new_promotion_button">Nueva promoción</string>
+    <string name="no_promotions">No hay promociones que mostrar.</string>
+    <string name="delete_promotion_text">La promoción dejará de mostrarse.</string>
+    <string name="promotion_title">Título</string>
+    <string name="promotion_description">Descripción</string>
+    <string name="promotion_discount">Descuento (%)</string>
+    <string name="promotion_from">Desde AAAA-MM-DD</string>
+    <string name="promotion_until">Hasta AAAA-MM-DD</string>
+    <string name="promotion_summary">%1$d%% de descuento, del %2$s al %3$s</string>
+    <string name="publish_button">Publicar</string>
+    <string name="new_badge">Nueva</string>
+    <string name="portal_no_active">No tienes pedidos en curso.</string>
+    <string name="portal_no_history">Aún no tienes pedidos anteriores.</string>
+    <string name="portal_arriving">¡Tu pedido está por llegar!</string>
 </resources>

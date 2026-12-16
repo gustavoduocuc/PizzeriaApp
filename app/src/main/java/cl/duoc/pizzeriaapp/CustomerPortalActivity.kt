@@ -1,30 +1,37 @@
 package cl.duoc.pizzeriaapp
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import cl.duoc.pizzeriaapp.data.model.Role
+import cl.duoc.pizzeriaapp.data.service.orderShareText
+import cl.duoc.pizzeriaapp.ui.view.portal.PortalActions
+import cl.duoc.pizzeriaapp.ui.view.portal.PortalRoute
 
-/** Portal del cliente. Por ahora solo confirma el ingreso y permite cerrar la sesión. */
+/** Portal del cliente: sus pedidos, su historial, las promociones y su perfil. */
 class CustomerPortalActivity : AuthenticatedActivity() {
 
     override val allowedRoles = setOf(Role.CUSTOMER)
 
     override fun onAuthenticated(savedInstanceState: Bundle?) {
         setAppContent {
-            Surface(Modifier.fillMaxSize()) {
-                Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.portal_title))
-                    Button(onClick = ::signOut) { Text(stringResource(R.string.sign_out)) }
-                }
-            }
+            PortalRoute(
+                actions = PortalActions(
+                    onOpenOrder = { startActivity(AppIntents.orderDetail(this, it)) },
+                    onNotifications = { startActivity(Intent(this, NotificationsActivity::class.java)) },
+                    onChangePassword = { startActivity(AppIntents.changePassword(this)) },
+                    onSignOut = ::signOut
+                ),
+                onShare = ::share,
+                shareText = ::orderShareText
+            )
         }
+    }
+
+    private fun share(text: String): Boolean = try {
+        startActivity(AppIntents.share(text))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
     }
 }

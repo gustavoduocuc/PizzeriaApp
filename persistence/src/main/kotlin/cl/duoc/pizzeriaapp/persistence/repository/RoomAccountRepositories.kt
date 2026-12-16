@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.persistence.repository
 
+import androidx.room.withTransaction
+import cl.duoc.pizzeriaapp.persistence.entity.MetaEntity
 import cl.duoc.pizzeriaapp.data.model.ActivityEvent
 import cl.duoc.pizzeriaapp.data.model.AppNotification
 import cl.duoc.pizzeriaapp.data.model.EventStatus
@@ -64,7 +66,7 @@ internal class RoomActivityEventRepository(db: PizzeriaDatabase) : ActivityEvent
 }
 
 /** [NotificationRepository] sobre Room. */
-internal class RoomNotificationRepository(db: PizzeriaDatabase) : NotificationRepository {
+internal class RoomNotificationRepository(private val db: PizzeriaDatabase) : NotificationRepository {
 
     private val dao = db.notificationDao()
 
@@ -82,6 +84,13 @@ internal class RoomNotificationRepository(db: PizzeriaDatabase) : NotificationRe
     override suspend fun markRead(notificationId: Long): OperationResult<Unit> = runDb("No se pudo actualizar el aviso") {
         requireNotNull(dao.findById(notificationId)) { "Aviso no encontrado" }
         dao.markRead(notificationId)
+    }
+
+    override suspend fun claim(key: String): Boolean = db.withTransaction {
+        val meta = db.metaDao()
+        val fresh = meta.get("sent_$key") == null
+        if (fresh) meta.put(MetaEntity("sent_$key", "1"))
+        fresh
     }
 
     override suspend fun markAllRead(userId: Long): OperationResult<Unit> = runDb("No se pudo actualizar los avisos") {

@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.navigation
 
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.History
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
@@ -57,7 +61,17 @@ fun PizzeriaTopBar(
                 }
             }
         },
-        actions = { PizzeriaMenu(destination, onOptionSelected) }
+        actions = {
+            val account = LocalAccountActions.current
+            account?.onNotifications?.let { open ->
+                IconButton(onClick = open) {
+                    BadgedBox(badge = { if (account.unread > 0) Badge { Text("${account.unread}") } }) {
+                        Icon(Icons.Filled.Notifications, contentDescription = stringResource(R.string.screen_notifications))
+                    }
+                }
+            }
+            PizzeriaMenu(destination, onOptionSelected)
+        }
     )
 }
 
@@ -83,7 +97,8 @@ fun PizzeriaMenu(destination: AppDestination?, onOptionSelected: (MenuOption) ->
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.open_menu))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            menuOptions().groupBy { it.group }.values.forEachIndexed { index, options ->
+            val options = if (account?.showsAppMenu == false) emptyList() else menuOptions()
+            options.groupBy { it.group }.values.forEachIndexed { index, options ->
                 if (index > 0) HorizontalDivider()
                 options.forEach { option ->
                     MenuOptionItem(option, isCurrent = option == current) {
@@ -94,6 +109,13 @@ fun PizzeriaMenu(destination: AppDestination?, onOptionSelected: (MenuOption) ->
             }
             if (account != null) {
                 HorizontalDivider()
+                account.onPromotions?.let { open ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.screen_promotions)) },
+                        onClick = { expanded = false; open() },
+                        leadingIcon = { Icon(Icons.Filled.LocalOffer, contentDescription = null) }
+                    )
+                }
                 account.onActivity?.let { open ->
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.screen_activity)) },

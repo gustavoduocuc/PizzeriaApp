@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.container
 
+import cl.duoc.pizzeriaapp.data.model.AppNotification
+import cl.duoc.pizzeriaapp.data.service.NotificationDispatcher
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -54,6 +56,18 @@ class AppContainer(
     var auth: AuthServices = createAuth()
         private set
 
+    /** Muestra en el sistema un aviso recién guardado; `:app` decide cómo. */
+    var onNotification: suspend (AppNotification) -> Unit = {}
+
+    /** Reglas de avisos sobre los repositorios vigentes. */
+    var dispatcher: NotificationDispatcher = createDispatcher()
+        private set
+
+    private fun createDispatcher() = NotificationDispatcher(
+        repositories, SystemTimeClock, RepositoryEventRecorder(repositories.events, SystemTimeClock),
+        { userId, channel -> settings.isChannelEnabled(userId, channel) }, { onNotification(it) }
+    )
+
     /** Registro de las operaciones en curso. */
     var progressTracker = ProgressTracker()
         private set
@@ -95,6 +109,7 @@ class AppContainer(
     fun resetState() {
         repositories = createRepositories(reset = true)
         auth = createAuth()
+        dispatcher = createDispatcher()
         progressTracker = ProgressTracker()
         userMessages = UserMessages()
         onStateReset?.invoke()

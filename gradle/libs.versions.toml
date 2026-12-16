@@ -17,6 +17,8 @@ testCore = "1.7.0"
 ksp = "2.3.15"
 
 [libraries]
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version = "2.11.0" }
+androidx-work-testing = { module = "androidx.work:work-testing", version = "2.11.0" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

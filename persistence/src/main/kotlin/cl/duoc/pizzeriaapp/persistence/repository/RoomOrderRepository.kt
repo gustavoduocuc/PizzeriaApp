@@ -67,10 +67,18 @@ internal class RoomOrderRepository(
     private val personDao = db.deliveryPersonDao()
 
     override val orders: Flow<List<OrderSnapshot>> =
-        combine(orderDao.observeWithDetails(), productDao.observeAll(), db.metaDao().observeByPrefix(DISPATCH_KEY)) { rows, catalog, marks ->
+        combine(
+            orderDao.observeWithDetails(), productDao.observeAll(),
+            db.metaDao().observeByPrefix(DISPATCH_KEY), db.metaDao().observeByPrefix(READY_KEY)
+        ) { rows, catalog, dispatched, ready ->
             val byId = catalog.associateBy { it.id }
-            val dispatched = marks.associate { it.key to it.value.toLong() }
-            rows.map { it.toSnapshot(byId).copy(dispatchedAtMillis = dispatched["$DISPATCH_KEY${it.order.id}"]) }
+            val marks = (dispatched + ready).associate { it.key to it.value.toLong() }
+            rows.map {
+                it.toSnapshot(byId).copy(
+                    dispatchedAtMillis = marks["$DISPATCH_KEY${it.order.id}"],
+                    readyAtMillis = marks["$READY_KEY${it.order.id}"]
+                )
+            }
         }
 
     override suspend fun create(
@@ -144,6 +152,7 @@ internal class RoomOrderRepository(
                     OrderStatus.DELIVERED, OrderStatus.CANCELLED -> error("El pedido #$orderId $ORDER_NOT_ADVANCEABLE_MESSAGE")
                 }
                 order.changeStatus(next)
+                if (next == OrderStatus.READY) db.metaDao().put(MetaEntity("$READY_KEY$orderId", clock.nowMillis().toString()))
                 setStatus(orderId.toLong(), next)
                 loadSnapshot(orderId.toLong())
             }
@@ -373,5 +382,6 @@ internal class RoomOrderRepository(
     private companion object {
         const val ORDER_ENTITY = "order"
         const val DISPATCH_KEY = "dispatch_"
+        const val READY_KEY = "ready_"
     }
 }

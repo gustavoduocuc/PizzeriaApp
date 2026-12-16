@@ -83,7 +83,7 @@ class AuthFlowTest {
         signOut()
         launchScreen<LoginActivity>()
         logIn("marta@mail.com", "Cliente#2026")
-        waitForText("Mi portal")
+        waitForText("Mis pedidos")
     }
 
     @Test

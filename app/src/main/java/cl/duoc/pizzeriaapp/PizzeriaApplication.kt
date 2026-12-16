@@ -1,5 +1,10 @@
 package cl.duoc.pizzeriaapp
 
+import android.app.Activity
+import android.os.Bundle
+import cl.duoc.pizzeriaapp.data.model.AppNotification
+import cl.duoc.pizzeriaapp.data.service.RuleSettings
+import cl.duoc.pizzeriaapp.work.RemindersWorker
 import android.app.Application
 import android.content.IntentFilter
 import android.net.ConnectivityManager
@@ -75,6 +80,34 @@ class PizzeriaApplication : Application(), AppContainerProvider {
             observeOrders()
         }
         observeOrders()
+        container.onNotification = ::showIfMine
+        startReminders()
+    }
+
+    /** Solo se muestra en el sistema lo dirigido a quien tiene la sesión abierta; lo demás queda en su bandeja. */
+    private suspend fun showIfMine(notification: AppNotification) {
+        if (container.auth.sessions.current()?.userId == notification.recipientUserId) {
+            NotificationHelper.showInbox(this, notification)
+        }
+    }
+
+    private fun startReminders() {
+        RemindersWorker.schedulePeriodic(this)
+        var visible = 0
+        RemindersWorker.isAppOpen = { visible > 0 }
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                visible++
+                if (container.settings.demoTimes) RemindersWorker.scheduleDemo(this@PizzeriaApplication)
+            }
+
+            override fun onActivityStopped(activity: Activity) { visible-- }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
     }
 
     private fun registerWifiReceiver() {
@@ -93,10 +126,16 @@ class PizzeriaApplication : Application(), AppContainerProvider {
         ordersObservation?.cancel()
         ordersObservation = scope.launch {
             val watcher = OrderStatusWatcher()
+            launch {
+                container.repositories.promotions.promotions.collect { dispatch() }
+            }
             container.repositories.orders.orders.collect { orders ->
                 contentResolver.notifyChange(OrdersContract.CONTENT_URI, null)
                 watcher.observe(orders).forEach { sendBroadcast(OrderEvents.intent(this@PizzeriaApplication, it)) }
+                dispatch()
             }
         }
     }
+
+    private suspend fun dispatch() = container.dispatcher.dispatch(RuleSettings(container.settings.demoTimes))
 }
