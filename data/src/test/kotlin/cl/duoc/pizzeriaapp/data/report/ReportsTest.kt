@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.data.report
 
+import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.data.model.Order
 import cl.duoc.pizzeriaapp.data.sample.createCombinationDemoOrder
 import cl.duoc.pizzeriaapp.data.sample.createDeliveryPeople
@@ -152,7 +153,8 @@ class ReportsTest {
         val order = acceptedSampleOrder()
         assertEquals("Notificación enviada a ana@mail.com: tu pedido #4 está En camino", buildNotification(order))
         val marta = createPreloadedOrders(menu, CustomerRegistry())[1]
-        assertEquals(null, buildNotification(marta))
+        val sinCorreo = Customer("Sin Correo", "+56 (900) 000-0000", null, "Calle Sin Número")
+        assertEquals(null, buildNotification(Order(9, sinCorreo, marta.products, null, marta.date)))
     }
 
     @Test

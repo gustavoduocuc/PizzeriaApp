@@ -32,6 +32,6 @@ fun DeliveryRoute(
         modifier = modifier,
         shell = shell
     ) {
-        DeliveryScreen(people, onConfirmDelivery = viewModel::onConfirmDeliveryClicked, busy = busy)
+        DeliveryScreen(people, onConfirmDelivery = viewModel::onConfirmDeliveryClicked, busy = busy, onActiveChanged = viewModel::onActiveChanged)
     }
 }

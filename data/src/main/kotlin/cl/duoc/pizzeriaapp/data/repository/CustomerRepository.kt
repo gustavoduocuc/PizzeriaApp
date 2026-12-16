@@ -16,4 +16,12 @@ interface CustomerRepository {
      * igual (mismo nombre y correo), falla con "Cliente ya registrado: <nombre>" sin cambiar nada.
      */
     suspend fun register(name: String, address: String, phone: String, email: String?): OperationResult<Customer>
+
+    /** Guarda los cambios de un cliente existente (identificado por su id), con las reglas de [register]. */
+    suspend fun update(customer: Customer): OperationResult<Customer> = OperationResult.Failure("Operación no disponible")
+
+    /**
+     * Elimina un cliente. Falla si tiene pedidos activos; si solo tiene historial, queda inactivo y lo conserva.
+     */
+    suspend fun delete(id: Long): OperationResult<Removal> = OperationResult.Failure("Operación no disponible")
 }

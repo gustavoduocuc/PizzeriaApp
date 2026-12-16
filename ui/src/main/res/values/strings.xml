@@ -163,4 +163,51 @@
     <string name="recovery_back_to_login">Volver a iniciar sesión</string>
     <string name="menu_change_password">Cambiar contraseña</string>
     <string name="menu_sign_out">Cerrar sesión</string>
+
+    <!-- Listas -->
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="sort_by">Orden: %1$s</string>
+    <string name="sort_reverse">Invertir sentido</string>
+    <string name="delete_button">Eliminar</string>
+    <string name="keep_button">Conservar</string>
+    <string name="undo_button">Deshacer</string>
+    <string name="edit_button">Editar</string>
+    <string name="search_orders">Buscar por cliente o número</string>
+    <string name="group_by_status">Agrupar por estado</string>
+    <string name="no_orders_match">No hay pedidos que coincidan.</string>
+    <string name="order_deleted">Pedido #%1$d eliminado</string>
+    <string name="delete_order_title">¿Eliminar el pedido #%1$d?</string>
+    <string name="delete_order_text">Se quitará de la lista. Podrás deshacerlo durante unos segundos.</string>
+    <!-- Pedido -->
+    <string name="search_customer">Buscar cliente</string>
+    <string name="size_label">Tamaño</string>
+    <string name="extras_label">Extras</string>
+    <string name="delivery_label">Entrega</string>
+    <string name="delivery_home">A domicilio</string>
+    <string name="delivery_pickup">Retiro en local</string>
+    <string name="delivery_address">Dirección de entrega</string>
+    <string name="delivery_instructions">Indicaciones (opcional)</string>
+    <string name="delivery_time">Hora preferida HH:MM (opcional)</string>
+    <string name="delivery_time_error">Usa el formato HH:MM</string>
+    <string name="edit_order_title">Editar pedido #%1$d</string>
+    <string name="save_order_button">Guardar cambios</string>
+    <string name="cancel_edit_button">Descartar edición</string>
+    <string name="message_order_updated">Pedido #%1$d actualizado</string>
+    <string name="edit_named">Editar %1$s</string>
+    <string name="delete_named">Eliminar %1$s</string>
+    <string name="save_button">Guardar</string>
+    <string name="filter_accepts_promotions">Acepta promociones</string>
+    <string name="filter_active_orders">Con pedidos activos</string>
+    <string name="edit_customer_title">Editar cliente</string>
+    <string name="favorite_pizza_label">Pizza favorita (opcional)</string>
+    <string name="delete_customer_title">¿Eliminar a %1$s?</string>
+    <string name="delete_customer_text">Si tiene historial de pedidos, quedará inactivo y se conservará.</string>
+    <string name="available_label">Disponible</string>
+    <string name="edit_product_title">Editar producto</string>
+    <string name="delete_product_title">¿Eliminar %1$s?</string>
+    <string name="delete_product_text">Si está en algún pedido, quedará como no disponible.</string>
+    <string name="person_active">Activo</string>
+    <string name="person_inactive">Inactivo</string>
+    <string name="filters_button">Filtros</string>
+    <string name="delivery_options_button">Opciones de entrega</string>
 </resources>

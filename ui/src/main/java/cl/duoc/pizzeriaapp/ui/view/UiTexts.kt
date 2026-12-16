@@ -30,6 +30,8 @@ fun UiMessage.asText(): String = when (this) {
     is UiMessage.CustomerRegistered -> stringResource(R.string.message_customer_registered, name)
     is UiMessage.ProductAdded -> stringResource(R.string.message_product_added, name)
     is UiMessage.OrderCreated -> stringResource(R.string.message_order_created, orderId)
+    is UiMessage.OrderUpdated -> stringResource(R.string.message_order_updated, orderId)
+    is UiMessage.Done -> text
     is UiMessage.OrderAdvanced -> stringResource(R.string.message_order_status, orderId, status.label)
     is UiMessage.OrderCancelled -> stringResource(R.string.message_order_cancelled, orderId)
     is UiMessage.OrderDelivered -> stringResource(R.string.message_order_delivered, orderId)

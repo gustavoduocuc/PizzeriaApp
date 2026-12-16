@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import kotlinx.coroutines.launch
+import cl.duoc.pizzeriaapp.data.repository.Removal
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -57,6 +59,27 @@ class CatalogViewModel(
             productRepository.add(state.name, price, state.category)
                 .report(messages, { UiMessage.ProductAdded(it.name) }) { form.value = ProductFormUiState() }
         }
+    }
+
+    fun onAvailabilityChanged(id: Long, available: Boolean) = manage {
+        productRepository.setAvailable(id, available).report(messages, { UiMessage.Done("Disponibilidad actualizada") })
+    }
+
+    fun onEdit(id: Long, name: String, price: String) = manage {
+        val value = price.trim().replace(',', '.').toDoubleOrNull() ?: 0.0
+        productRepository.update(id, name, value).report(messages, { UiMessage.Done("Producto ${it.name} actualizado") })
+    }
+
+    fun onDelete(id: Long, name: String) = manage {
+        productRepository.delete(id).report(messages, {
+            UiMessage.Done(
+                if (it == Removal.DELETED) "Producto $name eliminado" else "$name quedó no disponible porque está en pedidos"
+            )
+        })
+    }
+
+    private fun manage(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
     }
 
     companion object {

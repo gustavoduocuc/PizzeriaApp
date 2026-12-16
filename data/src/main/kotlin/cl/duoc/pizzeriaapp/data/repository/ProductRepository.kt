@@ -10,7 +10,9 @@ data class ProductListing(
     val product: Product,
     val isPromotional: Boolean,
     /** Descripción de la promoción, o null si el producto no es promocionable. */
-    val promotionDescription: String?
+    val promotionDescription: String?,
+    val id: Long = 0,
+    val isAvailable: Boolean = true
 )
 
 /** Acceso al catálogo de productos. */
@@ -24,4 +26,15 @@ interface ProductRepository {
      * vacío, si el precio no es mayor que 0 o si ya existe un producto igual (mismo nombre y categoría).
      */
     suspend fun add(name: String, price: Double, category: ProductCategory): OperationResult<Product>
+
+    /** Cambia nombre y precio de un producto. */
+    suspend fun update(id: Long, name: String, price: Double): OperationResult<Product> = OperationResult.Failure("Operación no disponible")
+
+    suspend fun setAvailable(id: Long, available: Boolean): OperationResult<Unit> = OperationResult.Failure("Operación no disponible")
+
+    /** Elimina el producto; si algún pedido lo usa, no se elimina y queda no disponible. */
+    suspend fun delete(id: Long): OperationResult<Removal> = OperationResult.Failure("Operación no disponible")
 }
+
+/** Qué pasó al pedir eliminar algo que puede tener historial. */
+enum class Removal { DELETED, DEACTIVATED }

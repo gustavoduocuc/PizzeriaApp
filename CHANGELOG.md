@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ## 2.0.0 (en desarrollo)
 
 ### Agregado
+- Pedidos con tamaños, extras y preferencia de entrega; edición, eliminación con "Deshacer", búsqueda, filtros, orden y agrupación.
+- Edición y eliminación de clientes y productos, disponibilidad del menú y activación de repartidores.
 - Inicio de sesión con roles (administrador y cliente), bloqueo por intentos, sesión con expiración, recuperación y cambio de contraseña, y cierre de sesión (`docs/seguridad.md`).
 - Persistencia con Room en el módulo nuevo `:persistence`: los pedidos, clientes, productos, repartidores, cuentas, eventos, avisos y promociones se guardan y sobreviven a cerrar la app. El esquema (versión 1) se exporta a `persistence/schemas`.
 - Modelo ampliado en `:data`: tamaños de pizza (`PizzaSize`) con precio, líneas de pedido con extras (`OrderItem`), preferencia de entrega, preferencias del cliente, roles y cuentas, eventos de actividad, avisos y promociones.

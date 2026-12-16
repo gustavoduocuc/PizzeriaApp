@@ -81,7 +81,7 @@ class IntentsTest {
         val id = preloadedOrderId("Marta Silva")
         intending(hasComponent(OrderDetailActivity::class.java.name)).respondWith(cancelled)
         launchScreen<OrdersActivity>()
-        waitForTag(orderCardTag(id))
+        composeRule.scrollListTo(orderCardTag(id))
         composeRule.onNodeWithTag(orderCardTag(id)).performClick()
         intended(allOf(hasComponent(OrderDetailActivity::class.java.name), hasExtra(AppIntents.EXTRA_ORDER_ID, id)))
     }

@@ -1,5 +1,34 @@
 package cl.duoc.pizzeriaapp.ui.view.orders
 
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import cl.duoc.pizzeriaapp.data.model.DeliveryType
+import cl.duoc.pizzeriaapp.data.model.PizzaSize
+import cl.duoc.pizzeriaapp.data.model.ProductCategory
+import cl.duoc.pizzeriaapp.data.service.DateFilter
+import cl.duoc.pizzeriaapp.data.service.OrderFilter
+import cl.duoc.pizzeriaapp.data.service.OrderSort
+import cl.duoc.pizzeriaapp.utils.format.normalizeText
+import cl.duoc.pizzeriaapp.ui.components.ConfirmDeleteDialog
+import cl.duoc.pizzeriaapp.ui.components.SearchField
+import cl.duoc.pizzeriaapp.ui.components.FilterChipsRow
+import cl.duoc.pizzeriaapp.ui.components.SortMenu
+import cl.duoc.pizzeriaapp.ui.components.UndoSnackbar
+import cl.duoc.pizzeriaapp.ui.components.ProductImage
+import cl.duoc.pizzeriaapp.ui.viewmodel.OrderListUiState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,6 +91,7 @@ import java.time.LocalDate
 
 /** Etiquetas de pruebas de la pestaña Pedidos. */
 const val ORDER_QUANTITY_FIELD_TAG = "order_quantity_field"
+const val ORDER_FILTERS_TAG = "order_filters"
 const val ADD_TO_CART_BUTTON_TAG = "add_to_cart_button"
 const val CONFIRM_ORDER_BUTTON_TAG = "confirm_order_button"
 
@@ -70,6 +100,8 @@ fun orderCardTag(orderId: Int) = "order_card_$orderId"
 fun orderAdvanceTag(orderId: Int) = "order_advance_$orderId"
 fun orderCancelTag(orderId: Int) = "order_cancel_$orderId"
 fun orderShareTag(orderId: Int) = "order_share_$orderId"
+fun orderEditTag(orderId: Int) = "order_edit_$orderId"
+fun orderDeleteTag(orderId: Int) = "order_delete_$orderId"
 
 /** Etiquetas de pruebas del diálogo de confirmación de cancelación. */
 /** Etiqueta de pruebas del botón "Exportar pedidos". */
@@ -100,7 +132,7 @@ fun OrdersScreen(
     onQuantityChanged: (String) -> Unit,
     onNotesChanged: (String) -> Unit,
     onAddToCart: () -> Unit,
-    onRemoveFromCart: (product: Product) -> Unit,
+    onRemoveFromCart: (line: CartLineUi) -> Unit,
     onConfirm: () -> Unit,
     onAdvanceStatus: (orderId: Int) -> Unit,
     onCancel: (orderId: Int) -> Unit,
@@ -110,8 +142,27 @@ fun OrdersScreen(
     onExport: () -> Unit = {},
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {},
-    sectionRequestId: Int = 0
+    sectionRequestId: Int = 0,
+    list: OrderListUiState = OrderListUiState(orders = orders, total = orders.size),
+    listActions: OrderListActions = OrderListActions(),
+    formActions: OrderFormActions = OrderFormActions()
 ) {
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
+    pendingDeleteId?.let { orderId ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.delete_order_title, orderId),
+            text = stringResource(R.string.delete_order_text),
+            onConfirm = {
+                pendingDeleteId = null
+                listActions.onDelete(orderId)
+            },
+            onDismiss = { pendingDeleteId = null }
+        )
+    }
+    val scope = rememberCoroutineScope()
+    // Los filtros se pliegan para dejar los pedidos a la vista; con un filtro puesto siempre se muestran.
+    var filtersExpanded by rememberSaveable { mutableStateOf(false) }
+    val showFilters = filtersExpanded || list.filter != OrderFilter()
     val listState = rememberLazyListState()
     ScrollToSectionEffect(listState, section, onSectionShown, sectionRequestId)
     var pendingCancelId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -125,8 +176,9 @@ fun OrdersScreen(
             onDismiss = { pendingCancelId = null }
         )
     }
+    Box(modifier = modifier) {
     LazyColumn(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -143,28 +195,123 @@ fun OrdersScreen(
                 onNotesChanged = onNotesChanged,
                 onAddToCart = onAddToCart,
                 onRemoveFromCart = onRemoveFromCart,
-                onConfirm = onConfirm
+                onConfirm = onConfirm,
+                actions = formActions
             )
         }
         item(key = "list_title") {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 BlockHeader(stringResource(R.string.orders_list_title), modifier = Modifier.weight(1f))
-                TextButton(onClick = onExport, enabled = orders.isNotEmpty(), modifier = Modifier.testTag(EXPORT_ORDERS_TAG)) {
+                TextButton(onClick = { filtersExpanded = !showFilters }, modifier = Modifier.testTag(ORDER_FILTERS_TAG)) {
+                    Text(stringResource(R.string.filters_button))
+                }
+                TextButton(onClick = onExport, enabled = list.total > 0, modifier = Modifier.testTag(EXPORT_ORDERS_TAG)) {
                     Text(stringResource(R.string.export_orders_button))
                 }
             }
         }
-        items(orders, key = { it.id }) { order ->
-            OrderCard(
-                order = order,
-                onAdvanceStatus = { onAdvanceStatus(order.id) },
-                onCancel = { pendingCancelId = order.id },
-                onShare = { onShare(order) },
-                onClick = { onOpenDetail(order.id) },
-                busy = form.busy
-            )
+        if (showFilters) item(key = "filters") { OrderFilters(list.filter, listActions) }
+        if (list.orders.isEmpty() && list.total > 0) {
+            item(key = "no_match") { Text(stringResource(R.string.no_orders_match)) }
+        }
+        val card: @Composable (OrderSnapshot, Modifier) -> Unit = { order, itemModifier ->
+            SwipeToDelete(onSwiped = { pendingDeleteId = order.id }, modifier = itemModifier) {
+                OrderCard(
+                    order = order,
+                    onAdvanceStatus = { onAdvanceStatus(order.id) },
+                    onCancel = { pendingCancelId = order.id },
+                    onShare = { onShare(order) },
+                    onClick = { onOpenDetail(order.id) },
+                    busy = form.busy,
+                    onEdit = {
+                        formActions.onEdit(order.id)
+                        scope.launch { listState.animateScrollToItem(0) }
+                    },
+                    onDelete = { pendingDeleteId = order.id }
+                )
+            }
+        }
+        if (list.filter.grouped) {
+            list.orders.groupBy { it.status }.toSortedMap().forEach { (status, group) ->
+                stickyHeader(key = "header_${status.name}") {
+                    Surface(Modifier.fillMaxWidth()) {
+                        Text("${status.label} (${group.size})", style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                }
+                items(group, key = { it.id }) { card(it, Modifier.animateItem()) }
+            }
+        } else {
+            items(list.orders, key = { it.id }) { card(it, Modifier.animateItem()) }
         }
     }
+    list.deletedOrderId?.let { id ->
+        UndoSnackbar(
+            message = stringResource(R.string.order_deleted, id),
+            onUndo = listActions.onUndo,
+            onTimeout = listActions.onUndoExpired,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+    }
+}
+
+/** Acciones de búsqueda, filtros, orden y eliminación del listado. */
+data class OrderListActions(
+    val onQuery: (String) -> Unit = {},
+    val onStatus: (OrderStatus) -> Unit = {},
+    val onDates: (DateFilter) -> Unit = {},
+    val onSort: (OrderSort) -> Unit = {},
+    val onDirection: () -> Unit = {},
+    val onGrouped: () -> Unit = {},
+    val onDelete: (Int) -> Unit = {},
+    val onUndo: () -> Unit = {},
+    val onUndoExpired: () -> Unit = {}
+)
+
+/** Acciones del formulario sobre tamaño, extras, entrega y edición. */
+data class OrderFormActions(
+    val onSize: (PizzaSize) -> Unit = {},
+    val onExtra: (Product) -> Unit = {},
+    val onDeliveryType: (DeliveryType) -> Unit = {},
+    val onAddress: (String) -> Unit = {},
+    val onInstructions: (String) -> Unit = {},
+    val onTime: (String) -> Unit = {},
+    val onEdit: (Int) -> Unit = {},
+    val onCancelEdit: () -> Unit = {}
+)
+
+@Composable
+private fun OrderFilters(filter: OrderFilter, actions: OrderListActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SearchField(filter.query, actions.onQuery, stringResource(R.string.search_orders))
+        FilterChipsRow(OrderStatus.entries, { it in filter.statuses }, { it.label }, actions.onStatus)
+        FilterChipsRow(DateFilter.entries, { it == filter.dates }, { it.label }, actions.onDates)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SortMenu(OrderSort.entries, filter.sort, { it.label }, actions.onSort, filter.ascending, actions.onDirection)
+            FilterChip(filter.grouped, actions.onGrouped, { Text(stringResource(R.string.group_by_status)) })
+        }
+    }
+}
+
+/** Deslizar la tarjeta pide eliminarla; la confirmación decide, así que la tarjeta vuelve a su sitio. */
+@Composable
+private fun SwipeToDelete(onSwiped: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        onDismiss = {
+            onSwiped()
+            scope.launch { state.reset() }
+        },
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.CenterEnd) {
+                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            }
+        }
+    ) { content() }
 }
 
 /**
@@ -182,19 +329,32 @@ fun OrderForm(
     onQuantityChanged: (String) -> Unit,
     onNotesChanged: (String) -> Unit,
     onAddToCart: () -> Unit,
-    onRemoveFromCart: (Product) -> Unit,
+    onRemoveFromCart: (CartLineUi) -> Unit,
     onConfirm: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actions: OrderFormActions = OrderFormActions()
 ) {
-    SectionCard(title = stringResource(R.string.new_order_title), modifier = modifier) {
+    val title = state.editingId?.let { stringResource(R.string.edit_order_title, it) } ?: stringResource(R.string.new_order_title)
+    val homeLabel = stringResource(R.string.delivery_home)
+    val pickupLabel = stringResource(R.string.delivery_pickup)
+    SectionCard(title = title, modifier = modifier) {
+        var customerQuery by rememberSaveable { mutableStateOf("") }
+        var searching by rememberSaveable { mutableStateOf(false) }
+        if (searching) SearchField(customerQuery, { customerQuery = it }, stringResource(R.string.search_customer))
+        val matching = customers.filter { customerQuery.isBlank() || normalizeText(it.name).contains(normalizeText(customerQuery)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
         OptionSelector(
             label = stringResource(R.string.order_customer_label),
-            options = customers,
-            selectedIndex = state.customerIndex,
+            options = matching,
+            selectedIndex = state.customerIndex?.let { customers.getOrNull(it) }?.let { matching.indexOf(it) }?.takeIf { it >= 0 },
             optionLabel = { it.name },
-            onSelect = onCustomerSelected,
-            modifier = Modifier.fillMaxWidth()
+            onSelect = { index -> onCustomerSelected(customers.indexOf(matching[index])) },
+            modifier = Modifier.weight(1f)
         )
+            IconButton(onClick = { searching = !searching; customerQuery = "" }) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_customer))
+            }
+        }
         ValidatedTextField(
             value = state.date,
             onValueChange = onDateChanged,
@@ -220,6 +380,20 @@ fun OrderForm(
             )
         }
         FieldError(state.visibleError(OrderField.QUANTITY))
+        if (state.productIndex?.let { products.getOrNull(it) }?.category == ProductCategory.PIZZA) {
+            Text(stringResource(R.string.size_label), style = MaterialTheme.typography.titleSmall)
+            FilterChipsRow(PizzaSize.entries, { it == state.size }, { it.label }, actions.onSize)
+            val extras = products.filter { it.category == ProductCategory.EXTRA_INGREDIENT }
+            if (extras.isNotEmpty()) {
+                Text(stringResource(R.string.extras_label), style = MaterialTheme.typography.titleSmall)
+                extras.forEach { extra ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(extra in state.extras, { actions.onExtra(extra) })
+                        Text("${extra.name} (${formatAmount(extra.price)})")
+                    }
+                }
+            }
+        }
         OutlinedButton(
             onClick = onAddToCart,
             enabled = state.canAddToCart,
@@ -235,6 +409,25 @@ fun OrderForm(
             error = null,
             singleLine = false
         )
+        var deliveryExpanded by rememberSaveable { mutableStateOf(false) }
+        val showDelivery = deliveryExpanded || state.editingId != null || state.hasTimeError ||
+            state.deliveryType != DeliveryType.DELIVERY || state.instructions.isNotEmpty() || state.preferredTime.isNotEmpty()
+        TextButton(onClick = { deliveryExpanded = !showDelivery }) { Text(stringResource(R.string.delivery_options_button)) }
+        if (showDelivery) {
+            Text(stringResource(R.string.delivery_label), style = MaterialTheme.typography.titleSmall)
+            FilterChipsRow(
+                DeliveryType.entries, { it == state.deliveryType },
+                { if (it == DeliveryType.DELIVERY) homeLabel else pickupLabel }, actions.onDeliveryType
+            )
+            if (state.deliveryType == DeliveryType.DELIVERY) {
+                ValidatedTextField(state.address, actions.onAddress, stringResource(R.string.delivery_address), error = null)
+                ValidatedTextField(state.instructions, actions.onInstructions, stringResource(R.string.delivery_instructions), error = null)
+            }
+            ValidatedTextField(
+                state.preferredTime, actions.onTime, stringResource(R.string.delivery_time),
+                error = if (state.hasTimeError) stringResource(R.string.delivery_time_error) else null
+            )
+        }
         val totals = state.totals
         // Mientras sale, sigue mostrando los últimos totales calculados.
         val shownTotals = rememberLastNonNull(totals)
@@ -246,7 +439,10 @@ fun OrderForm(
             enabled = state.canConfirm,
             modifier = Modifier.fillMaxWidth().testTag(CONFIRM_ORDER_BUTTON_TAG)
         ) {
-            Text(stringResource(R.string.confirm_order_button))
+            Text(stringResource(if (state.editingId == null) R.string.confirm_order_button else R.string.save_order_button))
+        }
+        if (state.editingId != null) {
+            TextButton(onClick = actions.onCancelEdit) { Text(stringResource(R.string.cancel_edit_button)) }
         }
     }
 }
@@ -256,31 +452,36 @@ fun OrderForm(
  * Las líneas y el aviso aparecen y desaparecen con fade.
  */
 @Composable
-fun CartLines(lines: List<CartLineUi>, onRemove: (Product) -> Unit, modifier: Modifier = Modifier) {
+fun CartLines(lines: List<CartLineUi>, onRemove: (CartLineUi) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(text = stringResource(R.string.cart_title), style = MaterialTheme.typography.titleSmall)
         // El aviso entra después de que termina la salida de la última línea, para no superponerse con ella.
         AnimatedVisibility(visible = lines.isEmpty(), enter = EmptyStateEnter, exit = ItemExit, label = "cart_empty") {
             Text(text = stringResource(R.string.cart_empty), style = MaterialTheme.typography.bodyMedium)
         }
-        FadingColumnItems(items = lines, key = { it.product }, label = "cart_line") { line ->
+        FadingColumnItems(items = lines, key = { Triple(it.product, it.size, it.extras) }, label = "cart_line") { line ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(
                         R.string.cart_line,
-                        line.product.name,
+                        lineName(line),
                         line.quantity,
                         formatAmount(line.subtotal)
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { onRemove(line.product) }) {
+                TextButton(onClick = { onRemove(line) }) {
                     Text(stringResource(R.string.remove_button))
                 }
             }
         }
     }
+}
+
+private fun lineName(line: CartLineUi): String {
+    val detail = listOfNotNull(line.size.label.takeIf { line.size != PizzaSize.MEDIUM }) + line.extras.map { "+ ${it.name}" }
+    return if (detail.isEmpty()) line.product.name else "${line.product.name} (${detail.joinToString(", ")})"
 }
 
 /** Vista previa de los totales del carrito, calculada con las mismas reglas que un pedido confirmado. */
@@ -313,11 +514,24 @@ fun OrderCard(
     onShare: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {}
 ) {
     ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth().testTag(orderCardTag(order.id))) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = order.customerName, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProductImage(order.lines.firstOrNull()?.productName ?: order.products)
+                Text(text = order.customerName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (order.status == OrderStatus.IN_PREPARATION) {
+                    IconButton(onClick = onEdit, enabled = !busy, modifier = Modifier.testTag(orderEditTag(order.id))) {
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.edit_button))
+                    }
+                }
+                IconButton(onClick = onDelete, enabled = !busy, modifier = Modifier.testTag(orderDeleteTag(order.id))) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_button))
+                }
+            }
             Text(
                 text = stringResource(
                     R.string.order_card_description, order.status.label, formatAmount(order.total), order.date.toString()
