@@ -5,6 +5,7 @@ import cl.duoc.pizzeriaapp.data.service.DIFFERENT_DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.NOTES_SEPARATOR
 import cl.duoc.pizzeriaapp.data.service.NOT_IN_PREPARATION_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.OrderIdGenerator
+import cl.duoc.pizzeriaapp.data.service.OrderTransitions
 import cl.duoc.pizzeriaapp.data.service.OrderTotals
 import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
 import java.time.LocalDate
@@ -18,10 +19,14 @@ class Order(
     val customer: Customer,
     val products: List<Product>,
     val notes: String?,
-    val date: LocalDate
+    val date: LocalDate,
+    /** Estado con el que nace el pedido; solo difiere de En preparación al reconstruirlo desde la base de datos. */
+    initialStatus: OrderStatus = OrderStatus.IN_PREPARATION,
+    /** Forma de entrega: define las transiciones permitidas (el retiro no pasa por En camino). */
+    val deliveryType: DeliveryType = DeliveryType.DELIVERY
 ) {
     /** Estado actual; solo se modifica con [changeStatus]. */
-    var status: OrderStatus = OrderStatus.IN_PREPARATION
+    var status: OrderStatus = initialStatus
         private set
 
     /** Repartidor asignado, o null si aún no tiene. */
@@ -45,19 +50,13 @@ class Order(
     fun calculateTotal(): Double = totals().total
 
     /**
-     * Cambia el estado validando la transición:
-     * solo IN_PREPARATION -> READY -> ON_THE_WAY -> DELIVERED, y cancelar (CANCELLED) únicamente
-     * desde IN_PREPARATION o READY. DELIVERED y CANCELLED son estados finales.
+     * Cambia el estado validando la transición con [OrderTransitions]: IN_PREPARATION -> READY -> ON_THE_WAY ->
+     * DELIVERED (en retiro, READY -> DELIVERED) y cancelar (CANCELLED) únicamente desde IN_PREPARATION o READY.
+     * DELIVERED y CANCELLED son estados finales.
      * @throws IllegalStateException si la transición no está permitida.
      */
     fun changeStatus(newStatus: OrderStatus) {
-        val isAllowed = when (status) {
-            OrderStatus.IN_PREPARATION -> newStatus == OrderStatus.READY || newStatus == OrderStatus.CANCELLED
-            OrderStatus.READY -> newStatus == OrderStatus.ON_THE_WAY || newStatus == OrderStatus.CANCELLED
-            OrderStatus.ON_THE_WAY -> newStatus == OrderStatus.DELIVERED
-            OrderStatus.DELIVERED, OrderStatus.CANCELLED -> false
-        }
-        if (!isAllowed) {
+        if (!OrderTransitions.isAllowed(status, newStatus, deliveryType)) {
             throw IllegalStateException("Transición no permitida: ${status.label} -> ${newStatus.label}")
         }
         status = newStatus

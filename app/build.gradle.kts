@@ -49,6 +49,8 @@ dependencies {
     // Los componentes de plataforma (Service, Provider y Receivers) usan los repositorios y pedidos de :data.
     implementation(project(":data"))
     implementation(project(":ui"))
+    // Adaptador de datos: la base Room con los repositorios que usa AppContainer.
+    implementation(project(":persistence"))
     implementation(project(":utils"))
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

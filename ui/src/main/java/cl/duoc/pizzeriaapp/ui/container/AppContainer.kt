@@ -3,8 +3,7 @@ package cl.duoc.pizzeriaapp.ui.container
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
-import cl.duoc.pizzeriaapp.data.repository.inmemory.InMemoryRepositories
-import cl.duoc.pizzeriaapp.data.repository.inmemory.createInMemoryRepositories
+import cl.duoc.pizzeriaapp.data.repository.AppRepositories
 import cl.duoc.pizzeriaapp.data.store.SimulatedLatency
 import cl.duoc.pizzeriaapp.ui.BuildConfig
 import cl.duoc.pizzeriaapp.ui.state.ProgressTracker
@@ -12,19 +11,30 @@ import cl.duoc.pizzeriaapp.ui.state.UserMessages
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Contenedor de dependencias de la app (inyección manual por constructor, sin librerías). Crea un único
- * almacén con sus repositorios, un [ProgressTracker] y un [UserMessages], que las factories de los
+ * Crea los repositorios de la app. Lo implementa el adaptador de datos (hoy Room, en `:app`), de modo que `:ui`
+ * solo conoce los puertos de `:data`. Con [reset] en true, los datos empiezan de cero (solo para pruebas).
+ */
+fun interface RepositoriesFactory {
+    fun create(latency: SimulatedLatency, reset: Boolean): AppRepositories
+}
+
+/**
+ * Contenedor de dependencias de la app (inyección manual por constructor, sin librerías). Crea los
+ * repositorios con [repositoriesFactory], un [ProgressTracker] y un [UserMessages], que las factories de los
  * ViewModels le piden. La latencia simulada solo se aplica en debug.
  *
  * Vive en `:ui` y no en `:app` porque las factories están en `:ui` y `:ui` no puede ver `:app`;
  * `PizzeriaApplication` lo contiene mediante [AppContainerProvider].
  */
-class AppContainer(private val simulateLatency: Boolean = BuildConfig.DEBUG) {
+class AppContainer(
+    private val repositoriesFactory: RepositoriesFactory,
+    private val simulateLatency: Boolean = BuildConfig.DEBUG
+) {
 
     private var debugLatency = SimulatedLatency.DEBUG
 
-    /** Los repositorios en memoria, todos sobre el mismo almacén. */
-    var repositories: InMemoryRepositories = createRepositories()
+    /** Los repositorios, todos sobre la misma fuente de datos. */
+    var repositories: AppRepositories = createRepositories(reset = false)
         private set
 
     /** Registro de las operaciones en curso. */
@@ -35,8 +45,8 @@ class AppContainer(private val simulateLatency: Boolean = BuildConfig.DEBUG) {
     var userMessages = UserMessages()
         private set
 
-    private fun createRepositories(): InMemoryRepositories =
-        createInMemoryRepositories(latency = if (simulateLatency) debugLatency else SimulatedLatency.NONE)
+    private fun createRepositories(reset: Boolean): AppRepositories =
+        repositoriesFactory.create(if (simulateLatency) debugLatency else SimulatedLatency.NONE, reset)
 
     /**
      * Solo para pruebas: cambia la latencia simulada y reinicia el estado ([resetState]). Las pruebas
@@ -58,13 +68,13 @@ class AppContainer(private val simulateLatency: Boolean = BuildConfig.DEBUG) {
     }
 
     /**
-     * Solo para pruebas: reemplaza el almacén, el seguimiento de progreso y los mensajes por unos nuevos, para
-     * que cada prueba empiece con los datos de ejemplo y sin estado de la anterior. Debe llamarse antes de
+     * Solo para pruebas: borra los datos y reemplaza los repositorios, el seguimiento de progreso y los mensajes
+     * por unos nuevos, para que cada prueba empiece con los datos de ejemplo y sin estado de la anterior. Debe llamarse antes de
      * abrir la actividad.
      */
     @VisibleForTesting
     fun resetState() {
-        repositories = createRepositories()
+        repositories = createRepositories(reset = true)
         progressTracker = ProgressTracker()
         userMessages = UserMessages()
         onStateReset?.invoke()

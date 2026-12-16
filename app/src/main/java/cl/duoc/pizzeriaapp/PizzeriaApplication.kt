@@ -6,18 +6,22 @@ import android.net.ConnectivityManager
 import androidx.core.content.ContextCompat
 import cl.duoc.pizzeriaapp.data.service.OrderStatusWatcher
 import cl.duoc.pizzeriaapp.notification.NotificationHelper
+import cl.duoc.pizzeriaapp.persistence.PizzeriaDatabase
+import cl.duoc.pizzeriaapp.persistence.RoomRepositories
 import cl.duoc.pizzeriaapp.provider.OrdersContract
 import cl.duoc.pizzeriaapp.receiver.OrderEvents
 import cl.duoc.pizzeriaapp.receiver.WifiSyncReceiver
 import cl.duoc.pizzeriaapp.service.OrderTrackingService
 import cl.duoc.pizzeriaapp.ui.container.AppContainer
 import cl.duoc.pizzeriaapp.ui.container.AppContainerProvider
+import cl.duoc.pizzeriaapp.ui.container.RepositoriesFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /**
  * Aplicación de la pizzería: contiene el [AppContainer] del que los ViewModels obtienen sus dependencias y
@@ -32,7 +36,16 @@ import kotlinx.coroutines.launch
  */
 class PizzeriaApplication : Application(), AppContainerProvider {
 
-    override val container: AppContainer = AppContainer()
+    /** Base Room en disco: los datos sobreviven a cerrar la app. Se abre al primer uso. */
+    private val database: PizzeriaDatabase by lazy { PizzeriaDatabase.create(this) }
+
+    // Perezoso: necesita el contexto de la aplicación, que no existe al construir la clase.
+    override val container: AppContainer by lazy {
+        AppContainer(RepositoriesFactory { latency, reset ->
+            if (reset) runBlocking(Dispatchers.IO) { database.wipe() }
+            RoomRepositories.create(database, latency)
+        })
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var ordersObservation: Job? = null
@@ -55,7 +68,7 @@ class PizzeriaApplication : Application(), AppContainerProvider {
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    private fun currentOrderCount(): Int = kotlinx.coroutines.runBlocking {
+    private fun currentOrderCount(): Int = runBlocking {
         container.repositories.orders.orders.first().size
     }
 

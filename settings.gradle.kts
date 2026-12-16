@@ -27,4 +27,5 @@ include(":app")
 include(":ui")
 include(":data")
 include(":utils")
+include(":persistence")
  
