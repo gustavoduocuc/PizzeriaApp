@@ -1,5 +1,12 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import cl.duoc.pizzeriaapp.data.repository.SystemTimeClock
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import cl.duoc.pizzeriaapp.data.model.EventType
+import cl.duoc.pizzeriaapp.data.repository.EventRecorder
+import cl.duoc.pizzeriaapp.data.repository.NoOpEventRecorder
+import cl.duoc.pizzeriaapp.data.repository.RepositoryEventRecorder
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -31,7 +38,11 @@ data class DeliveryPanelUiState(
 )
 
 /** Panel en vivo de las entregas pendientes: pedidos a domicilio Listos o En camino. */
-class DeliveryPanelViewModel(orders: OrderRepository, private val settings: AppSettings) : ViewModel() {
+class DeliveryPanelViewModel(
+    orders: OrderRepository,
+    private val settings: AppSettings,
+    private val events: EventRecorder = NoOpEventRecorder
+) : ViewModel() {
 
     private val status = MutableStateFlow<OrderStatus?>(null)
     private val demoTimes = MutableStateFlow(settings.demoTimes)
@@ -64,13 +75,19 @@ class DeliveryPanelViewModel(orders: OrderRepository, private val settings: AppS
     fun onDemoTimesChanged(enabled: Boolean) {
         settings.demoTimes = enabled
         demoTimes.value = enabled
+        viewModelScope.launch {
+            events.record(EventType.USER_UPDATED, "Tiempos de demostración ${if (enabled) "activados" else "desactivados"}")
+        }
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                DeliveryPanelViewModel(container.repositories.orders, container.settings)
+                DeliveryPanelViewModel(
+                    container.repositories.orders, container.settings,
+                    RepositoryEventRecorder(container.repositories.events, SystemTimeClock) { container.auth.sessions.cached?.userId }
+                )
             }
         }
     }

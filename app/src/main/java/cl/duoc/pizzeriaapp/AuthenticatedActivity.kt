@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -65,15 +67,25 @@ abstract class AuthenticatedActivity : ComponentActivity() {
     }
 
     protected fun setAppContent(content: @Composable () -> Unit) {
-        val account = AccountActions(
-            onChangePassword = { startActivity(AppIntents.changePassword(this)) },
-            onSignOut = ::signOut,
-            onActivity = if (sessions.cached?.role == Role.ADMIN) {
-                { startActivity(Intent(this, ActivityLogActivity::class.java)) }
-            } else null
-        )
-        setContent { PizzeriaAppTheme { CompositionLocalProvider(LocalAccountActions provides account) { content() } } }
+        val session = sessions.cached ?: return
+        val isAdmin = session.role == Role.ADMIN
+        val unreadCount = container.repositories.notifications.unreadCount(session.userId)
+        setContent {
+            val unread by unreadCount.collectAsState(0)
+            val account = AccountActions(
+                onChangePassword = { startActivity(AppIntents.changePassword(this)) },
+                onSignOut = ::signOut,
+                onActivity = if (isAdmin) ({ open(ActivityLogActivity::class.java) }) else null,
+                onPromotions = if (isAdmin) ({ open(PromotionsActivity::class.java) }) else null,
+                onNotifications = { open(NotificationsActivity::class.java) },
+                unread = unread,
+                showsAppMenu = isAdmin
+            )
+            PizzeriaAppTheme { CompositionLocalProvider(LocalAccountActions provides account) { content() } }
+        }
     }
+
+    private fun open(screen: Class<*>) = startActivity(Intent(this, screen))
 
     protected fun signOut() {
         lifecycleScope.launch {

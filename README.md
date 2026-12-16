@@ -60,6 +60,24 @@ flowchart LR
   E --> H[Resumen del día]
 ```
 
+## Avisos y promociones
+
+La campana de la barra superior abre la bandeja, con filtro por canal y preferencias. El administrador gestiona promociones desde el menú ⋮. Reglas: [`docs/notificaciones.md`](docs/notificaciones.md).
+
+## Portal del cliente
+
+Cada cliente ve solo lo suyo: pedidos en curso con su avance, historial, promociones vigentes y perfil.
+
+```mermaid
+flowchart LR
+  L[Inicio de sesión] -->|Administrador| I[Inicio]
+  I --> P[Pedidos] & C[Clientes] & M[Productos] & R[Repartidores]
+  I -->|menú| A[Actividad] & Pr[Promociones]
+  L -->|Cliente| Po[Portal]
+  Po --> MP[Mis pedidos] & H[Historial] & Pm[Promociones] & Pf[Perfil]
+  MP & H --> D[Detalle del pedido]
+```
+
 ## 1. Requisitos
 
 | Requisito | Versión usada |

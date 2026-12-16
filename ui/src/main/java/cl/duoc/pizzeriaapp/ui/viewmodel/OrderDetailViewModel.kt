@@ -1,5 +1,8 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import cl.duoc.pizzeriaapp.data.model.Role
+import cl.duoc.pizzeriaapp.data.service.ordersOfCustomer
+import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.model.ActivityEvent
 import cl.duoc.pizzeriaapp.data.repository.ActivityEventRepository
 import kotlinx.coroutines.flow.flowOf
@@ -36,7 +39,9 @@ class OrderDetailViewModel(
     orderRepository: OrderRepository,
     private val initializer: DataInitializer,
     private val messages: UserMessages,
-    events: ActivityEventRepository? = null
+    events: ActivityEventRepository? = null,
+    /** Lo que quien mira puede ver; para un cliente, solo sus pedidos. */
+    visible: suspend (List<OrderSnapshot>) -> List<OrderSnapshot> = { it }
 ) : ViewModel() {
 
     private val loaded = MutableStateFlow(false)
@@ -47,7 +52,7 @@ class OrderDetailViewModel(
     }.asLiveData()
 
     /** Estado del detalle: cargando, el pedido o "no encontrado". */
-    val state: LiveData<OrderDetailUiState> = combine(orderRepository.orders, loaded) { orders, isLoaded ->
+    val state: LiveData<OrderDetailUiState> = combine(orderRepository.orders.map(visible), loaded) { orders, isLoaded ->
         val order = orders.firstOrNull { it.id == orderId }
         when {
             order != null -> OrderDetailUiState.Found(order)
@@ -82,7 +87,11 @@ class OrderDetailViewModel(
                 OrderDetailViewModel(
                     orderId, container.repositories.orders, container.repositories.initializer,
                     container.userMessages, container.repositories.events
-                )
+                ) { orders ->
+                    val session = container.auth.sessions.cached
+                    if (session?.role == Role.ADMIN) orders else
+                        ordersOfCustomer(orders, session?.let { container.repositories.users.findById(it.userId)?.customerId })
+                }
             }
         }
     }

@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.notification
 
+import cl.duoc.pizzeriaapp.data.model.AppNotification
+import cl.duoc.pizzeriaapp.data.model.NotificationChannelType
+import android.content.Intent
+import cl.duoc.pizzeriaapp.NotificationsActivity
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -45,6 +49,9 @@ object NotificationHelper {
     /** Crea los dos canales de notificación. */
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        NotificationChannelType.entries.forEach {
+            manager.createNotificationChannel(NotificationChannel(inboxChannel(it), it.label, NotificationManager.IMPORTANCE_DEFAULT))
+        }
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ORDERS, context.getString(R.string.channel_orders_name), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = context.getString(R.string.channel_orders_description) }
@@ -56,6 +63,28 @@ object NotificationHelper {
             NotificationChannel(CHANNEL_SYNC, context.getString(R.string.channel_sync_name), NotificationManager.IMPORTANCE_LOW)
                 .apply { description = context.getString(R.string.channel_sync_description) }
         )
+    }
+
+    private fun inboxChannel(channel: NotificationChannelType) = "inbox_${channel.name.lowercase()}"
+
+    /** Aviso de la bandeja; tocarlo abre el pedido o la lista de notificaciones. */
+    fun showInbox(context: Context, notification: AppNotification) {
+        val target = notification.targetId?.takeIf { notification.targetType == "order" }
+            ?.let { AppIntents.orderDetail(context, it.toInt()) }
+            ?: Intent(context, NotificationsActivity::class.java)
+        val tap = PendingIntent.getActivity(
+            context, notification.id.toInt(), target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val built = NotificationCompat.Builder(context, inboxChannel(notification.channel))
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(notification.title)
+            .setContentText(notification.body)
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .build()
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            NotificationManagerCompat.from(context).notify("inbox", notification.id.toInt(), built)
+        }
     }
 
     /** Id con el que se muestra el aviso del pedido [orderId]; un aviso nuevo del mismo pedido reemplaza al anterior. */

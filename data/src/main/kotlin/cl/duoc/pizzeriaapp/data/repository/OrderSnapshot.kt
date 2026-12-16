@@ -30,7 +30,9 @@ data class OrderSnapshot(
     val createdAtMillis: Long = 0,
     val notes: String? = null,
     /** Momento en que salió a reparto, o null si aún no sale. */
-    val dispatchedAtMillis: Long? = null
+    val dispatchedAtMillis: Long? = null,
+    /** Momento en que quedó Listo, o null. */
+    val readyAtMillis: Long? = null
 )
 
 /** Línea de un pedido tal como se muestra; los ids permiten volver a editarla. */

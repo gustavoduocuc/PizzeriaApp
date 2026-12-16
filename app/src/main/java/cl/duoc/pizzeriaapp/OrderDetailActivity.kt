@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp
 
+import android.content.Intent
+import cl.duoc.pizzeriaapp.data.model.Role
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +22,9 @@ import cl.duoc.pizzeriaapp.ui.view.orderdetail.OrderDetailRoute
  */
 class OrderDetailActivity : AuthenticatedActivity() {
 
+    /** El cliente solo ve sus pedidos; los ajenos aparecen como no encontrados. */
+    override val allowedRoles = setOf(Role.ADMIN, Role.CUSTOMER)
+
     override fun pendingOrderId(): Int? = AppIntents.resolvedOrderIdOf(intent)
 
     override fun onAuthenticated(savedInstanceState: Bundle?) {
@@ -30,7 +35,10 @@ class OrderDetailActivity : AuthenticatedActivity() {
                     onMenuOption = { startActivity(AppIntents.forMenuOption(this, it)) },
                     onBack = ::finish,
                     onBackHome = {
-                        startActivity(AppIntents.home(this))
+                        startActivity(
+                            if (container.auth.sessions.cached?.role == Role.CUSTOMER) Intent(this, CustomerPortalActivity::class.java)
+                            else AppIntents.home(this)
+                        )
                         finish()
                     },
                     onShare = { startActivityOrFalse(AppIntents.share(it)) },

@@ -55,7 +55,10 @@ El código llega como notificación del canal «Seguridad» (`RecoveryCodeSender
 | Pantalla | Administrador | Cliente |
 |---|---|---|
 | Inicio, Pedidos, Clientes, Productos, Repartidores, detalle de cualquier pedido | Sí | No |
-| Mi portal | No | Sí |
+| Portal del cliente | No | Sí |
+| Detalle de un pedido propio | Sí | Sí |
+| Actividad y promociones | Sí | No |
+| Notificaciones | Sí | Sí |
 | Cambiar contraseña | Sí | Sí |
 
 El rol repartidor no tiene acceso en esta versión. Sin sesión, con la sesión expirada o con otro rol, la app vuelve al inicio de sesión; un enlace `pizzeriaapp://pedido/{id}` continúa al pedido después de ingresar.
