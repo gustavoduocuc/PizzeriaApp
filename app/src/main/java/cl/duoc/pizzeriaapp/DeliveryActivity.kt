@@ -13,18 +13,14 @@ import cl.duoc.pizzeriaapp.ui.view.delivery.DeliveryRoute
  * **Manifest:** `exported="false"` porque solo la abre la propia app con [AppIntents.delivery]; su Activity
  * padre es Inicio (`parentActivityName`).
  */
-class DeliveryActivity : ComponentActivity() {
+class DeliveryActivity : AuthenticatedActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            PizzeriaAppTheme {
+    override fun onAuthenticated(savedInstanceState: Bundle?) {
+        setAppContent {
                 DeliveryRoute(
                     onMenuOption = { startActivity(AppIntents.forMenuOption(this, it)) },
                     onBack = ::finish
                 )
-            }
         }
     }
 }

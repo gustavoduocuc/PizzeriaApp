@@ -31,6 +31,8 @@ object NotificationHelper {
 
     const val CHANNEL_ORDERS = "orders"
     const val CHANNEL_SYNC = "sync"
+    const val CHANNEL_SECURITY = "security"
+    private const val RECOVERY_NOTIFICATION_ID = 42
 
     /** Id de la notificación persistente del seguimiento. */
     const val TRACKING_NOTIFICATION_ID = 1
@@ -48,12 +50,28 @@ object NotificationHelper {
                 .apply { description = context.getString(R.string.channel_orders_description) }
         )
         manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SECURITY, context.getString(R.string.channel_security_name), NotificationManager.IMPORTANCE_HIGH)
+        )
+        manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SYNC, context.getString(R.string.channel_sync_name), NotificationManager.IMPORTANCE_LOW)
                 .apply { description = context.getString(R.string.channel_sync_description) }
         )
     }
 
     /** Id con el que se muestra el aviso del pedido [orderId]; un aviso nuevo del mismo pedido reemplaza al anterior. */
+    /** Aviso con el código de recuperación de contraseña, en el canal "Seguridad". */
+    fun showRecoveryCode(context: Context, code: String) {
+        val text = context.getString(R.string.recovery_code_notification, code)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SECURITY)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(context.getString(R.string.channel_security_name))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .build()
+        notify(context, RECOVERY_NOTIFICATION_ID, notification)
+    }
+
     fun orderNotificationId(orderId: Int): Int = ORDER_NOTIFICATION_BASE_ID + orderId
 
     /**

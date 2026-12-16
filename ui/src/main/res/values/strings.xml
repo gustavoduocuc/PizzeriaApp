@@ -125,4 +125,42 @@
 
     <string name="promotional_label">Promocionable: %1$s</string>
     <string name="export_orders_button">Exportar pedidos</string>
+
+    <!-- Acceso -->
+    <string name="login_title">Iniciar sesión</string>
+    <string name="login_email">Correo</string>
+    <string name="login_password">Contraseña</string>
+    <string name="login_show_password">Mostrar contraseña</string>
+    <string name="login_hide_password">Ocultar contraseña</string>
+    <string name="login_remember">Recordar correo</string>
+    <string name="login_button">Ingresar</string>
+    <string name="login_forgot">¿Olvidaste tu contraseña?</string>
+    <string name="login_email_required">Escribe tu correo</string>
+    <string name="login_email_invalid">El correo no es válido</string>
+    <string name="login_password_required">Escribe tu contraseña</string>
+    <string name="login_locked">Cuenta bloqueada. Intenta de nuevo en %1$s.</string>
+    <string name="recovery_title">Recuperar contraseña</string>
+    <string name="recovery_email_help">Escribe tu correo y te enviaremos un código de 6 dígitos.</string>
+    <string name="recovery_send">Enviar código</string>
+    <string name="recovery_sent">Si el correo está registrado, recibirás un código. Vence en 10 minutos.</string>
+    <string name="recovery_code">Código de 6 dígitos</string>
+    <string name="recovery_verify">Verificar código</string>
+    <string name="recovery_wrong_code">Código incorrecto. Te quedan %1$d intentos.</string>
+    <string name="recovery_expired">El código venció. Pide uno nuevo.</string>
+    <string name="password_new">Nueva contraseña</string>
+    <string name="password_confirm">Repite la contraseña</string>
+    <string name="password_current">Contraseña actual</string>
+    <string name="password_mismatch">Las contraseñas no coinciden</string>
+    <string name="password_save">Guardar contraseña</string>
+    <string name="password_strength_0">Muy débil</string>
+    <string name="password_strength_1">Débil</string>
+    <string name="password_strength_2">Regular</string>
+    <string name="password_strength_3">Buena</string>
+    <string name="password_strength_4">Fuerte</string>
+    <string name="password_changed">Contraseña actualizada</string>
+    <string name="change_password_title">Cambiar contraseña</string>
+    <string name="recovery_done">Contraseña actualizada. Ya puedes iniciar sesión.</string>
+    <string name="recovery_back_to_login">Volver a iniciar sesión</string>
+    <string name="menu_change_password">Cambiar contraseña</string>
+    <string name="menu_sign_out">Cerrar sesión</string>
 </resources>

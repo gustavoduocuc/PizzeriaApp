@@ -19,23 +19,19 @@ import cl.duoc.pizzeriaapp.ui.view.home.HomeRoute
  * apilar otra; en ese caso llega a [onNewIntent], que recarga el resumen si el Intent lo pide. Al iniciar,
  * explica y pide el permiso de notificaciones ([NotificationPermissionPrompt]).
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : AuthenticatedActivity() {
 
     /** Cantidad de recargas pedidas por Intent; [HomeRoute] recarga el resumen cada vez que aumenta. */
     private var refreshRequest by mutableIntStateOf(0)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            PizzeriaAppTheme {
+    override fun onAuthenticated(savedInstanceState: Bundle?) {
+        setAppContent {
                 HomeRoute(
                     onNavigate = { startActivity(AppIntents.forDestination(this, it)) },
                     onMenuOption = { startActivity(AppIntents.forMenuOption(this, it)) },
                     refreshRequest = refreshRequest
                 )
                 NotificationPermissionPrompt()
-            }
         }
     }
 

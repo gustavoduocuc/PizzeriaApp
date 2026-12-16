@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ## 2.0.0 (en desarrollo)
 
 ### Agregado
+- Inicio de sesión con roles (administrador y cliente), bloqueo por intentos, sesión con expiración, recuperación y cambio de contraseña, y cierre de sesión (`docs/seguridad.md`).
 - Persistencia con Room en el módulo nuevo `:persistence`: los pedidos, clientes, productos, repartidores, cuentas, eventos, avisos y promociones se guardan y sobreviven a cerrar la app. El esquema (versión 1) se exporta a `persistence/schemas`.
 - Modelo ampliado en `:data`: tamaños de pizza (`PizzaSize`) con precio, líneas de pedido con extras (`OrderItem`), preferencia de entrega, preferencias del cliente, roles y cuentas, eventos de actividad, avisos y promociones.
 - Máquina de estados del pedido (`OrderTransitions`), con retiro en local (Listo → Entregado).
@@ -14,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - `scripts/verify-persistence.sh`: comprueba que un pedido sobrevive a `am force-stop`.
 
 ### Cambiado
+- La app abre en el inicio de sesión; las pantallas exigen sesión y rol. Sin copia de seguridad de los datos.
 - `AppContainer` recibe una fábrica de repositorios; la app usa los de Room. Los repositorios en memoria quedan solo como dobles de prueba.
 - Crear, avanzar, cancelar y entregar un pedido quedan registrados como eventos.
 

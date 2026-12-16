@@ -18,14 +18,13 @@ import cl.duoc.pizzeriaapp.ui.view.orderdetail.OrderDetailRoute
  * **Intents implícitos:** compartir y enviar por correo se lanzan con [startActivityOrFalse]; si ninguna app
  * los atiende, la Route avisa con un mensaje.
  */
-class OrderDetailActivity : ComponentActivity() {
+class OrderDetailActivity : AuthenticatedActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+    override fun pendingOrderId(): Int? = AppIntents.resolvedOrderIdOf(intent)
+
+    override fun onAuthenticated(savedInstanceState: Bundle?) {
         val orderId = AppIntents.resolvedOrderIdOf(intent)
-        setContent {
-            PizzeriaAppTheme {
+        setAppContent {
                 OrderDetailRoute(
                     orderId = orderId,
                     onMenuOption = { startActivity(AppIntents.forMenuOption(this, it)) },
@@ -37,7 +36,6 @@ class OrderDetailActivity : ComponentActivity() {
                     onShare = { startActivityOrFalse(AppIntents.share(it)) },
                     onEmail = { subject, body -> startActivityOrFalse(AppIntents.email(subject, body)) }
                 )
-            }
         }
     }
 }

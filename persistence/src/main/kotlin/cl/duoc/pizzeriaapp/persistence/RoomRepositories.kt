@@ -29,7 +29,8 @@ object RoomRepositories {
         db: PizzeriaDatabase,
         latency: SimulatedLatency = SimulatedLatency.NONE,
         clock: Clock = SystemTimeClock,
-        hasher: PasswordHasher = Pbkdf2PasswordHasher()
+        hasher: PasswordHasher = Pbkdf2PasswordHasher(),
+        auth: AuthStores
     ): AppRepositories {
         val events = RoomActivityEventRepository(db)
         return AppRepositories(
@@ -42,7 +43,10 @@ object RoomRepositories {
             deliveryPeople = RoomDeliveryPersonRepository(db, latency),
             events = events,
             notifications = RoomNotificationRepository(db),
-            promotions = RoomPromotionRepository(db)
+            promotions = RoomPromotionRepository(db),
+            sessions = auth,
+            recoveryCodes = auth,
+            passwordHasher = hasher
         )
     }
 }

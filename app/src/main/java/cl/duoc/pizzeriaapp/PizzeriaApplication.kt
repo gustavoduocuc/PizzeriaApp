@@ -6,6 +6,8 @@ import android.net.ConnectivityManager
 import androidx.core.content.ContextCompat
 import cl.duoc.pizzeriaapp.data.service.OrderStatusWatcher
 import cl.duoc.pizzeriaapp.notification.NotificationHelper
+import cl.duoc.pizzeriaapp.notification.NotificationRecoveryCodeSender
+import cl.duoc.pizzeriaapp.persistence.AuthStores
 import cl.duoc.pizzeriaapp.persistence.PizzeriaDatabase
 import cl.duoc.pizzeriaapp.persistence.RoomRepositories
 import cl.duoc.pizzeriaapp.provider.OrdersContract
@@ -39,12 +41,18 @@ class PizzeriaApplication : Application(), AppContainerProvider {
     /** Base Room en disco: los datos sobreviven a cerrar la app. Se abre al primer uso. */
     private val database: PizzeriaDatabase by lazy { PizzeriaDatabase.create(this) }
 
+    /** Sesión y códigos de recuperación en DataStore. */
+    private val authStores: AuthStores by lazy { AuthStores(this) }
+
     // Perezoso: necesita el contexto de la aplicación, que no existe al construir la clase.
     override val container: AppContainer by lazy {
         AppContainer(RepositoriesFactory { latency, reset ->
-            if (reset) runBlocking(Dispatchers.IO) { database.wipe() }
-            RoomRepositories.create(database, latency)
-        })
+            if (reset) runBlocking(Dispatchers.IO) {
+                database.wipe()
+                authStores.wipe()
+            }
+            RoomRepositories.create(database, latency, auth = authStores)
+        }).also { it.recoveryCodeSender = NotificationRecoveryCodeSender(this) }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -53,6 +61,8 @@ class PizzeriaApplication : Application(), AppContainerProvider {
     override fun onCreate() {
         super.onCreate()
         NotificationHelper.createChannels(this)
+        // La sesión guardada se lee al arrancar para que la primera pantalla no espere.
+        scope.launch { container.auth.sessions.current() }
         registerWifiReceiver()
         container.onStateReset = {
             stopService(android.content.Intent(this, OrderTrackingService::class.java))

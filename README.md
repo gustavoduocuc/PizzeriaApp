@@ -6,6 +6,15 @@ Las reglas de negocio vienen de un proyecto anterior, `pizza-order-management`, 
 
 El código está en inglés; los comentarios, la documentación y los textos de la app, en español.
 
+## Cuentas de demostración
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@pizzeria.cl` | `Admin#2026` |
+| Cliente | `marta@mail.com` | `Cliente#2026` |
+
+Acceso, sesiones y recuperación de contraseña: [`docs/seguridad.md`](docs/seguridad.md).
+
 ## 1. Requisitos
 
 | Requisito | Versión usada |
