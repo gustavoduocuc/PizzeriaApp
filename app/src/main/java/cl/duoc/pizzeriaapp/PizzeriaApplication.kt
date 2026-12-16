@@ -1,5 +1,14 @@
 package cl.duoc.pizzeriaapp
 
+import android.content.pm.ApplicationInfo
+import android.os.StrictMode
+import android.widget.Toast
+import androidx.work.Configuration
+import kotlinx.coroutines.withContext
+import cl.duoc.pizzeriaapp.data.model.EventSeverity
+import cl.duoc.pizzeriaapp.data.model.EventType
+import cl.duoc.pizzeriaapp.data.repository.RepositoryEventRecorder
+import cl.duoc.pizzeriaapp.data.repository.SystemTimeClock
 import android.app.Activity
 import android.os.Bundle
 import cl.duoc.pizzeriaapp.data.model.AppNotification
@@ -41,7 +50,10 @@ import kotlinx.coroutines.runBlocking
  * - observa los pedidos: ante cada cambio avisa a los observadores del `OrdersProvider` (`notifyChange`) y, si
  *   cambió el estado de algún pedido, envía el broadcast explícito [OrderEvents.ACTION_ORDER_STATUS_CHANGED].
  */
-class PizzeriaApplication : Application(), AppContainerProvider {
+class PizzeriaApplication : Application(), AppContainerProvider, Configuration.Provider {
+
+    /** WorkManager se configura cuando se usa por primera vez, no al arrancar. */
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
 
     /** Base Room en disco: los datos sobreviven a cerrar la app. Se abre al primer uso. */
     private val database: PizzeriaDatabase by lazy { PizzeriaDatabase.create(this) }
@@ -71,6 +83,8 @@ class PizzeriaApplication : Application(), AppContainerProvider {
 
     override fun onCreate() {
         super.onCreate()
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) enableStrictMode()
+        CrashRecovery.install(this)
         NotificationHelper.createChannels(this)
         // La sesión guardada se lee al arrancar para que la primera pantalla no espere.
         scope.launch { container.auth.sessions.current() }
@@ -82,6 +96,7 @@ class PizzeriaApplication : Application(), AppContainerProvider {
         observeOrders()
         container.onNotification = ::showIfMine
         startReminders()
+        recordLastCrash()
     }
 
     /** Solo se muestra en el sistema lo dirigido a quien tiene la sesión abierta; lo demás queda en su bandeja. */
@@ -91,8 +106,26 @@ class PizzeriaApplication : Application(), AppContainerProvider {
         }
     }
 
+    /** En debug, avisa en Logcat si algo toca disco o red en el hilo principal. */
+    private fun enableStrictMode() {
+        StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
+        StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedSqlLiteObjects().detectLeakedClosableObjects().penaltyLog().build())
+    }
+
+    /** Deja registrado el cierre inesperado de la ejecución anterior. */
+    private fun recordLastCrash() {
+        scope.launch {
+            val type = withContext(Dispatchers.IO) { CrashRecovery.consume(this@PizzeriaApplication) } ?: return@launch
+            container.repositories.initializer.loadInitialData()
+            RepositoryEventRecorder(container.repositories.events, SystemTimeClock).record(
+                EventType.SYSTEM_ERROR, "La app se cerró inesperadamente ($type)", EventSeverity.ALERT
+            )
+            Toast.makeText(this@PizzeriaApplication, R.string.crash_recovered, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun startReminders() {
-        RemindersWorker.schedulePeriodic(this)
+        scope.launch(Dispatchers.IO) { RemindersWorker.schedulePeriodic(this@PizzeriaApplication) }
         var visible = 0
         RemindersWorker.isAppOpen = { visible > 0 }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {

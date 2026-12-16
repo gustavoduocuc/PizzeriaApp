@@ -70,7 +70,7 @@ class ActivityViewModel(
     fun onClearFilters() = change { EventFilter() }
 
     fun onResolve(eventId: Long) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             val result = repository.resolve(eventId)
             if (result is OperationResult.Failure) messages.show(UiMessage.Failure(result.message))
         }

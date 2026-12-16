@@ -120,9 +120,9 @@ class PortalViewModel(
     fun onSortSelected(sort: OrderSort) { filter.value = filter.value.copy(sort = sort) }
 
     fun onSaveProfile(phone: String, address: String, favorite: String, acceptsPromotions: Boolean) {
-        viewModelScope.launch {
-            val id = sessions.current()?.let { repositories.users.findById(it.userId) }?.customerId ?: return@launch
-            val customer = state.value?.customer?.takeIf { it.id == id } ?: return@launch
+        launchSafely(messages) {
+            val id = sessions.current()?.let { repositories.users.findById(it.userId) }?.customerId ?: return@launchSafely
+            val customer = state.value?.customer?.takeIf { it.id == id } ?: return@launchSafely
             val updated = Customer(
                 customer.name, phone, customer.email, address, customer.id,
                 customer.preferences.copy(favoritePizza = favorite.ifBlank { null }, acceptsPromotions = acceptsPromotions),

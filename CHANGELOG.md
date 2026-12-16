@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ## 2.0.0 (en desarrollo)
 
 ### Agregado
+- Manejo central de errores, "Reintentar", recuperación ante cierres, estados vacíos, botón "Agregar" y release firmado.
 - Avisos automáticos con bandeja y preferencias, promociones publicables y portal del cliente.
 - Asignación de repartidor, panel de entregas en vivo con tiempo estimado, línea de tiempo del pedido, registro de actividad con filtros y exportación, y resumen del día.
 - Pedidos con tamaños, extras y preferencia de entrega; edición, eliminación con "Deshacer", búsqueda, filtros, orden y agrupación.

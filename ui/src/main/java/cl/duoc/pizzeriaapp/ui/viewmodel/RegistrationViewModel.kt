@@ -90,7 +90,7 @@ class RegistrationViewModel(
 
     fun onCustomerSelected(index: Int) {
         orderPresenter.onCustomerSelected(index)
-        viewModelScope.launch {
+        launchSafely(messages) {
             activeCustomers.first().getOrNull(index)?.let { orderPresenter.onAddressChanged(it.address) }
         }
     }
@@ -106,10 +106,10 @@ class RegistrationViewModel(
 
     /** Carga el pedido [orderId] en el formulario; solo se puede editar mientras está En preparación. */
     fun onEditClicked(orderId: Int) {
-        viewModelScope.launch {
-            val order = orderRepository.orders.first().find { it.id == orderId } ?: return@launch
+        launchSafely(messages) {
+            val order = orderRepository.orders.first().find { it.id == orderId } ?: return@launchSafely
             val customers = activeCustomers.first()
-            val index = customers.indexOfFirst { it.id == order.customerId }.takeIf { it >= 0 } ?: return@launch
+            val index = customers.indexOfFirst { it.id == order.customerId }.takeIf { it >= 0 } ?: return@launchSafely
             val byId = productRepository.products.first().associateBy { it.id }
             val lines = order.lines.mapNotNull { line ->
                 val product = byId[line.productId]?.product ?: return@mapNotNull null
@@ -135,9 +135,9 @@ class RegistrationViewModel(
     fun onAddToCartClicked() {
         val form = orderPresenter.state.value
         val index = form.productIndex ?: return
-        viewModelScope.launch {
+        launchSafely(messages) {
             val listings = availableProducts.first()
-            val product = listings.getOrNull(index)?.product ?: return@launch
+            val product = listings.getOrNull(index)?.product ?: return@launchSafely
             val extras = listings.map { it.product }.filter { it in form.extras }
             orderPresenter.addToCart(product, form.quantityValue, extras)?.let { messages.show(UiMessage.Failure(it)) }
         }

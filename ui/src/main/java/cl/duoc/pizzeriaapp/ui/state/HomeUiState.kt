@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.state
 
+import androidx.compose.runtime.Immutable
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.PizzeriaSummary
 
@@ -24,6 +25,7 @@ sealed interface SummaryCardState {
 }
 
 /** Estado de la pantalla de Inicio: la tarjeta de resumen y los últimos pedidos (del más reciente al más antiguo). */
+@Immutable
 data class HomeUiState(
     val card: SummaryCardState = SummaryCardState.Empty,
     val recentOrders: List<OrderSnapshot> = emptyList()

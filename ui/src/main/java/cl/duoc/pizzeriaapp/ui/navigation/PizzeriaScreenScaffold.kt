@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.navigation
 
+import cl.duoc.pizzeriaapp.ui.components.LoadError
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,7 +82,8 @@ fun PizzeriaScreenScaffold(
         Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 Box(modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxWidth()) {
-                    content()
+                    val loadError by shell.loadError.observeAsState()
+                    loadError?.let { LoadError(it, shell::retryLoad) } ?: content()
                 }
             }
             ProgressBanner(shownLoading, modifier = Modifier.align(Alignment.TopCenter))

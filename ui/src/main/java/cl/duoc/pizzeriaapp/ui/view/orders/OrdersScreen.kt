@@ -1,5 +1,11 @@
 package cl.duoc.pizzeriaapp.ui.view.orders
 
+import androidx.compose.animation.AnimatedContent
+import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
+import cl.duoc.pizzeriaapp.ui.components.AddFab
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import cl.duoc.pizzeriaapp.ui.components.EmptyState
 import cl.duoc.pizzeriaapp.data.repository.DeliveryStatus
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.Box
@@ -223,7 +229,7 @@ fun OrdersScreen(
         }
         if (showFilters) item(key = "filters") { OrderFilters(list.filter, listActions) }
         if (list.orders.isEmpty() && list.total > 0) {
-            item(key = "no_match") { Text(stringResource(R.string.no_orders_match)) }
+            item(key = "no_match") { EmptyState(stringResource(R.string.no_orders_match)) }
         }
         val card: @Composable (OrderSnapshot, Modifier) -> Unit = { order, itemModifier ->
             SwipeToDelete(onSwiped = { pendingDeleteId = order.id }, modifier = itemModifier) {
@@ -256,6 +262,10 @@ fun OrdersScreen(
         } else {
             items(list.orders, key = { it.id }) { card(it, Modifier.animateItem()) }
         }
+    }
+    val formHidden by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    if (formHidden && list.deletedOrderId == null) {
+        AddFab({ scope.launch { listState.animateScrollToItem(0) } }, Modifier.align(Alignment.BottomEnd))
     }
     list.deletedOrderId?.let { id ->
         UndoSnackbar(
@@ -546,12 +556,12 @@ fun OrderCard(
                     Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_button))
                 }
             }
-            Text(
-                text = stringResource(
-                    R.string.order_card_description, order.status.label, formatAmount(order.total), order.date.toString()
-                ),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            AnimatedContent(order.status, transitionSpec = { TextCrossfade }, label = "order_status") { status ->
+                Text(
+                    text = stringResource(R.string.order_card_description, status.label, formatAmount(order.total), order.date.toString()),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
             Text(text = stringResource(R.string.order_card_number, order.id), style = MaterialTheme.typography.bodySmall)
             Text(text = order.products, style = MaterialTheme.typography.bodyMedium)
             Text(

@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.state
 
+import androidx.compose.runtime.Immutable
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.service.INVALID_PRICE_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.NAME_REQUIRED_MESSAGE
@@ -15,6 +16,7 @@ val PRODUCT_FORM_CATEGORIES: List<ProductCategory> =
 enum class ProductField { NAME, PRICE }
 
 /** Estado de la pantalla del formulario de producto: nombre, precio escrito, categoría elegida y campos tocados. */
+@Immutable
 data class ProductFormUiState(
     val name: String = "",
     val price: String = "",

@@ -53,7 +53,7 @@ class CustomersViewModel(
     fun onSortSelected(sort: CustomerSort) = change { copy(sort = sort) }
 
     fun onSave(customer: Customer) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             when (val result = repository.update(customer)) {
                 is OperationResult.Success -> messages.show(UiMessage.Done("Cliente ${result.value.name} actualizado"))
                 is OperationResult.Failure -> messages.show(UiMessage.Failure(result.message))
@@ -62,7 +62,7 @@ class CustomersViewModel(
     }
 
     fun onDelete(customer: Customer) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             when (val result = repository.delete(customer.id)) {
                 is OperationResult.Success -> messages.show(
                     UiMessage.Done(

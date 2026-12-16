@@ -256,4 +256,6 @@
     <string name="portal_no_active">No tienes pedidos en curso.</string>
     <string name="portal_no_history">Aún no tienes pedidos anteriores.</string>
     <string name="portal_arriving">¡Tu pedido está por llegar!</string>
+    <string name="retry_button">Reintentar</string>
+    <string name="add_button">Agregar</string>
 </resources>

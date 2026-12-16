@@ -49,14 +49,14 @@ class PromotionsViewModel(
     fun onPublish(promotion: Promotion) = run(promotion.copy(isPublished = true), "Promoción publicada")
 
     fun onDelete(id: Long) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             val result = repository.delete(id)
             if (result is OperationResult.Failure) messages.show(UiMessage.Failure(result.message))
         }
     }
 
     private fun run(promotion: Promotion, done: String) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             when (val result = repository.save(promotion)) {
                 is OperationResult.Success -> messages.show(UiMessage.Done(done))
                 is OperationResult.Failure -> messages.show(UiMessage.Failure(result.message))

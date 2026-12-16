@@ -53,7 +53,7 @@ class LoginViewModel(
     private val current get() = _state.value!!
 
     init {
-        viewModelScope.launch {
+        launchSafely {
             initializer.loadInitialData()
             sessions.rememberedEmail()?.let { _state.value = current.copy(email = it, remember = true) }
         }
@@ -77,7 +77,7 @@ class LoginViewModel(
             return
         }
         _state.value = form.copy(inProgress = true, message = null)
-        viewModelScope.launch {
+        launchSafely {
             initializer.loadInitialData()
             when (val result = login.login(form.email, form.password)) {
                 is LoginResult.Success -> {
@@ -176,7 +176,7 @@ class RecoveryViewModel(
     private fun launchOnce(block: suspend () -> Unit) {
         if (current.inProgress) return
         _state.value = current.copy(inProgress = true)
-        viewModelScope.launch {
+        launchSafely {
             try {
                 block()
             } finally {
@@ -226,7 +226,7 @@ class ChangePasswordViewModel(
             return
         }
         _state.value = form.copy(inProgress = true)
-        viewModelScope.launch {
+        launchSafely {
             val userId = sessions.current()?.userId
             val result = if (userId == null) OperationResult.Failure("La sesión expiró") else
                 changePassword.change(userId, form.currentPassword, form.password)

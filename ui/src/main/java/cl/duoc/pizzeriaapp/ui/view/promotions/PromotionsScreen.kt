@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.promotions
 
+import cl.duoc.pizzeriaapp.ui.components.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -77,7 +78,7 @@ fun PromotionsScreen(
                 FilterChipsRow(PromotionStatus.entries, { it == state.filter }, { it.label }, onFilter)
             }
         }
-        if (state.promotions.isEmpty()) item(key = "empty") { Text(stringResource(R.string.no_promotions)) }
+        if (state.promotions.isEmpty()) item(key = "empty") { EmptyState(stringResource(R.string.no_promotions)) }
         items(state.promotions, key = { it.id }) { promotion ->
             ElevatedCard(Modifier.fillMaxWidth().animateItem()) {
                 Column(Modifier.padding(12.dp)) {

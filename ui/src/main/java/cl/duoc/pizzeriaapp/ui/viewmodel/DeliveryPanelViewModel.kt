@@ -75,7 +75,7 @@ class DeliveryPanelViewModel(
     fun onDemoTimesChanged(enabled: Boolean) {
         settings.demoTimes = enabled
         demoTimes.value = enabled
-        viewModelScope.launch {
+        launchSafely {
             events.record(EventType.USER_UPDATED, "Tiempos de demostración ${if (enabled) "activados" else "desactivados"}")
         }
     }

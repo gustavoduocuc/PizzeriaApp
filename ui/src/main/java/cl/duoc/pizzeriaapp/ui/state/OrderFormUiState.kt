@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.state
 
+import androidx.compose.runtime.Immutable
 import cl.duoc.pizzeriaapp.data.cart.Cart
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.service.OrderTotals
@@ -17,6 +18,7 @@ import java.time.LocalTime
 enum class OrderField { DATE, QUANTITY }
 
 /** Línea del carrito lista para mostrar: [subtotal] es el precio del producto por la cantidad. */
+@Immutable
 data class CartLineUi(
     val product: Product,
     val quantity: Int,
@@ -31,6 +33,7 @@ data class CartLineUi(
  * (null si el carrito está vacío o la fecha no es válida). [busy] es true mientras se procesa o se actualiza
  * un pedido.
  */
+@Immutable
 data class OrderFormUiState(
     val customerIndex: Int? = null,
     val date: String = LocalDate.now().toString(),

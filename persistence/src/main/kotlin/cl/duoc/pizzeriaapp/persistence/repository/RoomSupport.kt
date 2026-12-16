@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.persistence.repository
 
+import android.database.sqlite.SQLiteException
+import cl.duoc.pizzeriaapp.data.error.appErrorOf
 import android.database.sqlite.SQLiteConstraintException
 import cl.duoc.pizzeriaapp.utils.result.OperationResult
 import cl.duoc.pizzeriaapp.utils.result.runOperation
@@ -13,4 +15,6 @@ internal suspend inline fun <T> runDb(conflictMessage: String, crossinline block
         runOperation { block() }
     } catch (e: SQLiteConstraintException) {
         OperationResult.Failure(conflictMessage)
+    } catch (e: SQLiteException) {
+        OperationResult.Failure(appErrorOf(e).message)
     }

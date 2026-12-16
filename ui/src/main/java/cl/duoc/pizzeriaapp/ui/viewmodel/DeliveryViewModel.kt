@@ -46,7 +46,7 @@ class DeliveryViewModel(
 
     /** Activa o desactiva a un repartidor. */
     fun onActiveChanged(id: Long, active: Boolean) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             deliveryRepository.setActive(id, active).report(messages, { UiMessage.Done("Repartidor actualizado") })
         }
     }

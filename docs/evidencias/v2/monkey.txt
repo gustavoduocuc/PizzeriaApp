@@ -1,0 +1,646 @@
+  bash arg: -p
+  bash arg: cl.duoc.pizzeriaapp
+  bash arg: -s
+  bash arg: 14
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --throttle
+  bash arg: 50
+  bash arg: -v
+  bash arg: 5000
+args: [-p, cl.duoc.pizzeriaapp, -s, 14, --pct-syskeys, 0, --throttle, 50, -v, 5000]
+ arg: "-p"
+ arg: "cl.duoc.pizzeriaapp"
+ arg: "-s"
+ arg: "14"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--throttle"
+ arg: "50"
+ arg: "-v"
+ arg: "5000"
+data="cl.duoc.pizzeriaapp"
+data="14"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=5 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--throttle" mCurArgData="null" mNextArg=7 argwas="--throttle" nextarg="50"
+data="50"
+:Monkey: seed=14 count=5000
+:AllowPackage: cl.duoc.pizzeriaapp
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 15.306122%
+//   1: 10.204082%
+//   2: 2.0408163%
+//   3: 15.306122%
+//   4: -0.0%
+//   5: -0.0%
+//   6: 25.510204%
+//   7: 15.306122%
+//   8: -0.0%
+//   9: 2.0408163%
+//   10: 1.0204082%
+//   11: 13.265306%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Rejecting start of Intent { act=android.intent.action.CALL_BUTTON cmp=com.google.android.dialer/com.android.dialer.main.impl.MainActivity } in package com.google.android.dialer
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+    //[calendar_time:2026-12-16 00:26:23.155  system_uptime:92421169]
+    // Sending event #100
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ProductsActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.android.vending cmp=com.android.vending/.AssetBrowserActivity } in package com.android.vending
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/... cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.gm/.ConversationListActivityGmail } in package com.google.android.gm
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+    //[calendar_time:2026-12-16 00:26:26.175  system_uptime:92424188]
+    // Sending event #200
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.android.vending cmp=com.android.vending/.AssetBrowserActivity } in package com.android.vending
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.apps.photos cmp=com.google.android.apps.photos/.home.HomeActivity } in package com.google.android.apps.photos
+    //[calendar_time:2026-12-16 00:26:27.899  system_uptime:92425912]
+    // Sending event #300
+    //[calendar_time:2026-12-16 00:26:27.951  system_uptime:92425964]
+    // Sending event #300
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+    // Rejecting start of Intent { act=android.intent.action.EDIT dat=content://media/... typ=image/png cmp=com.google.android.markup/.AnnotateActivity } in package com.google.android.markup
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.apps.bard/.shellapp.BardEntryPointActivity } in package com.google.android.apps.bard
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+    // Rejecting start of Intent { act=android.settings.SETTINGS cmp=com.android.settings/.homepage.SettingsHomepageActivity } in package com.android.settings
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.android.chrome cmp=com.android.chrome/com.google.android.apps.chrome.Main } in package com.android.chrome
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+    //[calendar_time:2026-12-16 00:26:30.132  system_uptime:92428145]
+    // Sending event #400
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.youtube cmp=com.google.android.youtube/.app.honeycomb.Shell$HomeActivity } in package com.google.android.youtube
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.youtube cmp=com.google.android.youtube/.app.honeycomb.Shell$HomeActivity } in package com.google.android.youtube
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+    // Rejecting start of Intent { dat=ga:/... cmp=com.google.android.googlequicksearchbox/.InternalGoogleAppActivityEntrypoint } in package com.google.android.googlequicksearchbox
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ProductsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+    //[calendar_time:2026-12-16 00:26:32.292  system_uptime:92430322]
+    // Sending event #500
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+    //[calendar_time:2026-12-16 00:26:33.879  system_uptime:92431892]
+    // Sending event #600
+    //[calendar_time:2026-12-16 00:26:33.930  system_uptime:92431942]
+    // Sending event #600
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    //[calendar_time:2026-12-16 00:26:36.037  system_uptime:92434050]
+    // Sending event #700
+    //[calendar_time:2026-12-16 00:26:36.088  system_uptime:92434100]
+    // Sending event #700
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+    //[calendar_time:2026-12-16 00:26:37.808  system_uptime:92435821]
+    // Sending event #800
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.CustomersActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+    //[calendar_time:2026-12-16 00:26:39.312  system_uptime:92437324]
+    // Sending event #900
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+    //[calendar_time:2026-12-16 00:26:41.157  system_uptime:92439170]
+    // Sending event #1000
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+    //[calendar_time:2026-12-16 00:26:43.208  system_uptime:92441221]
+    // Sending event #1100
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+    //[calendar_time:2026-12-16 00:26:45.640  system_uptime:92443653]
+    // Sending event #1200
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+    //[calendar_time:2026-12-16 00:26:47.711  system_uptime:92445724]
+    // Sending event #1300
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-5.0)
+    //[calendar_time:2026-12-16 00:26:48.783  system_uptime:92446796]
+    // Sending event #1400
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+    //[calendar_time:2026-12-16 00:26:50.511  system_uptime:92448524]
+    // Sending event #1500
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ProductsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.CustomersActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+    //[calendar_time:2026-12-16 00:26:52.642  system_uptime:92450655]
+    // Sending event #1600
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+    //[calendar_time:2026-12-16 00:26:53.882  system_uptime:92451895]
+    // Sending event #1700
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+    //[calendar_time:2026-12-16 00:26:55.351  system_uptime:92453364]
+    // Sending event #1800
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+    //[calendar_time:2026-12-16 00:26:56.297  system_uptime:92454310]
+    // Sending event #1900
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+    //[calendar_time:2026-12-16 00:26:58.259  system_uptime:92456271]
+    // Sending event #2000
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ProductsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Rejecting start of Intent { act=android.intent.action.PICK pkg=com.google.android.apps.nexuslauncher cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.QuickstepWidgetPickerActivity } in package com.google.android.apps.nexuslauncher
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    //[calendar_time:2026-12-16 00:27:00.704  system_uptime:92458717]
+    // Sending event #2100
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+    //[calendar_time:2026-12-16 00:27:02.624  system_uptime:92460636]
+    // Sending event #2200
+    //[calendar_time:2026-12-16 00:27:02.674  system_uptime:92460687]
+    // Sending event #2200
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+    //[calendar_time:2026-12-16 00:27:04.515  system_uptime:92462528]
+    // Sending event #2300
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-5.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+    //[calendar_time:2026-12-16 00:27:06.225  system_uptime:92464238]
+    // Sending event #2400
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.DeliveryActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+    //[calendar_time:2026-12-16 00:27:07.672  system_uptime:92465685]
+    // Sending event #2500
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.gm/.ConversationListActivityGmail } in package com.google.android.gm
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    //[calendar_time:2026-12-16 00:27:10.074  system_uptime:92468087]
+    // Sending event #2600
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.DeliveryActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+    //[calendar_time:2026-12-16 00:27:11.969  system_uptime:92469981]
+    // Sending event #2700
+    //[calendar_time:2026-12-16 00:27:12.019  system_uptime:92470032]
+    // Sending event #2700
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ProductsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-5.0)
+    //[calendar_time:2026-12-16 00:27:14.354  system_uptime:92472367]
+    // Sending event #2800
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+    //[calendar_time:2026-12-16 00:27:15.896  system_uptime:92473909]
+    // Sending event #2900
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+    // Rejecting start of Intent { act=com.google.android.PIXEL_SEARCH pkg=com.google.android.googlequicksearchbox cmp=com.google.android.googlequicksearchbox/.OneSearchActivity } in package com.google.android.googlequicksearchbox
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+    //[calendar_time:2026-12-16 00:27:18.809  system_uptime:92476822]
+    // Sending event #3000
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+    //[calendar_time:2026-12-16 00:27:21.465  system_uptime:92479477]
+    // Sending event #3100
+    //[calendar_time:2026-12-16 00:27:21.516  system_uptime:92479529]
+    // Sending event #3100
+    // Rejecting start of Intent { act=android.settings.SETTINGS cmp=com.android.settings/.homepage.SettingsHomepageActivity } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+    //[calendar_time:2026-12-16 00:27:23.321  system_uptime:92481334]
+    // Sending event #3200
+    //[calendar_time:2026-12-16 00:27:23.372  system_uptime:92481385]
+    // Sending event #3200
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.CustomersActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+    //[calendar_time:2026-12-16 00:27:25.349  system_uptime:92483362]
+    // Sending event #3300
+    //[calendar_time:2026-12-16 00:27:25.399  system_uptime:92483412]
+    // Sending event #3300
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.android.vending cmp=com.android.vending/.AssetBrowserActivity } in package com.android.vending
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.youtube cmp=com.google.android.youtube/.app.honeycomb.Shell$HomeActivity } in package com.google.android.youtube
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.apps.photos cmp=com.google.android.apps.photos/.home.HomeActivity } in package com.google.android.apps.photos
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.apps.photos cmp=com.google.android.apps.photos/.home.HomeActivity } in package com.google.android.apps.photos
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.apps.photos cmp=com.google.android.apps.photos/.home.HomeActivity } in package com.google.android.apps.photos
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.google.android.apps.photos cmp=com.google.android.apps.photos/.home.HomeActivity } in package com.google.android.apps.photos
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+    //[calendar_time:2026-12-16 00:27:27.328  system_uptime:92485341]
+    // Sending event #3400
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.CustomersActivity } in package cl.duoc.pizzeriaapp
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-3.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+    //[calendar_time:2026-12-16 00:27:29.581  system_uptime:92487594]
+    // Sending event #3500
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ActivityLogActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+    //[calendar_time:2026-12-16 00:27:31.173  system_uptime:92489186]
+    // Sending event #3600
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,1.0)
+    //[calendar_time:2026-12-16 00:27:34.009  system_uptime:92492022]
+    // Sending event #3700
+    //[calendar_time:2026-12-16 00:27:34.101  system_uptime:92492114]
+    // Sending event #3700
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+    // Rejecting start of Intent { act=android.intent.action.SAFETY_CENTER id=ChFBbmRyb2lkTG9ja1NjcmVlbhIRTm9TY3JlZW5Mb2NrSXNzdWUYAA== cmp=com.android.settings/.Settings$SafetyCenterActivity } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=com.google.android.gms.RECEIVE_NEARBY cmp=com.google.android.gms/.nearby.sharing.main.MainActivity } in package com.google.android.gms
+    //[calendar_time:2026-12-16 00:27:36.986  system_uptime:92494999]
+    // Sending event #3800
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-3.0)
+    //[calendar_time:2026-12-16 00:27:38.813  system_uptime:92496826]
+    // Sending event #3900
+    //[calendar_time:2026-12-16 00:27:38.864  system_uptime:92496876]
+    // Sending event #3900
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,4.0)
+    //[calendar_time:2026-12-16 00:27:40.556  system_uptime:92498569]
+    // Sending event #4000
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+    //[calendar_time:2026-12-16 00:27:41.859  system_uptime:92499872]
+    // Sending event #4100
+    //[calendar_time:2026-12-16 00:27:41.919  system_uptime:92499932]
+    // Sending event #4100
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/... cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/... cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    //[calendar_time:2026-12-16 00:27:44.481  system_uptime:92502494]
+    // Sending event #4200
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    //[calendar_time:2026-12-16 00:27:44.539  system_uptime:92502552]
+    // Sending event #4200
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.DeliveryActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.gm/.ConversationListActivityGmail } in package com.google.android.gm
+    //[calendar_time:2026-12-16 00:27:46.674  system_uptime:92504687]
+    // Sending event #4300
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ActivityLogActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+    //[calendar_time:2026-12-16 00:27:49.285  system_uptime:92507298]
+    // Sending event #4400
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.CustomersActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+    //[calendar_time:2026-12-16 00:27:51.433  system_uptime:92509446]
+    // Sending event #4500
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.NotificationsActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+    //[calendar_time:2026-12-16 00:27:54.057  system_uptime:92512070]
+    // Sending event #4600
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+    // Rejecting start of Intent { act=android.settings.HARD_KEYBOARD_SETTINGS cmp=com.android.settings/.Settings$PhysicalKeyboardActivity } in package com.android.settings
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=cl.duoc.pizzeriaapp/.LoginActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=cl.duoc.pizzeriaapp/.LoginActivity } in package cl.duoc.pizzeriaapp
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+    //[calendar_time:2026-12-16 00:27:55.270  system_uptime:92513282]
+    // Sending event #4700
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.MainActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+    //[calendar_time:2026-12-16 00:27:57.022  system_uptime:92515035]
+    // Sending event #4800
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ActivityLogActivity } in package cl.duoc.pizzeriaapp
+    // activityResuming(cl.duoc.pizzeriaapp)
+    // Allowing start of Intent { cmp=cl.duoc.pizzeriaapp/.ActivityLogActivity } in package cl.duoc.pizzeriaapp
+    //[calendar_time:2026-12-16 00:27:58.478  system_uptime:92516491]
+    // Sending event #4900
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+    // activityResuming(cl.duoc.pizzeriaapp)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+Events injected: 5000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=0 pointers=0 trackballs=0 flips=12 rotations=0
+## Network stats: elapsed time=98209ms (0ms mobile, 0ms wifi, 98209ms not connected)
+// Monkey finished
