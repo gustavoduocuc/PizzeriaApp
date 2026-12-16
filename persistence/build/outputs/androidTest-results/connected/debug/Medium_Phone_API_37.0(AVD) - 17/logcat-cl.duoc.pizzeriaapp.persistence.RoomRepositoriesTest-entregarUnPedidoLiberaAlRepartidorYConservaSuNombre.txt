@@ -1,0 +1,5 @@
+12-15 22:32:48.075 15694 15740 I TestRunner: started: entregarUnPedidoLiberaAlRepartidorYConservaSuNombre(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
+12-15 22:32:48.079  1299  2153 I AiAiVC  : Centralized allowlist: requested package com.google.android.apps.search.assistant.verticals.ambient.standalone is in the allowlist
+12-15 22:32:48.080  1299  2153 I AiAiVC  : Centralized allowlist: requested package com.google.android.gms is in the allowlist
+12-15 22:32:48.087  1299  2153 I AiAiVC  : Centralized allowlist: requested package com.google.android.deskclock is in the allowlist
+12-15 22:32:48.111 15694 15740 I TestRunner: finished: entregarUnPedidoLiberaAlRepartidorYConservaSuNombre(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

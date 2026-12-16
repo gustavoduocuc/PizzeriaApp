@@ -1,0 +1,2 @@
+12-15 22:32:47.766 15694 15740 I TestRunner: started: noSePuedeBorrarUnClienteConPedidos(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.775 15694 15740 I TestRunner: finished: noSePuedeBorrarUnClienteConPedidos(cl.duoc.pizzeriaapp.persistence.DaoTest)

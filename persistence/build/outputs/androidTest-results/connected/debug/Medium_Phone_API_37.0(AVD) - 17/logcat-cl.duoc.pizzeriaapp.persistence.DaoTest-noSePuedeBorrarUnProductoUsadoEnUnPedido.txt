@@ -1,0 +1,2 @@
+12-15 22:32:47.731 15694 15740 I TestRunner: started: noSePuedeBorrarUnProductoUsadoEnUnPedido(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.743 15694 15740 I TestRunner: finished: noSePuedeBorrarUnProductoUsadoEnUnPedido(cl.duoc.pizzeriaapp.persistence.DaoTest)

@@ -1,0 +1,2 @@
+12-15 22:32:48.227 15694 15740 I TestRunner: started: cargarDosVecesNoDuplicaLosDatos(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
+12-15 22:32:48.252 15694 15740 I TestRunner: finished: cargarDosVecesNoDuplicaLosDatos(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

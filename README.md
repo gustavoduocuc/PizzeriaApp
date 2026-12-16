@@ -30,7 +30,7 @@ La primera vez, Gradle descarga un JDK 11 para `:data` y `:utils` mediante el re
 
 ![Módulos :app, :ui, :data y :utils y sus dependencias](docs/diagramas/modulos.svg)
 
-Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo, y ni `:data` ni `:utils` dependen de Android, así que se compilan y prueban como librerías JVM.
+Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo, y ni `:data` ni `:utils` dependen de Android, así que se compilan y prueban como librerías JVM. `:persistence` (Android, con Room) implementa los puertos de `:data` y `:app` lo conecta a `AppContainer`; el detalle de capas, el diagrama y el modelo de datos están en [`docs/arquitectura.md`](docs/arquitectura.md).
 
 - **`:data` → `:utils` es `api`** porque la API pública de `:data` expone tipos de `:utils`: el repositorio retorna `OperationResult`. Quien usa `:data` puede ver esos tipos sin declarar `:utils` aparte.
 - **`:ui` declara `:utils` de forma explícita**, aunque ya le llega por `:data`, porque lo usa directamente (validaciones de formularios y formato de montos).
@@ -53,14 +53,17 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | Paquete | Contenido |
 |---|---|
 | `annotations` | `@Promotional` |
-| `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` (En preparación → Listo → En camino → Entregado; Cancelado desde En preparación o Listo) |
-| `service` | Constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido, texto para compartir y enlace de un pedido, qué notificación corresponde a un cambio de estado (`notificationFor`), detección de cambios de estado y seguimiento (`OrderStatusWatcher`) e inspección de las clases del dominio |
+| `model` | `User`, `Customer`, `DeliveryPerson`, `Product` y sus subclases, `ProductCategory`, `Order`, `OrderStatus` (En preparación → Listo → En camino → Entregado; en retiro Listo → Entregado; Cancelado desde En preparación o Listo), `PizzaSize`, `OrderItem`, `DeliveryPreference`, `CustomerPreferences`, `Role`, `UserAccount`, `ActivityEvent`, `AppNotification` y `Promotion` |
+| `service` | La máquina de estados del pedido (`OrderTransitions`), constantes de negocio, cálculos (`calculateOrderTotals`), periodo de promoción, inventario, promociones por anotación, registros sin duplicados, `OrderIdGenerator`, operaciones de pedido, texto para compartir y enlace de un pedido, qué notificación corresponde a un cambio de estado (`notificationFor`), detección de cambios de estado y seguimiento (`OrderStatusWatcher`) e inspección de las clases del dominio |
 | `cart` | `Cart` y `CartLine`: carrito inmutable de un pedido |
-| `repository` | Interfaces `CustomerRepository`, `ProductRepository` (con `ProductListing`), `OrderRepository`, `DeliveryRepository` (con `DeliveryStatus`) y `DataInitializer`, más `PizzeriaSummary` (con `buildSummary`) y `OrderSnapshot` |
-| `repository/inmemory` | Implementaciones `InMemory*` de esas interfaces y `createInMemoryRepositories`, todas sobre el mismo almacén |
-| `store` | `PizzeriaStore`, la lista local en memoria (única clase que sabe dónde viven los datos), y `SimulatedLatency` |
+| `repository` | Puertos: `CustomerRepository`, `ProductRepository` (con `ProductListing`), `OrderRepository`, `DeliveryRepository` (con `DeliveryStatus`), `DataInitializer`, `UserRepository`, `DeliveryPersonRepository`, `ActivityEventRepository`, `NotificationRepository`, `PromotionRepository`, `Clock` y `EventRecorder`; `AppRepositories` los agrupa. También `PizzeriaSummary` (con `buildSummary`) y `OrderSnapshot` |
+| `repository/inmemory` | Implementaciones `InMemory*` de los puertos originales y `createInMemoryRepositories`; ahora solo son dobles de prueba |
+| `store` | `PizzeriaStore`, la lista en memoria que usan esos dobles, y `SimulatedLatency` |
+| `security` | `PasswordHasher` y `Pbkdf2PasswordHasher` (PBKDF2-HMAC-SHA256 con sal) |
 | `report` | Reportes como datos (`ReportSection`) y el resumen integrado |
 | `sample` | Datos de ejemplo: menú, inventario, repartidores, clientes y pedidos precargados |
+
+**`:persistence`**: los adaptadores de datos. Una librería Android con Room (KSP). Paquete `cl.duoc.pizzeriaapp.persistence`: `PizzeriaDatabase` (versión 1, esquema exportado a `persistence/schemas`), `entity` (tablas y conversores), `dao` (consultas con `Flow`), `mapping` (entidad ↔ modelo de `:data`) y `repository` (los `Room*Repository` y el cargador de datos iniciales). `RoomRepositories.create` arma todos los repositorios sobre una base.
 
 **`:ui`**: la presentación con Jetpack Compose. Paquete `cl.duoc.pizzeriaapp.ui`, en `ui/src/main/java`, con sus textos en `ui/src/main/res/values/strings.xml` y los íconos de la barra en `res/drawable`.
 
@@ -69,7 +72,7 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 | `navigation` | `PizzeriaScreenScaffold` (armazón común de cada pantalla: barra superior con flecha atrás, `SnackbarHost`, banner de progreso y ancho máximo de 840 dp), `AppDestination` (las 5 pantallas), `PizzeriaTopBar` y `PizzeriaMenu` (barra superior con el menú desplegable), `MenuOption` (las 7 opciones), `SectionRequest` y `ScrollToSectionEffect` (desplazamiento a la sección pedida) |
 | `motion` | `MotionTokens.kt`: duraciones (`SHORT`, `MEDIUM`), curva y transiciones reutilizables |
 | `viewmodel` | Un ViewModel por pantalla, cada uno con su `Factory`: `MainViewModel`, `RegistrationViewModel`, `CatalogViewModel` y `AppShellViewModel` (más los presentadores internos de los formularios) |
-| `container` | `AppContainer` (inyección manual: repositorios, `ProgressTracker` y `UserMessages`) y `AppContainerProvider`, que implementa `PizzeriaApplication` en `:app` |
+| `container` | `AppContainer` (inyección manual: repositorios, `ProgressTracker` y `UserMessages`), `RepositoriesFactory` y `AppContainerProvider`, que implementa `PizzeriaApplication` en `:app` |
 | `state` | Estados de UI inmutables (`HomeUiState`, `CustomerFormUiState`, `ProductFormUiState`, `OrderFormUiState`), `LoadingState` / `LoadingOperation`, `UiMessage` semántico, `ProgressTracker` y `UserMessages` |
 | `view` | `UiTexts.kt`: traduce `LoadingOperation` y `UiMessage` a textos de `strings.xml` |
 | `view/<pantalla>` | `home`, `customers`, `products`, `orders`, `delivery` y `orderdetail`: cada una con un `XxxRoute` (obtiene el ViewModel, observa sus LiveData y conecta los eventos) y un `XxxScreen` sin estado de negocio (solo UiState y lambdas, con su `@Preview`) |
@@ -77,7 +80,7 @@ Las dependencias van en un solo sentido. `:utils` no depende de ningún módulo,
 
 **`:app`**: las Activities y el punto de entrada. Cada pantalla es una Activity que solo aplica el tema `PizzeriaAppTheme` (`ui/theme`) y aloja su Route de `:ui`: `MainActivity` (Inicio, la de lanzamiento), `OrdersActivity`, `CustomersActivity`, `ProductsActivity`, `DeliveryActivity` y `OrderDetailActivity`. `AppIntents` construye los Intents explícitos entre ellas y define los extras; el manifiesto declara a Inicio como Activity padre de las demás (`parentActivityName`), y el tema define el Fade entre Activities. También contiene los íconos y `app_name`.
 
-Además aloja los componentes de plataforma, que usan los repositorios de `:data` (por eso `:app` depende de `:data` y `:utils`):
+Además aloja los componentes de plataforma, que usan los repositorios de `:data` (por eso `:app` depende de `:data`, `:utils` y `:persistence`):
 
 | Paquete | Contenido |
 |---|---|
@@ -85,6 +88,19 @@ Además aloja los componentes de plataforma, que usan los repositorios de `:data
 | `service` | `OrderTrackingService`: seguimiento de pedidos en camino en primer plano |
 | `provider` | `OrdersProvider` (solo lectura), `OrdersContract` y `exportOrdersCsv` |
 | `receiver` | `WifiSyncReceiver` (dinámico), `OrderEventsReceiver` (estático) y `OrderEvents` (contrato del broadcast propio) |
+
+### Datos persistentes
+
+Los datos se guardan en una base Room (`pizzeria.db`, en el almacenamiento privado de la app) y sobreviven a cerrar la app y a reiniciarla.
+
+- **Primer inicio:** `DataInitializer.loadInitialData()` carga el menú, el inventario, los 3 repartidores, los clientes, los 3 pedidos de ejemplo y las cuentas de demostración, con sus contraseñas ya hasheadas (PBKDF2, nunca en texto plano). Las veces siguientes no hace nada y no pisa lo que el usuario cambió.
+- **Escrituras:** crear un pedido guarda el pedido, sus líneas y el descuento del inventario en una sola transacción; avanzar, cancelar o entregar también cambian el pedido y la disponibilidad del repartidor juntos.
+- **Restricciones:** teléfono y correo de un cliente son únicos (sin distinguir mayúsculas en el correo); no se borra un cliente con pedidos ni un producto usado en un pedido.
+- **Actividad:** crear, avanzar, cancelar y entregar un pedido quedan registrados como eventos.
+- **Componentes de plataforma:** `OrdersProvider`, `OrderTrackingService` y los receivers leen los mismos repositorios, así que ahora ven los pedidos aunque el proceso haya reiniciado.
+- **Esquema:** versión 1, exportado a `persistence/schemas`. Si una etapa lo cambia, se sube la versión con una `AutoMigration` y su prueba.
+
+El modelo de datos completo (ERD) está en [`docs/arquitectura.md`](docs/arquitectura.md).
 
 ## 3. `settings.gradle.kts` y dependencias principales
 
@@ -94,6 +110,7 @@ include(":app")
 include(":ui")
 include(":data")
 include(":utils")
+include(":persistence")
 ```
 
 Todas las versiones están en `gradle/libs.versions.toml`.
@@ -112,6 +129,8 @@ Todas las versiones están en `gradle/libs.versions.toml`.
 | `kotlinx-coroutines-core` | 1.10.2 | `:data` (`api`) | `suspend`, `withContext`, `Mutex` y `CoroutineDispatcher` en el repositorio |
 | `kotlinx-coroutines-android` | 1.10.2 | `:ui` | `Dispatchers.Main` para `viewModelScope` |
 | `kotlin-reflect` | 2.2.10 (misma versión que Kotlin) | `:utils`, `:data` | Leer `@Promotional` e inspeccionar clases |
+| `androidx.room:room-runtime`, `room-ktx`, `room-compiler` | 2.8.5 | `:persistence` | Base de datos local con `Flow`, transacciones e índices; el compilador va con KSP |
+| KSP (`com.google.devtools.ksp`) | 2.3.15 | `:persistence` | Genera el código de Room (se usa en lugar de kapt) |
 | `junit` | 4.13.2 | pruebas JVM | Pruebas unitarias |
 | `kotlinx-coroutines-test` | 1.10.2 | pruebas de `:data` y `:ui` | `runTest`, `StandardTestDispatcher` y `Dispatchers.setMain` |
 | `androidx.arch.core:core-testing` | 2.2.0 | pruebas de `:ui` | `InstantTaskExecutorRule` para LiveData en pruebas JVM |
@@ -154,9 +173,10 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 | `AppShellViewModel` | ViewModel | Animación de entrada (restaurable), progreso, mensajes y carga de datos de las pantallas que no son Inicio |
 | `*UiState`, `UiMessage`, `LoadingOperation` | ViewModel | Estado inmutable y eventos semánticos, sin textos ni recursos |
 | `ProgressTracker`, `UserMessages` | ViewModel | Operaciones en curso y cola de mensajes de una sola vez |
-| `AppContainer` | Composición | Crea el almacén, los repositorios y los servicios; los ViewModels reciben sus interfaces |
+| `AppContainer` | Composición | Crea los repositorios (con la fábrica que le da `:app`) y los servicios; los ViewModels reciben sus interfaces |
 | `CustomerRepository`, `ProductRepository`, `OrderRepository`, `DeliveryRepository`, `DataInitializer` | Model | Contratos de acceso a los datos, con `Flow` |
-| `InMemory*` y `PizzeriaStore` | Model | Implementación sobre una lista en memoria, con `Mutex` y latencia simulada |
+| `Room*Repository` | Model | Implementación sobre Room, con transacciones y la latencia simulada solo en debug |
+| `InMemory*` y `PizzeriaStore` | Model | Dobles de prueba sobre una lista en memoria, con `Mutex` y latencia simulada |
 | `model`, `service`, `cart`, `:utils` | Model | Reglas del negocio puras: precios, promociones, inventario, validación |
 
 ### Paquetes por capa
@@ -169,7 +189,8 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 | `ui/state` | ViewModel | UiStates, `UiMessage`, `LoadingOperation`, `ProgressTracker` y `UserMessages` |
 | `ui/container` | Composición | `AppContainer` y `AppContainerProvider` |
 | `data/repository` | Model | Interfaces de repositorio y modelos de lectura (`OrderSnapshot`, `PizzeriaSummary`) |
-| `data/repository/inmemory` | Model | Implementaciones en memoria y `createInMemoryRepositories` |
+| `data/repository/inmemory` | Model | Dobles de prueba en memoria y `createInMemoryRepositories` |
+| `persistence/*` | Model | Base Room, DAOs, entidades y los repositorios que implementan los puertos de `:data` |
 | `data/store` | Model | `PizzeriaStore` y `SimulatedLatency` |
 | `data/model`, `data/service`, `data/cart` | Model | Entidades y reglas del negocio |
 | `utils` | Model | Validación, formato, `OperationResult` y reflexión |
@@ -193,12 +214,11 @@ Cada acción corre en `viewModelScope` y el repositorio ejecuta la operación en
 | **L**: sustitución | `Pizza`, `Beverage`, `Combo` y `ExtraIngredient` (`data/model/`) funcionan donde se espera un `Product`: el carrito, `calculateOrderTotals` y los pedidos los tratan igual |
 | **I**: interfaces pequeñas | Tres interfaces de repositorio (`CustomerRepository`, `ProductRepository`, `OrderRepository`) y `DataInitializer`, en lugar de una sola con todas las operaciones |
 | **D**: depender de abstracciones | Los ViewModels reciben interfaces por constructor; `ui/container/AppContainer.kt` es el único lugar que conoce las implementaciones. `ViewModelArchitectureTest` lo verifica |
-| **KISS** | Los datos viven en una lista en memoria (`PizzeriaStore`) y la inyección es manual (`AppContainer`), sin frameworks |
+| **KISS** | Los datos viven en una base Room local y la inyección es manual (`AppContainer`), sin frameworks de inyección |
 | **DRY** | Las reglas de precio están solo en `data/service/Calculations.kt` (`calculateOrderTotals`); las vistas y los ViewModels no las repiten. Las validaciones viven en `:utils/validation` |
 
 ### Lo que se evitó a propósito
 
-- **Room o una base de datos:** la persistencia es una lista en memoria; el requisito no pide guardar entre ejecuciones y una base de datos sumaría esquema, migraciones y pruebas sin aportar a lo que se evalúa.
 - **Hilt o Koin:** con cuatro dependencias, `AppContainer` basta y se entiende de un vistazo.
 - **Casos de uso (interactors):** cada acción es una sola llamada a un repositorio; una capa más solo reenviaría la llamada.
 - **Librería de navegación:** no se usa; cada pantalla es una Activity y se navega con Intents explícitos (`AppIntents`). El Fade entre Activities lo define el tema (`windowAnimationStyle`).
@@ -220,12 +240,14 @@ adb shell am start -n cl.duoc.pizzeriaapp/.MainActivity
 
 | Comando | Qué ejecuta |
 |---|---|
-| `./gradlew test` | Todas las pruebas unitarias JVM: 249 |
+| `./gradlew test` | Todas las pruebas unitarias JVM: 270 |
 | `./gradlew :utils:test` | 29 pruebas de `:utils` |
-| `./gradlew :data:test` | 136 pruebas de `:data` |
-| `./gradlew :ui:testDebugUnitTest` | 75 pruebas de `:ui` |
+| `./gradlew :data:test` | 157 pruebas de `:data` |
+| `./gradlew :ui:testDebugUnitTest` | 78 pruebas de `:ui` |
 | `./gradlew :app:testDebugUnitTest` | 6 pruebas de `:app` (decisiones puras del aviso de Wi-Fi y del permiso de notificaciones) |
 | `./gradlew connectedDebugAndroidTest` | 101 pruebas de UI (36 de flujo y de Activities, 19 de componentes —provider, servicio, receivers y notificaciones—, 8 de intents y de integración y 38 de pantallas y adaptabilidad) en `app/src/androidTest`; requiere un emulador o dispositivo encendido |
+| `./gradlew :persistence:connectedDebugAndroidTest` | 37 pruebas de la base Room (DAOs, restricciones, índices, repositorios y persistencia al reabrir); requiere un emulador |
+| `scripts/verify-persistence.sh` | Crea un pedido, fuerza el cierre del proceso (`am force-stop`) y comprueba que el pedido sigue en la base |
 | `./gradlew assembleDebug` | Compila el APK de debug |
 | `./gradlew :data:jacocoTestReport` | Cobertura de `:data` (`data/build/reports/jacoco/test/html/index.html`) |
 | `./gradlew :ui:createDebugUnitTestCoverageReport` | Cobertura de `:ui` (`ui/build/reports/coverage/test/debug/index.html`) |
@@ -598,7 +620,7 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 
 ### Limitaciones conocidas
 
-- Los datos viven en memoria: al cerrar la app se vuelve a los datos de ejemplo. El seguimiento, el provider y los receivers solo ven los pedidos mientras exista el proceso.
+- Los datos de ejemplo se cargan solo la primera vez; para volver a ellos hay que borrar los datos de la app (`adb shell pm clear cl.duoc.pizzeriaapp`).
 - El aviso de Wi-Fi cuenta los pedidos cargados en ese momento: si el proceso arrancó solo para ese evento y aún no se abrió la app, la cuenta puede ser 0.
 - `CONNECTIVITY_ACTION` está en desuso; Android lo sigue entregando a receivers registrados en código.
 - El pedido precargado en camino lo lleva Valentina (ya figura no disponible); Carlos y Matías quedan para los pedidos nuevos.

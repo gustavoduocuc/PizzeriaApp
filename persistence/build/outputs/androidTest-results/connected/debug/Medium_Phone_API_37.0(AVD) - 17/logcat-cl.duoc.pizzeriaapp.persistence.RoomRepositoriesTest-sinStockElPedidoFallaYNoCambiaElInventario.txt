@@ -1,0 +1,2 @@
+12-15 22:32:48.113 15694 15740 I TestRunner: started: sinStockElPedidoFallaYNoCambiaElInventario(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
+12-15 22:32:48.142 15694 15740 I TestRunner: finished: sinStockElPedidoFallaYNoCambiaElInventario(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

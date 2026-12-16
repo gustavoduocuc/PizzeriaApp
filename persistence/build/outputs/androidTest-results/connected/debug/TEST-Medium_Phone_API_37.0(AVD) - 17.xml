@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="37" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-16T01:32:49" hostname="localhost">
+  <testsuite name="cl.duoc.pizzeriaapp.persistence.DaoTest" tests="20" failures="0" errors="0" skipped="0" time="0.376" timestamp="2026-12-16T01:32:49" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="elCorreoDeUnClienteEsUnicoSinDistinguirMayusculas" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.089" />
+    <testcase name="borrarUnPedidoBorraSusLineas" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.025" />
+    <testcase name="losPedidosSeFiltranPorEstado" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.021" />
+    <testcase name="elTelefonoDeUnClienteEsUnico" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.016" />
+    <testcase name="elCorreoDeUnaCuentaEsUnicoSinDistinguirMayusculas" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.020" />
+    <testcase name="alBorrarUnRepartidorSuPedidoQuedaSinRepartidor" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.011" />
+    <testcase name="noSePuedeCrearUnPedidoDeUnClienteInexistente" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.015" />
+    <testcase name="alBorrarUnaCuentaSeBorranSusAvisos" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.021" />
+    <testcase name="losIngredientesDeUnProductoSeGuardanYSeLeen" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.018" />
+    <testcase name="unPedidoGuardaSusLineasConTamanoExtrasYHora" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.026" />
+    <testcase name="losAvisosSeCuentanComoNoLeidosHastaMarcarlos" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.025" />
+    <testcase name="existenLosIndicesDelPlan" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.006" />
+    <testcase name="variosClientesSinCorreoConviven" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.009" />
+    <testcase name="elTelefonoDeUnRepartidorEsUnico" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.009" />
+    <testcase name="elMismoNombreEnLaMismaCategoriaEsUnico" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.011" />
+    <testcase name="losEventosSeGuardanYSeResuelven" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.013" />
+    <testcase name="noSePuedeBorrarUnProductoUsadoEnUnPedido" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.011" />
+    <testcase name="laPromocionSeGuardaYAlBorrarSuProductoQuedaSinProducto" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.009" />
+    <testcase name="clientesCrudCompleto" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.011" />
+    <testcase name="noSePuedeBorrarUnClienteConPedidos" classname="cl.duoc.pizzeriaapp.persistence.DaoTest" time="0.010" />
+  </testsuite>
+  <testsuite name="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" tests="17" failures="0" errors="0" skipped="0" time="0.546" timestamp="2026-12-16T01:32:49" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="registrarUnClienteRepetidoOConElMismoTelefonoFalla" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.037" />
+    <testcase name="losDatosSobrevivenAlCerrarYReabrirLaBase" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.049" />
+    <testcase name="noSeCreaUnPedidoSinProductosNiDeUnClienteNoRegistrado" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.028" />
+    <testcase name="cancelarSoloFuncionaAntesDeSalirARepartir" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.034" />
+    <testcase name="laPizzaDestacadaConservaSuMarcaDePromocionable" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.024" />
+    <testcase name="lasOperacionesDeUnPedidoQuedanEnLaActividad" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.040" />
+    <testcase name="sinRepartidoresDisponiblesElPedidoQuedaListo" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.026" />
+    <testcase name="agregarUnProductoRepetidoFalla" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.021" />
+    <testcase name="elPrimerInicioCargaMenuClientesPedidosYRepartidores" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.034" />
+    <testcase name="entregarUnPedidoLiberaAlRepartidorYConservaSuNombre" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.037" />
+    <testcase name="sinStockElPedidoFallaYNoCambiaElInventario" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.029" />
+    <testcase name="borrarYVolverACargarReiniciaLosIdsDeLosPedidos" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.051" />
+    <testcase name="avanzarUnPedidoLoAsignaAlRepartidorDisponibleMasCercano" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.032" />
+    <testcase name="cargarDosVecesNoDuplicaLosDatos" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.023" />
+    <testcase name="crearUnPedidoLoGuardaYDescuentaElInventario" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.032" />
+    <testcase name="elCorreoDeUnaCuentaSeBuscaSinDistinguirMayusculas" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.017" />
+    <testcase name="lasCuentasDeDemostracionTienenSuRolSuPerfilYContrasenaHasheada" classname="cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest" time="0.032" />
+  </testsuite>
+</testsuites>

@@ -35,12 +35,14 @@ Las pruebas de adaptabilidad fuerzan el tamaño con `DeviceConfigurationOverride
 
 ### Resultados de la última ejecución
 
-Ejecución del 2026-12-15 con `./gradlew test assembleDebug :app:connectedDebugAndroidTest`, en `Medium_Phone_API_37.0` (API 37) y Gradle 9.6.0:
+Ejecución del 2026-12-16 con `./gradlew test assembleDebug :app:connectedDebugAndroidTest :persistence:connectedDebugAndroidTest`, en `Medium_Phone_API_37.0` (API 37) y Gradle 9.6.0:
 
 | Suite | Pruebas | Resultado |
 |---|---|---|
-| JVM (`:data` 136, `:ui` 78, `:utils` 29, `:app` 6) | 249 | Todas en verde |
-| Instrumentadas (`app/src/androidTest`) | 101 | Todas en verde |
+| JVM (`:data` 157, `:ui` 78, `:utils` 29, `:app` 6) | 270 | Todas en verde |
+| Instrumentadas (`app/src/androidTest`) | 101 (más 2 de `PersistenceAcrossRestartTest`, que se omiten sin argumentos) | Todas en verde |
+| Instrumentadas de la base (`persistence/src/androidTest`: 20 de DAOs y 17 de repositorios) | 37 | Todas en verde |
+| Persistencia al reiniciar (`scripts/verify-persistence.sh`, con `am force-stop`) | 2 fases | Pedido conservado |
 | `assembleDebug` | — | En verde |
 
 Las instrumentadas se ejecutaron completas solo en `Medium_Phone_API_37.0`. En los otros dos dispositivos se corrieron aparte y no están todas en verde; no se corrigieron en este ajuste:

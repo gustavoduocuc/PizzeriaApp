@@ -8,7 +8,12 @@ class DeliveryPerson(
     phone: String,
     email: String?,
     val distanceKm: Double,
-    var isAvailable: Boolean
+    var isAvailable: Boolean,
+    /** Id en la base de datos; 0 mientras el repartidor no se haya guardado. */
+    val id: Long = 0,
+    val vehicle: String? = null,
+    /** Un repartidor inactivo no recibe pedidos nuevos. */
+    val isActive: Boolean = true
 ) : User(name, phone, email) {
 
     /** Agrega la distancia y la disponibilidad a la descripción del usuario. */

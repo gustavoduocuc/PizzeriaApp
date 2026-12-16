@@ -1,0 +1,2 @@
+12-15 22:32:47.532 15694 15740 I TestRunner: started: elCorreoDeUnaCuentaEsUnicoSinDistinguirMayusculas(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.550 15694 15740 I TestRunner: finished: elCorreoDeUnaCuentaEsUnicoSinDistinguirMayusculas(cl.duoc.pizzeriaapp.persistence.DaoTest)

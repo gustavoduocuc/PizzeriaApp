@@ -1,0 +1,2 @@
+12-15 22:32:48.304 15694 15740 I TestRunner: started: lasCuentasDeDemostracionTienenSuRolSuPerfilYContrasenaHasheada(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
+12-15 22:32:48.336 15694 15740 I TestRunner: finished: lasCuentasDeDemostracionTienenSuRolSuPerfilYContrasenaHasheada(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## 2.0.0 (en desarrollo)
 
+### Agregado
+- Persistencia con Room en el módulo nuevo `:persistence`: los pedidos, clientes, productos, repartidores, cuentas, eventos, avisos y promociones se guardan y sobreviven a cerrar la app. El esquema (versión 1) se exporta a `persistence/schemas`.
+- Modelo ampliado en `:data`: tamaños de pizza (`PizzaSize`) con precio, líneas de pedido con extras (`OrderItem`), preferencia de entrega, preferencias del cliente, roles y cuentas, eventos de actividad, avisos y promociones.
+- Máquina de estados del pedido (`OrderTransitions`), con retiro en local (Listo → Entregado).
+- Puertos nuevos: `UserRepository`, `DeliveryPersonRepository`, `ActivityEventRepository`, `NotificationRepository`, `PromotionRepository`, `Clock`, `EventRecorder` y `PasswordHasher`.
+- Datos iniciales en el primer inicio, con las cuentas de demostración (contraseñas hasheadas con PBKDF2).
+- `docs/arquitectura.md` con los módulos, las capas y el modelo de datos.
+- `scripts/verify-persistence.sh`: comprueba que un pedido sobrevive a `am force-stop`.
+
+### Cambiado
+- `AppContainer` recibe una fábrica de repositorios; la app usa los de Room. Los repositorios en memoria quedan solo como dobles de prueba.
+- Crear, avanzar, cancelar y entregar un pedido quedan registrados como eventos.
+
 ### Corregido
 - Botones de Inicio en pantallas compactas horizontales: las columnas se eligen según el ancho disponible, ninguna etiqueta se corta y se respetan los insets `safeDrawing`.
 

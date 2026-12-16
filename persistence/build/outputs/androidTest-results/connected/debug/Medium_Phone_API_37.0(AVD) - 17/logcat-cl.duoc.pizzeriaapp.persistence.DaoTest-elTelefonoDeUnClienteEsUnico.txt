@@ -1,0 +1,2 @@
+12-15 22:32:47.517 15694 15740 I TestRunner: started: elTelefonoDeUnClienteEsUnico(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.531 15694 15740 I TestRunner: finished: elTelefonoDeUnClienteEsUnico(cl.duoc.pizzeriaapp.persistence.DaoTest)

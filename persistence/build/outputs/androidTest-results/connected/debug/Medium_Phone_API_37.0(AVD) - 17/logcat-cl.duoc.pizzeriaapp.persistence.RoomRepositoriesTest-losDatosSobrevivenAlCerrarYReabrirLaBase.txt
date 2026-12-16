@@ -1,0 +1,4 @@
+12-15 22:32:47.814 15694 15740 I TestRunner: started: losDatosSobrevivenAlCerrarYReabrirLaBase(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)
+12-15 22:32:47.849  1299  2153 I AiAiVC  : Centralized allowlist: requested package com.google.android.apps.search.assistant.verticals.ambient.standalone is in the allowlist
+12-15 22:32:47.850  1299  2153 I AiAiVC  : Centralized allowlist: requested package com.google.android.gms is in the allowlist
+12-15 22:32:47.863 15694 15740 I TestRunner: finished: losDatosSobrevivenAlCerrarYReabrirLaBase(cl.duoc.pizzeriaapp.persistence.RoomRepositoriesTest)

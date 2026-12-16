@@ -36,7 +36,7 @@ class DomainClassesTest {
     fun `las propiedades aparecen antes que los métodos y ordenadas por nombre`() {
         val properties = orderLines.subList(orderLines.indexOf("Propiedades:") + 1, orderLines.indexOf("Métodos:"))
         assertEquals(properties.sorted(), properties)
-        assertEquals(7, properties.size)
+        assertEquals(8, properties.size)
     }
 
     @Test

@@ -1,0 +1,2 @@
+12-15 22:32:47.652 15694 15740 I TestRunner: started: losAvisosSeCuentanComoNoLeidosHastaMarcarlos(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.677 15694 15740 I TestRunner: finished: losAvisosSeCuentanComoNoLeidosHastaMarcarlos(cl.duoc.pizzeriaapp.persistence.DaoTest)

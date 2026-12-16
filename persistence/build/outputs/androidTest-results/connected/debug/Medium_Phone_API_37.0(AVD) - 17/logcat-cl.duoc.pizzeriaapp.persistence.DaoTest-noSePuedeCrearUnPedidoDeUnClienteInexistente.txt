@@ -1,0 +1,2 @@
+12-15 22:32:47.569 15694 15740 I TestRunner: started: noSePuedeCrearUnPedidoDeUnClienteInexistente(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.583 15694 15740 I TestRunner: finished: noSePuedeCrearUnPedidoDeUnClienteInexistente(cl.duoc.pizzeriaapp.persistence.DaoTest)

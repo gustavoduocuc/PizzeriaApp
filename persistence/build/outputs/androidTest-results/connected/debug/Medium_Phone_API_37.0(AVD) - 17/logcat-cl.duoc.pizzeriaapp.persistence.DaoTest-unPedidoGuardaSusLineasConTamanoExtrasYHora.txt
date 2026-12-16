@@ -1,0 +1,2 @@
+12-15 22:32:47.625 15694 15740 I TestRunner: started: unPedidoGuardaSusLineasConTamanoExtrasYHora(cl.duoc.pizzeriaapp.persistence.DaoTest)
+12-15 22:32:47.650 15694 15740 I TestRunner: finished: unPedidoGuardaSusLineasConTamanoExtrasYHora(cl.duoc.pizzeriaapp.persistence.DaoTest)

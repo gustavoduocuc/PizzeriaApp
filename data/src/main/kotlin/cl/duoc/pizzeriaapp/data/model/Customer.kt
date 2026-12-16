@@ -13,7 +13,12 @@ class Customer(
     name: String,
     phone: String,
     email: String?,
-    val address: String
+    val address: String,
+    /** Id en la base de datos; 0 mientras el cliente no se haya guardado. No participa en la igualdad. */
+    val id: Long = 0,
+    val preferences: CustomerPreferences = CustomerPreferences(),
+    /** Un cliente inactivo conserva su historial pero no aparece al crear pedidos nuevos. */
+    val isActive: Boolean = true
 ) : User(name, phone, email) {
 
     /** Agrega la dirección a la descripción del usuario. */
