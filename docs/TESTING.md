@@ -389,3 +389,18 @@ El total de `:ui` es bajo (20 % de instrucciones) porque las pantallas de Compos
 ### 9.4 Evidencias
 
 Las capturas de la arquitectura MVVM van en [`docs/evidencias/mvvm/`](evidencias/mvvm/); su lista y los pasos para tomarlas están en el `README.md` de esa carpeta.
+
+## 10. Ajustes finales
+
+Ejecutado en `Medium_Phone_API_37.0`.
+
+| Caso | Resultado | Pruebas |
+|---|---|---|
+| Guardar dos veces seguidas: cliente, pedido y producto | Sin duplicados: la operación en curso ignora la repetición | `RegistrationViewModelTest`, `ProgressTrackerTest` |
+| Guardar dos veces seguidas: promoción | **Fallaba** (no había protección y podía crear dos). Corregido en `PromotionsViewModel` | `DoubleSaveViewModelTest` |
+| Recrear la pantalla (como al rotar) durante el registro de un cliente | El guardado termina, con sus datos y una sola vez; no requirió cambios | `SaveDuringRotationTest` |
+| Base de datos dañada al abrir | Pantalla de error sin borrar el archivo; restablecer carga los datos iniciales y deja el evento en la actividad. Comprobado además a mano sobrescribiendo la base de una instalación debug | `DatabaseHealthTest`, `DatabaseErrorScreenTest` |
+| Capturas en release con `pizzeria_allow_screenshots` en 1 | El ingreso sale en negro | `SecureWindowTest` |
+
+Editar clientes y productos reemplaza el registro por id, así que repetirlo no duplica. La rotación se probó recreando la Activity; no se repitió a mano en tabletas.
+
