@@ -79,7 +79,7 @@ class CatalogViewModel(
     }
 
     private fun manage(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
+        launchSafely(messages) { block() }
     }
 
     companion object {

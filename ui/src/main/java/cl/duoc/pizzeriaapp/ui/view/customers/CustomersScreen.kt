@@ -1,5 +1,12 @@
 package cl.duoc.pizzeriaapp.ui.view.customers
 
+import cl.duoc.pizzeriaapp.ui.components.AddFab
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -96,8 +103,11 @@ fun CustomersScreen(
     }
     val listState = rememberLazyListState()
     ScrollToSectionEffect(listState, section, onSectionShown, sectionRequestId)
+    val scope = rememberCoroutineScope()
+    val formHidden by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    Box(modifier) {
     LazyColumn(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -128,8 +138,13 @@ fun CustomersScreen(
             }
         }
         itemsIndexed(list.customers, key = { index, customer -> "customer_${index}_${customer.name}" }) { _, customer ->
-            CustomerCard(customer, onEdit = { editingId = customer.id }, onDelete = { deletingId = customer.id })
+            CustomerCard(
+                customer, Modifier.animateItem(),
+                onEdit = { editingId = customer.id }, onDelete = { deletingId = customer.id }
+            )
         }
+    }
+    if (formHidden) AddFab({ scope.launch { listState.animateScrollToItem(0) } }, Modifier.align(Alignment.BottomEnd))
     }
 }
 

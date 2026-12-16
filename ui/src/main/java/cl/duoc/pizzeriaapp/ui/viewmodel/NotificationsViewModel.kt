@@ -54,16 +54,16 @@ class NotificationsViewModel(
     fun onChannelSelected(selected: NotificationChannelType) { channel.value = selected.takeIf { it != channel.value } }
 
     fun onOpened(notification: AppNotification) {
-        viewModelScope.launch { repository.markRead(notification.id) }
+        launchSafely { repository.markRead(notification.id) }
     }
 
     fun onMarkAllRead() {
-        viewModelScope.launch { sessions.current()?.userId?.let { repository.markAllRead(it) } }
+        launchSafely { sessions.current()?.userId?.let { repository.markAllRead(it) } }
     }
 
     fun onPreferenceChanged(type: NotificationChannelType, enabled: Boolean) {
-        viewModelScope.launch {
-            val id = sessions.current()?.userId ?: return@launch
+        launchSafely {
+            val id = sessions.current()?.userId ?: return@launchSafely
             settings.setChannelEnabled(id, type, enabled)
             preferencesVersion.value++
         }

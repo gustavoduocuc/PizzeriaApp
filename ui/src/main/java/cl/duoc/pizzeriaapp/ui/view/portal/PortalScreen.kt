@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.portal
 
+import cl.duoc.pizzeriaapp.ui.components.EmptyState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -135,7 +136,7 @@ fun PortalScreen(
         ) {
             when (tab) {
                 PortalTab.ORDERS -> {
-                    if (state.active.isEmpty()) item { Text(stringResource(R.string.portal_no_active)) }
+                    if (state.active.isEmpty()) item { EmptyState(stringResource(R.string.portal_no_active)) }
                     items(state.active, key = { "active_${it.order.id}" }) { ActiveOrderCard(it, actions.onOpenOrder) }
                 }
                 PortalTab.HISTORY -> {
@@ -149,11 +150,11 @@ fun PortalScreen(
                             SortMenu(listOf(OrderSort.DATE, OrderSort.TOTAL), state.filter.sort, { it.label }, actions.onSort)
                         }
                     }
-                    if (state.history.isEmpty()) item { Text(stringResource(R.string.portal_no_history)) }
+                    if (state.history.isEmpty()) item { EmptyState(stringResource(R.string.portal_no_history)) }
                     items(state.history, key = { "past_${it.id}" }) { HistoryCard(it, actions) }
                 }
                 PortalTab.PROMOTIONS -> {
-                    if (state.promotions.isEmpty()) item { Text(stringResource(R.string.no_promotions)) }
+                    if (state.promotions.isEmpty()) item { EmptyState(stringResource(R.string.no_promotions)) }
                     items(state.promotions, key = { "promo_${it.promotion.id}" }) { item ->
                         ElevatedCard(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

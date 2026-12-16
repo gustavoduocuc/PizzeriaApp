@@ -75,4 +75,20 @@ class AppShellViewModelTest : ViewModelTestBase() {
         advanceUntilIdle()
         assertTrue(message.value != null)
     }
+
+    @Test
+    fun `reintentar vuelve a cargar y limpia el error`() = runTest(dispatcher) {
+        initializer.failLoad = true
+        val viewModel = viewModel()
+        val error = viewModel.loadError.observe()
+        viewModel.ensureDataLoaded()
+        advanceUntilIdle()
+        assertTrue(error.value != null)
+
+        initializer.failLoad = false
+        viewModel.retryLoad()
+        advanceUntilIdle()
+        assertEquals(null, error.value)
+        assertEquals(2, initializer.loadCalls)
+    }
 }

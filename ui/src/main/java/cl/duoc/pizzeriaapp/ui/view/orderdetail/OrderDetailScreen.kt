@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.view.orderdetail
 
+import androidx.compose.animation.AnimatedContent
+import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.constraintlayout.compose.Dimension
+import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
 import cl.duoc.pizzeriaapp.data.model.ActivityEvent
 import cl.duoc.pizzeriaapp.data.service.localDateTime
 import java.time.format.DateTimeFormatter
@@ -73,8 +77,7 @@ private fun OrderDetailContent(
     ) {
         ElevatedCard(modifier = Modifier.fillMaxWidth().testTag(ORDER_DETAIL_TAG)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ProductImage(order.lines.firstOrNull()?.productName ?: order.products)
-                Text(stringResource(R.string.order_detail_title, order.id), style = MaterialTheme.typography.titleLarge)
+                OrderHeader(order)
                 Text(stringResource(R.string.order_detail_customer, order.customerName), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.order_detail_date, order.date.toString()), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.order_detail_products, order.products), style = MaterialTheme.typography.bodyLarge)
@@ -133,4 +136,37 @@ fun OrderDetailScreenPreview() {
 @Composable
 fun OrderNotFoundPreview() {
     MaterialTheme { OrderDetailScreen(OrderDetailUiState.NotFound, onShare = {}, onEmail = {}, onBackHome = {}) }
+}
+
+/** Encabezado: imagen a la izquierda y, junto a ella, el número y el estado. */
+@Composable
+private fun OrderHeader(order: OrderSnapshot) {
+    ConstraintLayout(Modifier.fillMaxWidth()) {
+        val (image, title, status) = createRefs()
+        ProductImage(
+            order.lines.firstOrNull()?.productName ?: order.products,
+            Modifier.constrainAs(image) {
+                top.linkTo(parent.top)
+                bottom.linkTo(parent.bottom)
+                start.linkTo(parent.start)
+            }
+        )
+        Text(
+            stringResource(R.string.order_detail_title, order.id),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.constrainAs(title) {
+                top.linkTo(parent.top)
+                start.linkTo(image.end, margin = 12.dp)
+                end.linkTo(parent.end)
+                width = Dimension.fillToConstraints
+            }
+        )
+        AnimatedContent(
+            order.status, transitionSpec = { TextCrossfade }, label = "detail_status",
+            modifier = Modifier.constrainAs(status) {
+                top.linkTo(title.bottom)
+                start.linkTo(title.start)
+            }
+        ) { Text(it.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+    }
 }

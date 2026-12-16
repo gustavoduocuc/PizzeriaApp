@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.state
 
+import androidx.compose.runtime.Immutable
 import cl.duoc.pizzeriaapp.data.service.ADDRESS_REQUIRED_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.NAME_REQUIRED_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.EMAIL_ERROR_MESSAGE
@@ -15,6 +16,7 @@ enum class CustomerField { NAME, ADDRESS, PHONE, EMAIL }
  * Estado de la pantalla del formulario de cliente: lo que escribió el usuario y qué campos ya tocó.
  * Los errores se calculan con las validaciones de :utils; solo se muestran los de campos tocados.
  */
+@Immutable
 data class CustomerFormUiState(
     val name: String = "",
     val address: String = "",

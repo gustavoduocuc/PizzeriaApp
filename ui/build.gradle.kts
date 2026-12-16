@@ -4,6 +4,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Los modelos del dominio y los estados de pantalla son inmutables: Compose puede saltar su recomposición.
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 android {
     namespace = "cl.duoc.pizzeriaapp.ui"
     compileSdk {
@@ -33,6 +38,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.constraintlayout.compose)
     implementation(project(":data"))
     implementation(project(":utils"))
     implementation(platform(libs.androidx.compose.bom))

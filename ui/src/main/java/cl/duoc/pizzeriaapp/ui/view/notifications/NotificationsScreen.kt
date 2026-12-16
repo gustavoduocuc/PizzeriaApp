@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.notifications
 
+import cl.duoc.pizzeriaapp.ui.components.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,7 +65,7 @@ fun NotificationsScreen(
                 FilterChipsRow(NotificationChannelType.entries, { it == state.channel }, { it.label }, onChannel)
             }
         }
-        if (state.notifications.isEmpty()) item(key = "empty") { Text(stringResource(R.string.no_notifications)) }
+        if (state.notifications.isEmpty()) item(key = "empty") { EmptyState(stringResource(R.string.no_notifications)) }
         items(state.notifications, key = { it.id }) { notification ->
             ElevatedCard(onClick = { onOpen(notification) }, modifier = Modifier.fillMaxWidth().animateItem()) {
                 Column(Modifier.padding(12.dp)) {

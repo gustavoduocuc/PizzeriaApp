@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.activity
 
+import cl.duoc.pizzeriaapp.ui.components.EmptyState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -132,7 +133,7 @@ fun ActivityScreen(state: ActivityUiState, actions: ActivityActions, modifier: M
                 }
             }
         }
-        if (state.events.isEmpty()) item(key = "empty") { Text(stringResource(R.string.no_events)) }
+        if (state.events.isEmpty()) item(key = "empty") { EmptyState(stringResource(R.string.no_events)) }
         state.events.groupBy { it.localDateTime().toLocalDate() }.forEach { (day, events) ->
             stickyHeader(key = "day_$day") {
                 Surface(Modifier.fillMaxWidth()) {

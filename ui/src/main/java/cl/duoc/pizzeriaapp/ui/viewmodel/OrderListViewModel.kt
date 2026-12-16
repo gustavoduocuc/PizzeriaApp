@@ -66,7 +66,7 @@ class OrderListViewModel(
 
     /** Asigna el repartidor [personId] al pedido, o el que corresponda si es null. */
     fun onAssign(orderId: Int, personId: Long?) {
-        viewModelScope.launch {
+        launchSafely(messages) {
             val id = personId ?: delivery?.deliveryPeople?.first()?.let(::bestCourier)?.id
             val result = if (id == null) OperationResult.Failure("No hay repartidores disponibles") else
                 repository.assign(orderId, id)
@@ -88,8 +88,8 @@ class OrderListViewModel(
     fun onGroupedToggled() = change { copy(grouped = !grouped) }
 
     fun onDelete(orderId: Int) {
-        viewModelScope.launch {
-            val role = sessions?.current()?.role ?: return@launch
+        launchSafely(messages) {
+            val role = sessions?.current()?.role ?: return@launchSafely
             when (val result = repository.delete(orderId, role)) {
                 is OperationResult.Success -> deleted.value = result.value
                 is OperationResult.Failure -> messages.show(UiMessage.Failure(result.message))
@@ -100,7 +100,7 @@ class OrderListViewModel(
     fun onUndoDelete() {
         val removed = deleted.value ?: return
         deleted.value = null
-        viewModelScope.launch {
+        launchSafely(messages) {
             val result = repository.restore(removed)
             if (result is OperationResult.Failure) messages.show(UiMessage.Failure(result.message))
         }

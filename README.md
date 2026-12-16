@@ -78,6 +78,28 @@ flowchart LR
   MP & H --> D[Detalle del pedido]
 ```
 
+## Experiencia de usuario
+
+| Layout | Dónde |
+|---|---|
+| `Column`, `Row`, `Box` | Formularios, tarjetas y superposición del progreso |
+| `LazyColumn` | Pedidos, clientes, actividad, avisos |
+| `LazyVerticalGrid` | Productos |
+| `FlowRow` | Chips de filtros |
+| `Scaffold` | Armazón de cada pantalla |
+| `ConstraintLayout` | Encabezado del detalle del pedido |
+
+| Animación | Dónde y por qué |
+|---|---|
+| Fade de contenido y entre pantallas | Cambios sin saltos |
+| `Crossfade` | Pasos de recuperación |
+| `AnimatedContent` | Cambio de estado del pedido |
+| `animateItem` | Filtrar, ordenar y eliminar en listas |
+| `animateContentSize` y `animateFloatAsState` | Tarjetas y avance del ETA |
+| Sacudida | Error al ingresar |
+
+Todas duran menos de 400 ms y respetan la escala de animación del sistema (en 0 son instantáneas). La app usa la paleta de la marca, sin color dinámico. Errores: [`docs/manejo-de-errores.md`](docs/manejo-de-errores.md). Rendimiento: [`docs/rendimiento.md`](docs/rendimiento.md).
+
 ## 1. Requisitos
 
 | Requisito | Versión usada |

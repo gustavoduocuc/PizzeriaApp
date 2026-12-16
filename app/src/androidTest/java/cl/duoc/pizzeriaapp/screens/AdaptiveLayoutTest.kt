@@ -1,5 +1,22 @@
 package cl.duoc.pizzeriaapp.screens
 
+import androidx.compose.ui.test.hasText
+import cl.duoc.pizzeriaapp.ui.view.activity.ActivityScreen
+import cl.duoc.pizzeriaapp.ui.view.activity.ActivityActions
+import cl.duoc.pizzeriaapp.ui.viewmodel.ActivityUiState
+import cl.duoc.pizzeriaapp.ui.view.notifications.NotificationsScreen
+import cl.duoc.pizzeriaapp.ui.viewmodel.NotificationsUiState
+import cl.duoc.pizzeriaapp.ui.view.promotions.PromotionsScreen
+import cl.duoc.pizzeriaapp.ui.viewmodel.PromotionsUiState
+import cl.duoc.pizzeriaapp.ui.view.portal.PortalScreen
+import cl.duoc.pizzeriaapp.ui.view.portal.PortalActions
+import cl.duoc.pizzeriaapp.ui.viewmodel.PortalUiState
+import cl.duoc.pizzeriaapp.ui.components.LoadError
+import cl.duoc.pizzeriaapp.ui.components.RETRY_BUTTON_TAG
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
@@ -140,6 +157,49 @@ class AdaptiveLayoutTest {
         composeRule.onNodeWithText("Valentina").assertIsDisplayed()
         composeRule.onNodeWithTag(confirmDeliveryTag(3)).performScrollTo().assertIsDisplayed()
         assertNoTextOverflow()
+    }
+
+    private fun checkNewScreen(size: DpSize, dark: Boolean, text: String, content: @Composable () -> Unit) {
+        show(size, dark, content)
+        composeRule.onAllNodes(hasText(text, substring = true)).onFirst().assertExists()
+        assertNoTextOverflow()
+    }
+
+    private fun checkActivity(size: DpSize, dark: Boolean = false) {
+        show(size, dark) { ActivityScreen(ActivityUiState(), ActivityActions()) }
+        composeRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("No hay actividad", substring = true))
+        assertNoTextOverflow()
+    }
+
+    private fun checkNotifications(size: DpSize, dark: Boolean = false) = checkNewScreen(size, dark, "Sin leer") {
+        NotificationsScreen(NotificationsUiState(), {}, {}, {}, { _, _ -> })
+    }
+
+    private fun checkPromotions(size: DpSize, dark: Boolean = false) =
+        checkNewScreen(size, dark, "promociones") { PromotionsScreen(PromotionsUiState(), {}, {}, {}, {}) }
+
+    private fun checkPortal(size: DpSize, dark: Boolean = false) = checkNewScreen(size, dark, "Mis pedidos") {
+        PortalScreen(PortalUiState(), 0, emptyMap(), PortalActions(), remember { SnackbarHostState() })
+    }
+
+    @Test
+    fun pantallasNuevasCompactas() = checkActivity(compact)
+
+    @Test
+    fun avisosEnHorizontal() = checkNotifications(compactLandscape)
+
+    @Test
+    fun promocionesExpandidas() = checkPromotions(expanded)
+
+    @Test
+    fun portalEnModoOscuro() = checkPortal(compact, dark = true)
+
+    @Test
+    fun errorDeCargaPermiteReintentar() {
+        var retries = 0
+        show(compact) { LoadError("No se pudo acceder a los datos", { retries++ }) }
+        composeRule.onNodeWithTag(RETRY_BUTTON_TAG).performClick()
+        assertEquals(1, retries)
     }
 
     @Test

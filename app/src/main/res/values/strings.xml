@@ -20,4 +20,5 @@
     <string name="portal_title">Mi portal</string>
     <string name="sign_out">Cerrar sesión</string>
     <string name="activity_export_subject">Actividad de la pizzería</string>
+    <string name="crash_recovered">La app se cerró inesperadamente. El problema quedó registrado.</string>
 </resources>

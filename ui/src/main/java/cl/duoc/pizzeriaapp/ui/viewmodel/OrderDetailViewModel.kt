@@ -64,7 +64,7 @@ class OrderDetailViewModel(
     init {
         // La carga es idempotente: si otra pantalla ya la pidió, esta espera a que termine. El progreso global
         // lo muestra el armazón de la pantalla.
-        viewModelScope.launch {
+        launchSafely(messages) {
             try {
                 initializer.loadInitialData()
             } catch (e: CancellationException) {
