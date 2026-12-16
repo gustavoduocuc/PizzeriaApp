@@ -11,6 +11,9 @@ import android.view.WindowManager
  */
 fun Activity.secureWindow() {
     val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-    val allowed = debuggable && Settings.Global.getInt(contentResolver, "pizzeria_allow_screenshots", 0) == 1
-    if (!allowed) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    val setting = Settings.Global.getInt(contentResolver, "pizzeria_allow_screenshots", 0)
+    if (!screenshotsAllowed(debuggable, setting)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 }
+
+/** En release la respuesta es siempre false, valga lo que valga el ajuste del dispositivo. */
+internal fun screenshotsAllowed(debuggable: Boolean, setting: Int): Boolean = debuggable && setting == 1

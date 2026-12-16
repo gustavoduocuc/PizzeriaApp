@@ -28,6 +28,17 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 scripts/demo-reset.sh                          # reinstala, borra datos y activa los tiempos de demostración
 ```
 
+### Grabar la demostración en video
+
+Las pantallas con contraseñas (ingreso, recuperación y cambio) usan `FLAG_SECURE`: en una grabación salen en negro. En el build release esto no se puede desactivar. Si el video debe mostrarlas, grábalo con el build debug:
+
+```bash
+./gradlew installDebug                         # si ya está el release instalado, desinstálalo antes (cambia la firma)
+adb shell settings put global pizzeria_allow_screenshots 1
+adb shell am force-stop cl.duoc.pizzeriaapp    # el ajuste se lee al abrir la pantalla
+adb shell settings delete global pizzeria_allow_screenshots   # al terminar
+```
+
 La firma se lee de `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), que no se versiona. Sin ese archivo el release sale sin firmar.
 
 ## Arquitectura
@@ -172,5 +183,5 @@ Prueba de estrés: [`monkey.txt`](docs/evidencias/v2/monkey.txt).
 - No hay servidor: los datos viven en el dispositivo y las cuentas de cliente vienen de los datos de ejemplo.
 - Sin rol de repartidor ni gestión de usuarios: el administrador coordina las entregas.
 - El descuento de una promoción es informativo y no modifica el total del pedido.
-- Si la base de datos no se puede abrir (disco dañado o sin permisos), la app se cierra.
+- Si la base de datos no se puede abrir al arrancar, solo se puede reintentar o restablecer los datos (no hay copia de seguridad).
 - Sin Baseline Profile ni Macrobenchmark; los filtros se resuelven en memoria.
