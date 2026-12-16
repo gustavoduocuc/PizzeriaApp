@@ -33,6 +33,7 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+/** Tema de la app, con la paleta de la marca. */
 @Composable
 fun PizzeriaAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

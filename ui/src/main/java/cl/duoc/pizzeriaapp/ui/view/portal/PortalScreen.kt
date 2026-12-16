@@ -69,6 +69,7 @@ import cl.duoc.pizzeriaapp.ui.viewmodel.PortalUiState
 import cl.duoc.pizzeriaapp.utils.format.formatAmount
 import java.time.format.DateTimeFormatter
 
+/** Secciones del portal del cliente. */
 enum class PortalTab(val label: String, val icon: ImageVector) {
     ORDERS("Mis pedidos", Icons.AutoMirrored.Filled.ReceiptLong),
     HISTORY("Historial", Icons.Filled.History),
@@ -76,9 +77,11 @@ enum class PortalTab(val label: String, val icon: ImageVector) {
     PROFILE("Perfil", Icons.Filled.Person)
 }
 
+/** Etiqueta de prueba del elemento. */
 fun portalTabTag(tab: PortalTab) = "portal_tab_${tab.name}"
 const val PORTAL_SAVE_TAG = "portal_save"
 
+/** Acciones que dispara el portal. */
 data class PortalActions(
     val onStatus: (OrderStatus) -> Unit = {},
     val onDates: (DateFilter) -> Unit = {},
@@ -92,6 +95,7 @@ data class PortalActions(
     val onSignOut: () -> Unit = {}
 )
 
+/** Portal del cliente. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PortalScreen(

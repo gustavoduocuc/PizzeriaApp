@@ -125,6 +125,7 @@ private fun lockCountdown(untilMillis: Long, onDone: () -> Unit): String {
     return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
+/** Formulario de inicio de sesión. */
 @Composable
 fun LoginScreen(
     state: LoginUiState,
@@ -211,6 +212,7 @@ private fun NewPasswordFields(
     )
 }
 
+/** Pasos de la recuperación de contraseña. */
 @Composable
 fun RecoveryScreen(
     state: RecoveryUiState,
@@ -275,6 +277,7 @@ fun RecoveryScreen(
     }
 }
 
+/** Formulario de cambio de contraseña. */
 @Composable
 fun ChangePasswordScreen(
     state: ChangePasswordUiState,

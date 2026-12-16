@@ -29,6 +29,7 @@ import java.time.LocalDate
 
 /** Etiquetas de pruebas de la tarjeta de un repartidor (por nombre) y de su botón de entrega (por pedido). */
 fun deliveryCardTag(name: String) = "delivery_card_$name"
+/** Etiqueta de prueba del elemento. */
 fun confirmDeliveryTag(orderId: Int) = "confirm_delivery_$orderId"
 
 /**
@@ -55,7 +56,8 @@ fun DeliveryScreen(
         items(deliveryPeople, key = { it.name }) { person ->
             DeliveryCard(person, onConfirmDelivery, busy, onActiveChanged)
         }
-        if (panel != null) {
+        // El panel entra después de los repartidores: si apareciera antes, la lista quedaría anclada en él.
+        if (panel != null && deliveryPeople.isNotEmpty()) {
             item(key = "panel") { DeliveryPanelHeader(panel, onPanelStatus, onDemoTimes) }
             items(panel.deliveries, key = { "live_${it.order.id}" }) { LiveDeliveryCard(it, Modifier.animateItem()) }
         }

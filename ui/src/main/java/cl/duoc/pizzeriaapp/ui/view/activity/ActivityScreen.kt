@@ -46,7 +46,9 @@ import java.time.format.DateTimeFormatter
 
 const val ACTIVITY_FILTERS_TAG = "activity_filters"
 const val ACTIVITY_EXPORT_TAG = "activity_export"
+/** Etiqueta de prueba del elemento. */
 fun activityEventTag(id: Long) = "activity_event_$id"
+/** Etiqueta de prueba del elemento. */
 fun resolveEventTag(id: Long) = "resolve_event_$id"
 
 private val DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy")
@@ -88,6 +90,7 @@ private fun entityLabel(type: String) = when (type) {
     else -> type
 }
 
+/** Acciones que dispara el registro de actividad. */
 data class ActivityActions(
     val onQuery: (String) -> Unit = {},
     val onType: (EventType) -> Unit = {},

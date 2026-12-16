@@ -109,6 +109,7 @@ fun <T> SortMenu(
     }
 }
 
+/** Pide confirmación antes de eliminar. */
 @Composable
 fun ConfirmDeleteDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(

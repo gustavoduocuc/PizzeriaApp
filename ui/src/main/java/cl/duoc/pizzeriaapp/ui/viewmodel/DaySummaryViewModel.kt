@@ -14,6 +14,7 @@ import cl.duoc.pizzeriaapp.ui.container.appContainer
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 
+/** Cifras del día para la tarjeta "Hoy". */
 data class DaySummary(val orders: Int = 0, val deliveries: Int = 0, val openAlerts: Int = 0)
 
 /** Resumen del día para Inicio: pedidos de hoy, entregas de hoy y alertas sin resolver. */

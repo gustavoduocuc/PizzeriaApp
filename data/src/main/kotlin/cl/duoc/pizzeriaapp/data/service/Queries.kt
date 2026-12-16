@@ -9,6 +9,7 @@ import java.time.LocalDate
 /** Rango rápido de fechas de un listado. */
 enum class DateFilter(val label: String) { TODAY("Hoy"), WEEK("7 días"), ALL("Todo") }
 
+/** Criterios de orden de los pedidos. */
 enum class OrderSort(val label: String) { DATE("Fecha"), TOTAL("Total"), CUSTOMER("Cliente") }
 
 /** Criterios del listado de pedidos; los vacíos no filtran. */
@@ -47,8 +48,10 @@ fun filterOrders(orders: List<OrderSnapshot>, filter: OrderFilter, today: LocalD
     return matching.sortedWith(if (filter.ascending) comparator else comparator.reversed())
 }
 
+/** Criterios de orden de los clientes. */
 enum class CustomerSort(val label: String) { NAME("Nombre"), LAST_ORDER("Último pedido"), SPENT("Total gastado") }
 
+/** Filtros del listado de clientes. */
 data class CustomerFilter(
     val query: String = "",
     val onlyPromotions: Boolean = false,

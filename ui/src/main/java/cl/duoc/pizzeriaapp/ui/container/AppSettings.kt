@@ -13,6 +13,7 @@ interface AppSettings {
     fun setChannelEnabled(userId: Long, channel: NotificationChannelType, enabled: Boolean)
 }
 
+/** Ajustes en memoria, para pruebas y valores iniciales. */
 class InMemorySettings(override var demoTimes: Boolean = false) : AppSettings {
     private val disabled = mutableSetOf<Pair<Long, NotificationChannelType>>()
 

@@ -39,8 +39,10 @@ import java.time.LocalDate
 /** Pedido activo del cliente con su avance y sus hechos. [arriving] destaca el que está por llegar. */
 data class PortalOrder(val order: OrderSnapshot, val eta: Eta?, val arriving: Boolean, val timeline: List<ActivityEvent>)
 
+/** Promoción tal como la ve el cliente. */
 data class PortalPromotion(val promotion: Promotion, val productName: String?, val isNew: Boolean)
 
+/** Lo que muestra el portal del cliente. */
 data class PortalUiState(
     val customer: Customer? = null,
     val active: List<PortalOrder> = emptyList(),

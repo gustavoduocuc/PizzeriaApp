@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flow
 /** Una entrega del panel; [eta] es null mientras el pedido espera repartidor. */
 data class LiveDelivery(val order: OrderSnapshot, val eta: Eta?)
 
+/** Estado del panel de entregas en vivo. */
 data class DeliveryPanelUiState(
     val deliveries: List<LiveDelivery> = emptyList(),
     /** Estado por el que se filtra, o null para ver todos. */

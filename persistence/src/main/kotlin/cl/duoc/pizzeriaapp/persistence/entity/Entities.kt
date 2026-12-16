@@ -23,6 +23,7 @@ import java.time.LocalTime
 @Entity(
     tableName = "customers",
     indices = [Index("phone", unique = true), Index("email", unique = true)]
+/** Fila de un cliente. */
 )
 data class CustomerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -41,6 +42,7 @@ data class CustomerEntity(
 @Entity(
     tableName = "products",
     indices = [Index("nameKey", "category", unique = true)]
+/** Fila de un producto. */
 )
 data class ProductEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -82,6 +84,7 @@ data class DeliveryPersonEntity(
         ForeignKey(DeliveryPersonEntity::class, ["id"], ["deliveryPersonId"], onDelete = ForeignKey.SET_NULL)
     ],
     indices = [Index("email", unique = true), Index("customerId"), Index("deliveryPersonId")]
+/** Fila de una cuenta. */
 )
 data class UserEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -105,6 +108,7 @@ data class UserEntity(
         ForeignKey(DeliveryPersonEntity::class, ["id"], ["deliveryPersonId"], onDelete = ForeignKey.SET_NULL)
     ],
     indices = [Index("status"), Index("customerId"), Index("createdAt"), Index("deliveryPersonId")]
+/** Fila de un pedido. */
 )
 data class OrderEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -128,6 +132,7 @@ data class OrderEntity(
         ForeignKey(ProductEntity::class, ["id"], ["productId"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [Index("orderId"), Index("productId")]
+/** Línea de un pedido. */
 )
 data class OrderItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -145,6 +150,7 @@ data class OrderItemEntity(
     tableName = "events",
     foreignKeys = [ForeignKey(UserEntity::class, ["id"], ["actorUserId"], onDelete = ForeignKey.SET_NULL)],
     indices = [Index("timestamp"), Index("type"), Index("actorUserId")]
+/** Fila de un evento de actividad. */
 )
 data class EventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -163,6 +169,7 @@ data class EventEntity(
     tableName = "notifications",
     foreignKeys = [ForeignKey(UserEntity::class, ["id"], ["recipientUserId"], onDelete = ForeignKey.CASCADE)],
     indices = [Index("recipientUserId", "read")]
+/** Fila de un aviso. */
 )
 data class NotificationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -181,6 +188,7 @@ data class NotificationEntity(
     tableName = "promotions",
     foreignKeys = [ForeignKey(ProductEntity::class, ["id"], ["productId"], onDelete = ForeignKey.SET_NULL)],
     indices = [Index("productId")]
+/** Fila de una promoción. */
 )
 data class PromotionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
