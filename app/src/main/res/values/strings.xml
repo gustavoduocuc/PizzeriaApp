@@ -21,4 +21,13 @@
     <string name="sign_out">Cerrar sesión</string>
     <string name="activity_export_subject">Actividad de la pizzería</string>
     <string name="crash_recovered">La app se cerró inesperadamente. El problema quedó registrado.</string>
+    <string name="database_error_title">No se pudieron abrir los datos</string>
+    <string name="database_error_message">La base de datos no está disponible o está dañada. Puedes reintentar o restablecer los datos.</string>
+    <string name="database_error_again">Sigue sin poder abrirse.</string>
+    <string name="database_error_retry">Reintentar</string>
+    <string name="database_error_reset">Restablecer datos</string>
+    <string name="database_error_confirm_title">¿Restablecer datos?</string>
+    <string name="database_error_confirm_message">Se borrarán los pedidos, clientes y cambios guardados en este dispositivo, y se cargarán los datos iniciales.</string>
+    <string name="database_error_confirm">Borrar y restablecer</string>
+    <string name="database_error_cancel">Cancelar</string>
 </resources>

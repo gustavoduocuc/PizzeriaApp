@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import cl.duoc.pizzeriaapp.isDatabaseBroken
 import cl.duoc.pizzeriaapp.data.service.RuleSettings
 import cl.duoc.pizzeriaapp.ui.container.AppContainerProvider
 import kotlin.coroutines.cancellation.CancellationException
@@ -20,6 +21,7 @@ import java.util.concurrent.TimeUnit
 class RemindersWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
+        if (applicationContext.isDatabaseBroken) return Result.success()
         val container = (applicationContext as AppContainerProvider).container
         return try {
             container.dispatcher.dispatch(RuleSettings(container.settings.demoTimes))

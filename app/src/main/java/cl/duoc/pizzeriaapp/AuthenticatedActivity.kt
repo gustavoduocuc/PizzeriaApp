@@ -34,6 +34,7 @@ abstract class AuthenticatedActivity : ComponentActivity() {
 
     final override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (redirectIfDatabaseBroken()) return
         enableEdgeToEdge()
         if (sessions.isLoaded) {
             enter(savedInstanceState)

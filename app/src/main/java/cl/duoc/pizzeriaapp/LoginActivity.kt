@@ -20,6 +20,7 @@ class LoginActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (redirectIfDatabaseBroken()) return
         secureWindow()
         enableEdgeToEdge()
         val sessions = (application as AppContainerProvider).container.auth.sessions

@@ -16,6 +16,7 @@ import cl.duoc.pizzeriaapp.data.service.trackingSummaryText
 import cl.duoc.pizzeriaapp.notification.NotificationHelper
 import cl.duoc.pizzeriaapp.receiver.OrderEvents
 import cl.duoc.pizzeriaapp.ui.container.AppContainerProvider
+import cl.duoc.pizzeriaapp.isDatabaseBroken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,6 +54,10 @@ class OrderTrackingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         showPersistent(1)
+        if (isDatabaseBroken) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         intent?.let { start ->
             val orderId = start.getIntExtra(OrderEvents.EXTRA_ORDER_ID, -1)
             val previous = OrderEvents.statusExtra(start, OrderEvents.EXTRA_PREVIOUS_STATUS)

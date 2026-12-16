@@ -12,6 +12,7 @@ class RecoveryActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (redirectIfDatabaseBroken()) return
         secureWindow()
         enableEdgeToEdge()
         setContent { PizzeriaAppTheme { RecoveryRoute(onBackToLogin = ::finish) } }
