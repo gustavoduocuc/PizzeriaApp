@@ -2,6 +2,24 @@
 
 Mediciones con `scripts/measure.sh` en el emulador `Medium_Phone_API_37.0` (con otros dos emuladores abiertos). Un emulador varía mucho entre corridas: sirven para detectar cambios grandes, no diferencias de pocos milisegundos.
 
+**Todo se midió en emulador, no en un teléfono.** Las dos primeras comparaciones se hicieron con renderizado por software (SwiftShader); sirven para comparar entre sí, pero sus cuadros lentos no representan a la app.
+
+## Cuadros lentos al desplazar: la causa era el emulador
+
+El release mostraba cerca de 57 % de cuadros lentos. El emulador dibujaba con SwiftShader (por CPU, en un AVD de un núcleo) y la mayoría se marcaba como `Slow issue draw commands`. Con el mismo APK y el mismo AVD, reiniciado con `-gpu host` (Apple M5):
+
+| Release (`gfxinfo`) | SwiftShader | GPU del equipo, 2 corridas |
+|---|---|---|
+| Pedidos: tiempo por cuadro, percentil 50 / 90 / 95 | 22 / 48 / 48 ms | 16 / 17 / 17 ms y 16 / 16 / 16 ms |
+| Pedidos: cuadros lentos | 57,8 % | 3,5 % y 3,5 % |
+| Actividad: tiempo por cuadro, percentil 50 / 90 / 95 | 22 / 46 / 48 ms | 16 / 17 / 17 ms y 16 / 16 / 17 ms |
+| Actividad: cuadros lentos | 54,6 % | 4,3 % y 3,8 % |
+| GPU, percentil 50 | 14–15 ms | 13–15 ms |
+
+Los percentiles quedan en 16–17 ms, al nivel del presupuesto de un cuadro a 60 Hz (16,7 ms), y con GPU del equipo no hubo ningún `Slow UI thread`. No se cambió código de la app. Los percentiles 90 y 95 de GPU con SwiftShader (4950 ms) son el tope del histograma y no se consideran válidos.
+
+Para comprobar qué GPU usa el emulador: `adb shell dumpsys SurfaceFlinger | grep GLES`.
+
 ## Release frente a debug
 
 | Medida | Debug | Release |

@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - Baseline Profile (módulo `:baselineprofile` y `profileinstaller`) y comparación de release frente a debug en `docs/rendimiento.md`.
 - Instrucciones para grabar la demostración con el build debug; captura 24 con un error real.
 - Guardar una promoción dos veces seguidas ya no puede duplicarla.
+- `scripts/demo-reset.sh --debug` para grabar las pantallas de acceso; medición de cuadros con GPU por hardware en `docs/rendimiento.md`.
 - Guiones de humo y demostración, capturas y documentación reorganizada; versión 2.0.0.
 - Manejo central de errores, "Reintentar", recuperación ante cierres, estados vacíos, botón "Agregar" y release firmado.
 - Avisos automáticos con bandeja y preferencias, promociones publicables y portal del cliente.
