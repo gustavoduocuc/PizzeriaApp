@@ -61,7 +61,7 @@ fun createPreloadedOrders(
         listOf(menu[0], menu[0]), null, LocalDate.of(2026, 11, 5)
     )
     val ready = Order(
-        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Marta Silva", "+56 (955) 555-5555", null, "Calle Norte 25")),
+        OrderIdGenerator.nextId(), customerRegistry.register(Customer("Marta Silva", "+56 (955) 555-5555", "marta@mail.com", "Calle Norte 25")),
         listOf(menu[1]), "Sin cebolla", LocalDate.of(2026, 10, 20)
     )
     ready.changeStatus(OrderStatus.READY)

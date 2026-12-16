@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.persistence.mapping
 
+import cl.duoc.pizzeriaapp.data.model.withPrice
 import cl.duoc.pizzeriaapp.data.model.ActivityEvent
 import cl.duoc.pizzeriaapp.data.model.AppNotification
 import cl.duoc.pizzeriaapp.data.model.Beverage
@@ -102,7 +103,12 @@ fun Promotion.toEntity(): PromotionEntity =
  * (la cantidad de pizzas es la repetición del producto). El repartidor asignado queda en `deliveryPerson`.
  */
 fun OrderWithDetails.toDomain(): Order {
-    val products = items.sortedBy { it.item.id }.flatMap { line -> List(line.item.quantity) { line.product.toDomain() } }
+    // El precio es el que se cobró en la línea (tamaño y extras), no el actual del menú.
+    val products = items.sortedBy { it.item.id }.flatMap { line ->
+        val product = line.product.toDomain()
+        val charged = if (product.price == line.item.unitPrice) product else product.withPrice(line.item.unitPrice)
+        List(line.item.quantity) { charged }
+    }
     return Order(
         id = order.id.toInt(), customer = customer.toDomain(), products = products, notes = order.notes,
         date = order.date, initialStatus = order.status, deliveryType = order.deliveryType

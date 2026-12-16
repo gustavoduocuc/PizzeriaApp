@@ -162,6 +162,18 @@ interface OrderDao {
 
     @Query("DELETE FROM orders WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM order_items WHERE orderId = :orderId ORDER BY id")
+    suspend fun itemsOf(orderId: Long): List<OrderItemEntity>
+
+    @Query("SELECT * FROM order_items")
+    suspend fun allItems(): List<OrderItemEntity>
+
+    @Query("DELETE FROM order_items WHERE orderId = :orderId")
+    suspend fun deleteItems(orderId: Long)
+
+    @Query("SELECT COUNT(*) FROM orders WHERE customerId = :customerId AND status IN (:statuses)")
+    suspend fun countByCustomerWithStatus(customerId: Long, statuses: List<OrderStatus>): Int
 }
 
 @Dao

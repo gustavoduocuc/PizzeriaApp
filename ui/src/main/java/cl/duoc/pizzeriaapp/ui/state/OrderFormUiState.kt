@@ -8,13 +8,22 @@ import cl.duoc.pizzeriaapp.utils.validation.DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.QUANTITY_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.isValidQuantity
 import cl.duoc.pizzeriaapp.utils.validation.parseIsoDate
+import cl.duoc.pizzeriaapp.data.model.DeliveryType
+import cl.duoc.pizzeriaapp.data.model.PizzaSize
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** Campos con texto del formulario de pedido que se validan. */
 enum class OrderField { DATE, QUANTITY }
 
 /** Línea del carrito lista para mostrar: [subtotal] es el precio del producto por la cantidad. */
-data class CartLineUi(val product: Product, val quantity: Int, val subtotal: Double)
+data class CartLineUi(
+    val product: Product,
+    val quantity: Int,
+    val subtotal: Double,
+    val size: PizzaSize = PizzaSize.MEDIUM,
+    val extras: List<Product> = emptyList()
+)
 
 /**
  * Estado de la pantalla del formulario de pedido: cliente y producto elegidos (por índice en sus listas, que
@@ -31,12 +40,27 @@ data class OrderFormUiState(
     val touched: Set<OrderField> = emptySet(),
     val cart: Cart = Cart(),
     val totals: OrderTotals? = null,
-    val busy: Boolean = false
+    val busy: Boolean = false,
+    val size: PizzaSize = PizzaSize.MEDIUM,
+    /** Extras marcados para la próxima línea. */
+    val extras: Set<Product> = emptySet(),
+    val deliveryType: DeliveryType = DeliveryType.DELIVERY,
+    val address: String = "",
+    val instructions: String = "",
+    val preferredTime: String = "",
+    /** Pedido que se está editando, o null si el formulario crea uno nuevo. */
+    val editingId: Int? = null
 ) {
+
+    /** Hora preferida, o null si no se escribió o no tiene el formato HH:MM. */
+    val preferredTimeValue: LocalTime?
+        get() = preferredTime.trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+
+    val hasTimeError: Boolean get() = preferredTime.isNotBlank() && preferredTimeValue == null
 
     /** Líneas del carrito con su subtotal, en el orden en que se agregaron. */
     val cartLines: List<CartLineUi>
-        get() = cart.lines.map { CartLineUi(it.product, it.quantity, it.product.price * it.quantity) }
+        get() = cart.lines.map { CartLineUi(it.product, it.quantity, it.unitPrice * it.quantity, it.size, it.extras) }
 
     /** Porcentaje del IVA que se muestra en la vista previa de totales. */
     val taxPercent: Int get() = (TAX_RATE * 100).toInt()
@@ -66,5 +90,5 @@ data class OrderFormUiState(
     val canAddToCart: Boolean get() = productIndex != null && quantityValue != null
 
     /** Indica si se puede confirmar: hay cliente, fecha válida, el carrito no está vacío y nada en curso. */
-    val canConfirm: Boolean get() = customerIndex != null && dateValue != null && !cart.isEmpty && !busy
+    val canConfirm: Boolean get() = customerIndex != null && dateValue != null && !cart.isEmpty && !hasTimeError && !busy
 }

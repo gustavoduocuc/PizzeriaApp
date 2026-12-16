@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.view.orderdetail
 
+import cl.duoc.pizzeriaapp.ui.components.ProductImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,7 @@ private fun OrderDetailContent(order: OrderSnapshot, onShare: () -> Unit, onEmai
     ) {
         ElevatedCard(modifier = Modifier.fillMaxWidth().testTag(ORDER_DETAIL_TAG)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ProductImage(order.lines.firstOrNull()?.productName ?: order.products)
                 Text(stringResource(R.string.order_detail_title, order.id), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.order_detail_customer, order.customerName), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.order_detail_date, order.date.toString()), style = MaterialTheme.typography.bodyLarge)

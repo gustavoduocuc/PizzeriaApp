@@ -1,5 +1,27 @@
 package cl.duoc.pizzeriaapp.ui.view.customers
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import cl.duoc.pizzeriaapp.ui.components.ConfirmDeleteDialog
+import cl.duoc.pizzeriaapp.ui.components.SearchField
+import cl.duoc.pizzeriaapp.ui.components.FilterChipsRow
+import cl.duoc.pizzeriaapp.ui.components.SortMenu
+import cl.duoc.pizzeriaapp.data.service.CustomerSort
+import cl.duoc.pizzeriaapp.ui.viewmodel.CustomerListUiState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,8 +77,23 @@ fun CustomersScreen(
     modifier: Modifier = Modifier,
     section: ScreenSection = ScreenSection.TOP,
     onSectionShown: () -> Unit = {},
-    sectionRequestId: Int = 0
+    sectionRequestId: Int = 0,
+    list: CustomerListUiState = CustomerListUiState(customers = customers),
+    actions: CustomerListActions = CustomerListActions()
 ) {
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    list.customers.find { it.id == editingId }?.let { customer ->
+        EditCustomerDialog(customer, onSave = { editingId = null; actions.onSave(it) }, onDismiss = { editingId = null })
+    }
+    list.customers.find { it.id == deletingId }?.let { customer ->
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.delete_customer_title, customer.name),
+            text = stringResource(R.string.delete_customer_text),
+            onConfirm = { deletingId = null; actions.onDelete(customer) },
+            onDismiss = { deletingId = null }
+        )
+    }
     val listState = rememberLazyListState()
     ScrollToSectionEffect(listState, section, onSectionShown, sectionRequestId)
     LazyColumn(
@@ -76,8 +113,22 @@ fun CustomersScreen(
             )
         }
         item(key = "list_title") { BlockHeader(stringResource(R.string.customers_list_title)) }
-        itemsIndexed(customers, key = { index, customer -> "customer_${index}_${customer.name}" }) { _, customer ->
-            CustomerCard(customer)
+        item(key = "filters") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SearchField(list.filter.query, actions.onQuery, stringResource(R.string.search_customer))
+                val promotions = stringResource(R.string.filter_accepts_promotions)
+                val active = stringResource(R.string.filter_active_orders)
+                FilterChipsRow(
+                    listOf(true, false),
+                    { if (it) list.filter.onlyPromotions else list.filter.onlyActiveOrders },
+                    { if (it) promotions else active },
+                    { if (it) actions.onPromotions() else actions.onActiveOrders() }
+                )
+                SortMenu(CustomerSort.entries, list.filter.sort, { it.label }, actions.onSort)
+            }
+        }
+        itemsIndexed(list.customers, key = { index, customer -> "customer_${index}_${customer.name}" }) { _, customer ->
+            CustomerCard(customer, onEdit = { editingId = customer.id }, onDelete = { deletingId = customer.id })
         }
     }
 }
@@ -141,15 +192,68 @@ fun CustomerForm(
 
 /** Tarjeta de un cliente registrado: nombre, teléfono, correo y dirección. */
 @Composable
-fun CustomerCard(customer: Customer, modifier: Modifier = Modifier) {
+fun CustomerCard(customer: Customer, modifier: Modifier = Modifier, onEdit: () -> Unit = {}, onDelete: () -> Unit = {}) {
     ElevatedCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = customer.name, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = customer.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_named, customer.name)) }
+                IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.delete_named, customer.name)) }
+            }
             Text(text = customer.phone, style = MaterialTheme.typography.bodyMedium)
             Text(text = customer.email ?: stringResource(R.string.no_email), style = MaterialTheme.typography.bodyMedium)
             Text(text = customer.address, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** Acciones de la lista de clientes. */
+data class CustomerListActions(
+    val onQuery: (String) -> Unit = {},
+    val onPromotions: () -> Unit = {},
+    val onActiveOrders: () -> Unit = {},
+    val onSort: (CustomerSort) -> Unit = {},
+    val onSave: (Customer) -> Unit = {},
+    val onDelete: (Customer) -> Unit = {}
+)
+
+@Composable
+private fun EditCustomerDialog(customer: Customer, onSave: (Customer) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(customer.name) }
+    var phone by rememberSaveable { mutableStateOf(customer.phone) }
+    var address by rememberSaveable { mutableStateOf(customer.address) }
+    var email by rememberSaveable { mutableStateOf(customer.email.orEmpty()) }
+    var favorite by rememberSaveable { mutableStateOf(customer.preferences.favoritePizza.orEmpty()) }
+    var promotions by rememberSaveable { mutableStateOf(customer.preferences.acceptsPromotions) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_customer_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ValidatedTextField(name, { name = it }, stringResource(R.string.customer_name_label), error = null)
+                ValidatedTextField(phone, { phone = it }, stringResource(R.string.customer_phone_label), error = null)
+                ValidatedTextField(address, { address = it }, stringResource(R.string.customer_address_label), error = null)
+                ValidatedTextField(email, { email = it }, stringResource(R.string.customer_email_label), error = null)
+                ValidatedTextField(favorite, { favorite = it }, stringResource(R.string.favorite_pizza_label), error = null)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(promotions, { promotions = it })
+                    Text(stringResource(R.string.filter_accepts_promotions))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(
+                    Customer(
+                        name, phone, email.ifBlank { null }, address, customer.id,
+                        customer.preferences.copy(favoritePizza = favorite.ifBlank { null }, acceptsPromotions = promotions),
+                        customer.isActive
+                    )
+                )
+            }) { Text(stringResource(R.string.save_button)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_button)) } }
+    )
 }
 
 @Preview(showBackground = true)

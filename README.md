@@ -15,6 +15,17 @@ El código está en inglés; los comentarios, la documentación y los textos de 
 
 Acceso, sesiones y recuperación de contraseña: [`docs/seguridad.md`](docs/seguridad.md).
 
+## Gestión de datos
+
+| Entidad | Crear | Consultar | Modificar | Eliminar | Reglas |
+|---|---|---|---|---|---|
+| Pedidos | Cliente, tamaños, extras, cantidades y entrega | Búsqueda, filtros por estado y fecha, orden y agrupación | Solo En preparación; avance de estado | Con confirmación y "Deshacer" | Solo el administrador elimina; el precio cobrado no cambia si cambia el menú |
+| Clientes | Formulario de registro | Búsqueda, filtros y orden | Datos, pizza favorita y promociones | Con confirmación | No se elimina con pedidos activos; con historial queda inactivo |
+| Menú | Formulario | Pestañas por categoría | Nombre, precio y disponibilidad | Con confirmación | Un producto usado en pedidos queda no disponible |
+| Repartidores | Datos iniciales | Lista con su pedido | Activar o desactivar | No | No se desactiva mientras lleva un pedido |
+
+Cada alta, cambio y eliminación queda registrada como evento.
+
 ## 1. Requisitos
 
 | Requisito | Versión usada |

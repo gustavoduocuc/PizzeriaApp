@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import kotlinx.coroutines.launch
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.map
  * que lleva cada uno. Solo conecta repositorios, progreso y mensajes.
  */
 class DeliveryViewModel(
-    deliveryRepository: DeliveryRepository,
+    private val deliveryRepository: DeliveryRepository,
     private val orderRepository: OrderRepository,
     private val progress: ProgressTracker,
     private val messages: UserMessages
@@ -40,6 +41,13 @@ class DeliveryViewModel(
     fun onConfirmDeliveryClicked(orderId: Int) {
         progress.launch(viewModelScope, CONFIRMING_DELIVERY, { messages.show(it.toUiMessage()) }) {
             orderRepository.markDelivered(orderId).report(messages, { UiMessage.OrderDelivered(it.id) })
+        }
+    }
+
+    /** Activa o desactiva a un repartidor. */
+    fun onActiveChanged(id: Long, active: Boolean) {
+        viewModelScope.launch {
+            deliveryRepository.setActive(id, active).report(messages, { UiMessage.Done("Repartidor actualizado") })
         }
     }
 

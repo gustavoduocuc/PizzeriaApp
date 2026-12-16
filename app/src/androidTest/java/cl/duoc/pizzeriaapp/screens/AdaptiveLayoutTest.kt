@@ -1,5 +1,8 @@
 package cl.duoc.pizzeriaapp.screens
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.DarkMode
@@ -124,8 +127,10 @@ class AdaptiveLayoutTest {
 
     private fun checkOrders(size: DpSize) {
         showOrders(size)
+        composeRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag(orderAdvanceTag(8)))
         listOf(orderAdvanceTag(8), orderCancelTag(8), orderShareTag(8), EXPORT_ORDERS_TAG).forEach {
-            composeRule.onNodeWithTag(it).performScrollTo().assertIsDisplayed()
+            composeRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag(it))
+            composeRule.onNodeWithTag(it).assertIsDisplayed()
         }
         assertNoTextOverflow()
     }

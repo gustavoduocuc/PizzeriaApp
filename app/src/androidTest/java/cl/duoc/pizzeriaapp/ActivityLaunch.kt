@@ -1,5 +1,10 @@
 package cl.duoc.pizzeriaapp
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -47,4 +52,9 @@ object OpenScreens {
         scenarios.forEach { runCatching { it.close() } }
         scenarios.clear()
     }
+}
+
+/** Espera a que la lista cargue el elemento con [tag] y la desplaza hasta mostrarlo. */
+fun ComposeTestRule.scrollListTo(tag: String) = waitUntil(timeoutMillis = 15_000) {
+    runCatching { onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag(tag)) }.isSuccess
 }

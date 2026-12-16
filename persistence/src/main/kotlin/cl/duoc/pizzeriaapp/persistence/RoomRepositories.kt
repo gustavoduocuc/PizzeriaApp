@@ -33,11 +33,12 @@ object RoomRepositories {
         auth: AuthStores
     ): AppRepositories {
         val events = RoomActivityEventRepository(db)
+        val recorder = RepositoryEventRecorder(events, clock)
         return AppRepositories(
-            customers = RoomCustomerRepository(db, latency),
-            products = RoomProductRepository(db, latency),
-            orders = RoomOrderRepository(db, latency, clock, RepositoryEventRecorder(events, clock)),
-            delivery = RoomDeliveryRepository(db),
+            customers = RoomCustomerRepository(db, latency, recorder),
+            products = RoomProductRepository(db, latency, recorder),
+            orders = RoomOrderRepository(db, latency, clock, recorder),
+            delivery = RoomDeliveryRepository(db, recorder),
             initializer = RoomDataInitializer(db, latency, clock, hasher),
             users = RoomUserRepository(db),
             deliveryPeople = RoomDeliveryPersonRepository(db, latency),

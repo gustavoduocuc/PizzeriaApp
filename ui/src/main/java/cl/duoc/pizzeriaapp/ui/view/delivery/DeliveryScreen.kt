@@ -1,5 +1,8 @@
 package cl.duoc.pizzeriaapp.ui.view.delivery
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +40,8 @@ fun DeliveryScreen(
     deliveryPeople: List<DeliveryStatus>,
     onConfirmDelivery: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    onActiveChanged: (id: Long, active: Boolean) -> Unit = { _, _ -> }
 ) {
     LazyColumn(
         modifier = modifier,
@@ -45,13 +49,18 @@ fun DeliveryScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(deliveryPeople, key = { it.name }) { person ->
-            DeliveryCard(person, onConfirmDelivery, busy)
+            DeliveryCard(person, onConfirmDelivery, busy, onActiveChanged)
         }
     }
 }
 
 @Composable
-private fun DeliveryCard(person: DeliveryStatus, onConfirmDelivery: (Int) -> Unit, busy: Boolean) {
+private fun DeliveryCard(
+    person: DeliveryStatus,
+    onConfirmDelivery: (Int) -> Unit,
+    busy: Boolean,
+    onActiveChanged: (Long, Boolean) -> Unit
+) {
     ElevatedCard(modifier = Modifier.fillMaxWidth().testTag(deliveryCardTag(person.name))) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(person.name, style = MaterialTheme.typography.titleMedium)
@@ -60,6 +69,10 @@ private fun DeliveryCard(person: DeliveryStatus, onConfirmDelivery: (Int) -> Uni
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(stringResource(R.string.delivery_distance, person.distanceKm.toString()), style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Switch(person.isActive, { onActiveChanged(person.id, it) })
+                Text(stringResource(if (person.isActive) R.string.person_active else R.string.person_inactive))
+            }
             val order = person.order
             if (order == null) {
                 Text(stringResource(R.string.delivery_no_order), style = MaterialTheme.typography.bodyMedium)
