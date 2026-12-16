@@ -58,12 +58,6 @@ small-phone-vertical F OK los 4 botones de Inicio son alcanzables
 small-phone-vertical F OK Pedidos: las tarjetas con sus botones son alcanzables
 small-phone-vertical F OK Repartidores: «Confirmar entrega» es alcanzable
 small-phone-vertical G OK Inicio con el modo oscuro activo (se alcanza el resumen)
-small-phone-horizontal A OK Pedidos abre su pantalla
-small-phone-horizontal A OK Atrás regresa a Inicio
-small-phone-horizontal A OK Clientes abre su pantalla
-small-phone-horizontal A OK Productos abre su pantalla
-small-phone-horizontal A OK Repartidores abre su pantalla
-small-phone-horizontal A OK la flecha atrás regresa a Inicio
 small-phone-horizontal B OK «Compartir» abre el selector del sistema
 small-phone-horizontal B OK «Enviar por correo» abre una app de correo (el foco sale de la app)
 small-phone-horizontal C OK /1 muestra el detalle del pedido 1
@@ -74,7 +68,13 @@ small-phone-horizontal D OK el servicio corre en primer plano
 small-phone-horizontal D OK 20 s después llega «Tu pedido #2 llegó»
 small-phone-horizontal D OK el servicio se detiene
 small-phone-horizontal E OK aparece el selector con el CSV
+small-phone-horizontal G OK Inicio con el modo oscuro activo (se alcanza el resumen)
+small-phone-horizontal A OK Pedidos abre su pantalla
+small-phone-horizontal A OK Atrás regresa a Inicio
+small-phone-horizontal A OK Clientes abre su pantalla
+small-phone-horizontal A OK Productos abre su pantalla
+small-phone-horizontal A OK Repartidores abre su pantalla
+small-phone-horizontal A OK la flecha atrás regresa a Inicio
 small-phone-horizontal F OK los 4 botones de Inicio son alcanzables
 small-phone-horizontal F OK Pedidos: las tarjetas con sus botones son alcanzables
 small-phone-horizontal F OK Repartidores: «Confirmar entrega» es alcanzable
-small-phone-horizontal G OK Inicio con el modo oscuro activo (se alcanza el resumen)
