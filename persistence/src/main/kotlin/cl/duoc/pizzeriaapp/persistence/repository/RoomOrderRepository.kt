@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.persistence.repository
 
+import cl.duoc.pizzeriaapp.persistence.entity.MetaEntity
 import kotlinx.coroutines.flow.combine
 import cl.duoc.pizzeriaapp.data.repository.DeletedOrder
 import cl.duoc.pizzeriaapp.data.repository.OrderDraft
@@ -66,9 +67,10 @@ internal class RoomOrderRepository(
     private val personDao = db.deliveryPersonDao()
 
     override val orders: Flow<List<OrderSnapshot>> =
-        combine(orderDao.observeWithDetails(), productDao.observeAll()) { rows, catalog ->
+        combine(orderDao.observeWithDetails(), productDao.observeAll(), db.metaDao().observeByPrefix(DISPATCH_KEY)) { rows, catalog, marks ->
             val byId = catalog.associateBy { it.id }
-            rows.map { it.toSnapshot(byId) }
+            val dispatched = marks.associate { it.key to it.value.toLong() }
+            rows.map { it.toSnapshot(byId).copy(dispatchedAtMillis = dispatched["$DISPATCH_KEY${it.order.id}"]) }
         }
 
     override suspend fun create(
@@ -133,6 +135,7 @@ internal class RoomOrderRepository(
                         val assigned = checkNotNull(assignNearestDeliveryPerson(people)) { NO_DELIVERY_PERSON_MESSAGE }
                         personDao.setAvailable(assigned.id, false)
                         orderDao.update(details.order.copy(deliveryPersonId = assigned.id))
+                        markDispatched(orderId.toLong())
                         OrderStatus.ON_THE_WAY
                     } else {
                         OrderTransitions.nextStatus(order.status, order.deliveryType)!!
@@ -153,6 +156,34 @@ internal class RoomOrderRepository(
         }
         return result
     }
+
+    override suspend fun assign(orderId: Int, deliveryPersonId: Long): OperationResult<OrderSnapshot> {
+        delay(latency.write)
+        var courier = ""
+        val result = runDb(ORDER_NOT_FOUND_MESSAGE) {
+            db.withTransaction {
+                val order = findDetails(orderId).order
+                check(order.status == OrderStatus.READY && order.deliveryType == DeliveryType.DELIVERY) {
+                    "Solo se asigna un pedido Listo con entrega a domicilio"
+                }
+                val person = personDao.getAll().find { it.id == deliveryPersonId && it.active && it.available }
+                checkNotNull(person) { NO_DELIVERY_PERSON_MESSAGE }
+                courier = person.name
+                personDao.setAvailable(person.id, false)
+                orderDao.update(order.copy(deliveryPersonId = person.id))
+                markDispatched(order.id)
+                setStatus(order.id, OrderStatus.ON_THE_WAY)
+                loadSnapshot(order.id)
+            }
+        }
+        if (result is OperationResult.Success) {
+            record(EventType.ORDER_STATUS_CHANGED, "Pedido #$orderId en camino con $courier", orderId)
+        }
+        return result
+    }
+
+    private suspend fun markDispatched(orderId: Long) =
+        db.metaDao().put(MetaEntity("$DISPATCH_KEY$orderId", clock.nowMillis().toString()))
 
     override suspend fun cancel(orderId: Int): OperationResult<OrderSnapshot> =
         finish(orderId, OrderStatus.CANCELLED, EventType.ORDER_CANCELLED, "Pedido #$orderId cancelado")
@@ -341,5 +372,6 @@ internal class RoomOrderRepository(
 
     private companion object {
         const val ORDER_ENTITY = "order"
+        const val DISPATCH_KEY = "dispatch_"
     }
 }

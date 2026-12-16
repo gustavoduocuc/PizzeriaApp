@@ -33,7 +33,7 @@ object RoomRepositories {
         auth: AuthStores
     ): AppRepositories {
         val events = RoomActivityEventRepository(db)
-        val recorder = RepositoryEventRecorder(events, clock)
+        val recorder = RepositoryEventRecorder(events, clock) { auth.read()?.userId }
         return AppRepositories(
             customers = RoomCustomerRepository(db, latency, recorder),
             products = RoomProductRepository(db, latency, recorder),

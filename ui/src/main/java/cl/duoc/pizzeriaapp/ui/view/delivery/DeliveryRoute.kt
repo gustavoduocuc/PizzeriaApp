@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.view.delivery
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.DeliveryPanelUiState
+import cl.duoc.pizzeriaapp.ui.viewmodel.DeliveryPanelViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -20,8 +22,10 @@ fun DeliveryRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DeliveryViewModel = viewModel(factory = DeliveryViewModel.Factory),
-    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory)
+    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory),
+    panelViewModel: DeliveryPanelViewModel = viewModel(factory = DeliveryPanelViewModel.Factory)
 ) {
+    val panel by panelViewModel.state.observeAsState(DeliveryPanelUiState())
     val people by viewModel.deliveryPeople.observeAsState(emptyList())
     val busy by viewModel.busy.observeAsState(false)
     PizzeriaScreenScaffold(
@@ -32,6 +36,7 @@ fun DeliveryRoute(
         modifier = modifier,
         shell = shell
     ) {
-        DeliveryScreen(people, onConfirmDelivery = viewModel::onConfirmDeliveryClicked, busy = busy, onActiveChanged = viewModel::onActiveChanged)
+        DeliveryScreen(people, onConfirmDelivery = viewModel::onConfirmDeliveryClicked, busy = busy, onActiveChanged = viewModel::onActiveChanged,
+            panel = panel, onPanelStatus = panelViewModel::onStatusSelected, onDemoTimes = panelViewModel::onDemoTimesChanged)
     }
 }

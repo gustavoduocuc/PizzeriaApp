@@ -51,6 +51,9 @@ interface OrderRepository {
 
     /** Vuelve a crear, con el mismo id, un pedido eliminado con [delete]. */
     suspend fun restore(deleted: DeletedOrder): OperationResult<OrderSnapshot> = unsupported()
+
+    /** Asigna un repartidor disponible a un pedido Listo con entrega a domicilio; queda En camino. */
+    suspend fun assign(orderId: Int, deliveryPersonId: Long): OperationResult<OrderSnapshot> = unsupported()
 }
 
 private fun unsupported() = OperationResult.Failure("Operación no disponible")

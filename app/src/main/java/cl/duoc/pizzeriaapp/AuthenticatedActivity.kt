@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -66,7 +67,10 @@ abstract class AuthenticatedActivity : ComponentActivity() {
     protected fun setAppContent(content: @Composable () -> Unit) {
         val account = AccountActions(
             onChangePassword = { startActivity(AppIntents.changePassword(this)) },
-            onSignOut = ::signOut
+            onSignOut = ::signOut,
+            onActivity = if (sessions.cached?.role == Role.ADMIN) {
+                { startActivity(Intent(this, ActivityLogActivity::class.java)) }
+            } else null
         )
         setContent { PizzeriaAppTheme { CompositionLocalProvider(LocalAccountActions provides account) { content() } } }
     }

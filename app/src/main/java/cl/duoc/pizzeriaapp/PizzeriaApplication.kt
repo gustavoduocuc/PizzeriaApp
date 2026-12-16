@@ -44,15 +44,21 @@ class PizzeriaApplication : Application(), AppContainerProvider {
     /** Sesión y códigos de recuperación en DataStore. */
     private val authStores: AuthStores by lazy { AuthStores(this) }
 
+    private val settings: PreferenceSettings by lazy { PreferenceSettings(this) }
+
     // Perezoso: necesita el contexto de la aplicación, que no existe al construir la clase.
     override val container: AppContainer by lazy {
         AppContainer(RepositoriesFactory { latency, reset ->
             if (reset) runBlocking(Dispatchers.IO) {
                 database.wipe()
                 authStores.wipe()
+                settings.clear()
             }
             RoomRepositories.create(database, latency, auth = authStores)
-        }).also { it.recoveryCodeSender = NotificationRecoveryCodeSender(this) }
+        }).also {
+            it.recoveryCodeSender = NotificationRecoveryCodeSender(this)
+            it.settings = settings
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

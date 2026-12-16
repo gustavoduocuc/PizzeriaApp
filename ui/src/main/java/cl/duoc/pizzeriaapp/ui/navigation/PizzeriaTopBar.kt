@@ -1,5 +1,6 @@
 package cl.duoc.pizzeriaapp.ui.navigation
 
+import androidx.compose.material.icons.filled.History
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -93,6 +94,13 @@ fun PizzeriaMenu(destination: AppDestination?, onOptionSelected: (MenuOption) ->
             }
             if (account != null) {
                 HorizontalDivider()
+                account.onActivity?.let { open ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.screen_activity)) },
+                        onClick = { expanded = false; open() },
+                        leadingIcon = { Icon(Icons.Filled.History, contentDescription = null) }
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_change_password)) },
                     onClick = { expanded = false; account.onChangePassword() },

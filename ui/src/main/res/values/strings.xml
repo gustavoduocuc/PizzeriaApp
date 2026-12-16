@@ -210,4 +210,27 @@
     <string name="person_inactive">Inactivo</string>
     <string name="filters_button">Filtros</string>
     <string name="delivery_options_button">Opciones de entrega</string>
+
+    <!-- Entregas y actividad -->
+    <string name="assign_courier_button">Asignar repartidor</string>
+    <string name="auto_assign_button">Asignar automáticamente</string>
+    <string name="no_couriers">No hay repartidores disponibles.</string>
+    <string name="courier_option">%1$s · %2$d entregas activas · %3$s km</string>
+    <string name="live_deliveries_title">Entregas en vivo</string>
+    <string name="demo_times_label">Tiempos de demostración</string>
+    <string name="no_live_deliveries">No hay entregas pendientes.</string>
+    <string name="eta_remaining">Llega en %1$s</string>
+    <string name="eta_due">Debería haber llegado</string>
+    <string name="timeline_title">Línea de tiempo</string>
+    <string name="screen_activity">Actividad</string>
+    <string name="search_activity">Buscar en la actividad</string>
+    <string name="only_open_alerts">Solo alertas abiertas</string>
+    <string name="clear_filters">Limpiar filtros</string>
+    <string name="export_button">Exportar</string>
+    <string name="no_events">No hay actividad que mostrar.</string>
+    <string name="resolve_button">Marcar como resuelta</string>
+    <string name="resolved_label">Resuelta</string>
+    <string name="today_title">Hoy</string>
+    <string name="today_summary">Pedidos: %1$d · Entregas: %2$d · Alertas abiertas: %3$d</string>
+    <string name="view_activity_button">Ver actividad</string>
 </resources>

@@ -232,6 +232,9 @@ interface PromotionDao {
 
 @Dao
 interface MetaDao {
+    @Query("SELECT * FROM meta WHERE `key` LIKE :prefix || '%'")
+    fun observeByPrefix(prefix: String): Flow<List<MetaEntity>>
+
     @Query("SELECT value FROM meta WHERE `key` = :key")
     suspend fun get(key: String): String?
 

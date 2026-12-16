@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.view.home
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.DaySummary
+import androidx.compose.material3.TextButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
@@ -75,7 +77,9 @@ fun HomeScreen(
     onRetry: () -> Unit = {},
     onNavigate: (AppDestination) -> Unit = {},
     animateEntrance: Boolean = false,
-    onEntranceStarted: () -> Unit = {}
+    onEntranceStarted: () -> Unit = {},
+    daySummary: DaySummary? = null,
+    onActivity: (() -> Unit)? = null
 ) {
     val card = rememberDelayedCard(state.card)
     // Patrón para animar en la primera composición: el estado empieza en false y su destino es true.
@@ -98,6 +102,7 @@ fun HomeScreen(
         item(key = "summary") {
             EntranceBlock(entranceStates, index = 1) {
                 SummaryCard(card, onRetry = onRetry)
+                if (daySummary != null && onActivity != null) DaySummaryCard(daySummary, onActivity)
             }
         }
         item(key = "recent_orders") {
@@ -278,5 +283,17 @@ fun HomeScreenErrorPreview() {
 fun HomeScreenLoadingPreview() {
     MaterialTheme {
         HomeScreen(HomeUiState(SummaryCardState.Loading(LoadingOperation.LOADING_DATA)))
+    }
+}
+
+/** Cifras del día y acceso al registro de actividad. */
+@Composable
+private fun DaySummaryCard(summary: DaySummary, onActivity: () -> Unit) {
+    ElevatedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.today_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.today_summary, summary.orders, summary.deliveries, summary.openAlerts))
+            TextButton(onClick = onActivity) { Text(stringResource(R.string.view_activity_button)) }
+        }
     }
 }
