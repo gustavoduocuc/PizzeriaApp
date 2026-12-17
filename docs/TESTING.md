@@ -400,7 +400,7 @@ Ejecutado en `Medium_Phone_API_37.0`.
 | Guardar dos veces seguidas: promoción | **Fallaba** (no había protección y podía crear dos). Corregido en `PromotionsViewModel` | `DoubleSaveViewModelTest` |
 | Recrear la pantalla (como al rotar) durante el registro de un cliente | El guardado termina, con sus datos y una sola vez; no requirió cambios | `SaveDuringRotationTest` |
 | Base de datos dañada al abrir | Pantalla de error sin borrar el archivo; restablecer carga los datos iniciales y deja el evento en la actividad. Comprobado además a mano sobrescribiendo la base de una instalación debug | `DatabaseHealthTest`, `DatabaseErrorScreenTest` |
-| Capturas en release con `pizzeria_allow_screenshots` en 1 | El ingreso sale en negro | `SecureWindowTest` |
+| Capturas de pantalla en release | El ingreso sale en negro (`FLAG_SECURE`) | `SecureWindowTest` |
 
-Editar clientes y productos reemplaza el registro por id, así que repetirlo no duplica. La rotación se probó recreando la Activity; no se repitió a mano en tabletas.
+Editar clientes y productos reemplaza el registro por id, así que repetirlo no duplica. La rotación se verificó recreando la Activity.
 

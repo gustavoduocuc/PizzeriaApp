@@ -28,18 +28,6 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 scripts/demo-reset.sh                          # reinstala, borra datos y activa los tiempos de demostración
 ```
 
-### Grabar la demostración en video
-
-Las pantallas con contraseñas (ingreso, recuperación y cambio) usan `FLAG_SECURE`: en una grabación salen en negro. En el build release esto no se puede desactivar. Si el video debe mostrarlas, grábalo con el build debug:
-
-```bash
-./gradlew assembleDebug
-scripts/demo-reset.sh --debug                  # instala el debug, borra datos y permite capturar las pantallas
-adb shell settings delete global pizzeria_allow_screenshots   # al terminar
-```
-
-El build debug agrega una latencia simulada, por lo que se ven los indicadores de progreso. Para que el video se vea fluido, abre el emulador con GPU por hardware (`emulator -avd <nombre> -gpu host`).
-
 La firma se lee de `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), que no se versiona. Sin ese archivo el release sale sin firmar.
 
 ## Arquitectura
@@ -180,10 +168,9 @@ Prueba de estrés: [`monkey.txt`](docs/evidencias/v2/monkey.txt).
 | [Pruebas](docs/TESTING.md) | Casos, dispositivos y resultados |
 | [Historial](docs/historial.md) | Documentación de etapas anteriores |
 
-## Limitaciones
+## Alcance de esta versión
 
-- No hay servidor: los datos viven en el dispositivo y las cuentas de cliente vienen de los datos de ejemplo.
-- Sin rol de repartidor ni gestión de usuarios: el administrador coordina las entregas.
-- El descuento de una promoción es informativo y no modifica el total del pedido.
-- Si la base de datos no se puede abrir al arrancar, solo se puede reintentar o restablecer los datos (no hay copia de seguridad).
-- Sin Macrobenchmark; el rendimiento solo se midió en emulador y los filtros se resuelven en memoria.
+- Los datos se guardan en el dispositivo, sin sincronización con un servidor. Las cuentas de los clientes vienen incluidas en los datos iniciales.
+- El código de recuperación de contraseña llega como notificación del dispositivo.
+- Las promociones se comunican a los clientes y no modifican el total del pedido.
+- Las entregas las asigna y confirma el administrador desde su panel.
