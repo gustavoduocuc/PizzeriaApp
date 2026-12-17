@@ -19,7 +19,8 @@ import androidx.compose.ui.tooling.preview.Preview
 
 /**
  * Selector de una opción de [options] en un menú desplegable. [selectedIndex] es la opción elegida,
- * o null si no hay ninguna; [optionLabel] da el texto de cada opción.
+ * o null si no hay ninguna; [optionLabel] da el texto de cada opción. Con [optionContent] las opciones del menú se
+ * dibujan con ese contenido en lugar del texto.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,7 +30,8 @@ fun <T> OptionSelector(
     selectedIndex: Int?,
     optionLabel: (T) -> String,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    optionContent: (@Composable (T) -> Unit)? = null
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
@@ -45,7 +47,7 @@ fun <T> OptionSelector(
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(
-                    text = { Text(optionLabel(option)) },
+                    text = { if (optionContent != null) optionContent(option) else Text(optionLabel(option)) },
                     onClick = {
                         onSelect(index)
                         expanded = false

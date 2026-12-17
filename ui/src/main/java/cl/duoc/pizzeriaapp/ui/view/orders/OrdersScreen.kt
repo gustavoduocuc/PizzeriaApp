@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cl.duoc.pizzeriaapp.data.cart.Cart
@@ -397,7 +398,8 @@ fun OrderForm(
                 selectedIndex = state.productIndex,
                 optionLabel = { it.name },
                 onSelect = onProductSelected,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                optionContent = { product -> ProductOption(product, state.promotionPercentOf(product)) }
             )
             ValidatedTextField(
                 value = state.quantity,
@@ -409,6 +411,9 @@ fun OrderForm(
             )
         }
         FieldError(state.visibleError(OrderField.QUANTITY))
+        state.productIndex?.let { products.getOrNull(it) }?.let { selected ->
+            state.promotionPercentOf(selected)?.let { percent -> PromotionPrice(selected.price, percent) }
+        }
         if (state.productIndex?.let { products.getOrNull(it) }?.category == ProductCategory.PIZZA) {
             Text(stringResource(R.string.size_label), style = MaterialTheme.typography.titleSmall)
             FilterChipsRow(PizzaSize.entries, { it == state.size }, { it.label }, actions.onSize)
@@ -476,6 +481,36 @@ fun OrderForm(
     }
 }
 
+/** Etiqueta de pruebas de la fila de precios con promoción de un producto. */
+const val PROMOTION_PRICE_TAG = "promotion_price"
+
+/** Opción del selector de productos: el nombre y, si tiene promoción, su precio con descuento. */
+@Composable
+private fun ProductOption(product: Product, percent: Int?) {
+    Column {
+        Text(product.name)
+        if (percent != null) PromotionPrice(product.price, percent)
+    }
+}
+
+/** Precio original tachado, precio con descuento y la etiqueta "-X %". */
+@Composable
+fun PromotionPrice(price: Double, percent: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.testTag(PROMOTION_PRICE_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(formatAmount(price), style = MaterialTheme.typography.bodySmall, textDecoration = TextDecoration.LineThrough)
+        Text(formatAmount(price * (100 - percent) / 100.0), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.promotion_percent_label, percent),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
 /**
  * Líneas del carrito con su subtotal y el botón para quitarlas, o el aviso de carrito vacío.
  * Las líneas y el aviso aparecen y desaparecen con fade.
@@ -521,6 +556,9 @@ fun TotalsPreview(totals: OrderTotals, taxPercent: Int, modifier: Modifier = Mod
         Text(stringResource(R.string.totals_subtotal, formatAmount(totals.subtotal)))
         Text(stringResource(R.string.totals_quantity_discount, formatAmount(totals.quantityDiscount)))
         Text(stringResource(R.string.totals_promotion_discount, formatAmount(totals.promotionDiscount)))
+        if (totals.campaignDiscount > 0.0) {
+            Text(stringResource(R.string.totals_campaign_discount, formatAmount(totals.campaignDiscount)))
+        }
         Text(stringResource(R.string.totals_tax, taxPercent, formatAmount(totals.tax)))
         Text(
             text = stringResource(R.string.totals_total, formatAmount(totals.total)),

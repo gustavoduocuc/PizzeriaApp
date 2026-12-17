@@ -121,7 +121,9 @@ data class OrderEntity(
     val deliveryAddress: String? = null,
     val deliveryInstructions: String? = null,
     val preferredTime: LocalTime? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Descuento de promociones del administrador aplicado al crear el pedido; no se recalcula después. */
+    @ColumnInfo(defaultValue = "0") val promotionDiscount: Double = 0.0
 )
 
 /** Línea de un pedido. Un producto no se puede borrar mientras algún pedido lo use (RESTRICT). */

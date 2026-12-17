@@ -42,6 +42,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -205,7 +206,14 @@ fun CustomerForm(
     }
 }
 
-/** Tarjeta de un cliente registrado: nombre, teléfono, correo y dirección. */
+/**
+ * Tarjeta de un cliente registrado: nombre, teléfono, correo y dirección.
+ *
+ * No se puede omitir al recomponer: `data.**` se declara estable en `compose-stability.conf`, así que Compose
+ * compara [customer] con `equals`, que solo mira nombre y correo; sin esta marca, editar el teléfono o la
+ * dirección dejaba la tarjeta con los datos viejos.
+ */
+@NonSkippableComposable
 @Composable
 fun CustomerCard(customer: Customer, modifier: Modifier = Modifier, onEdit: () -> Unit = {}, onDelete: () -> Unit = {}) {
     ElevatedCard(modifier = modifier.fillMaxWidth()) {

@@ -229,6 +229,9 @@ interface PromotionDao {
     @Query("SELECT * FROM promotions ORDER BY id")
     fun observeAll(): Flow<List<PromotionEntity>>
 
+    @Query("SELECT * FROM promotions ORDER BY id")
+    suspend fun getAll(): List<PromotionEntity>
+
     @Query("SELECT * FROM promotions WHERE id = :id")
     suspend fun findById(id: Long): PromotionEntity?
 

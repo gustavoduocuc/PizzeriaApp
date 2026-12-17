@@ -23,7 +23,12 @@ class Order(
     /** Estado con el que nace el pedido; solo difiere de En preparación al reconstruirlo desde la base de datos. */
     initialStatus: OrderStatus = OrderStatus.IN_PREPARATION,
     /** Forma de entrega: define las transiciones permitidas (el retiro no pasa por En camino). */
-    val deliveryType: DeliveryType = DeliveryType.DELIVERY
+    val deliveryType: DeliveryType = DeliveryType.DELIVERY,
+    /**
+     * Descuento de promociones del administrador aplicado al crear el pedido. Se guarda con el pedido: cambiar o
+     * vencer una promoción después no lo recalcula.
+     */
+    val campaignDiscount: Double = 0.0
 ) {
     /** Estado actual; solo se modifica con [changeStatus]. */
     var status: OrderStatus = initialStatus
@@ -32,7 +37,7 @@ class Order(
     /** Repartidor asignado, o null si aún no tiene. */
     var deliveryPerson: DeliveryPerson? = null
 
-    private fun totals(): OrderTotals = calculateOrderTotals(products, date)
+    private fun totals(): OrderTotals = calculateOrderTotals(products, date, campaignDiscount)
 
     /** Suma de los precios de todos los productos del pedido. */
     fun calculateSubtotal(): Double = products.sumOf { it.price }
@@ -42,6 +47,9 @@ class Order(
 
     /** Descuento por promoción sobre los productos promocionables, si la fecha está en el periodo. */
     fun calculatePromotionDiscount(): Double = totals().promotionDiscount
+
+    /** Descuento de promociones del administrador guardado con el pedido. */
+    fun calculateCampaignDiscount(): Double = totals().campaignDiscount
 
     /** Impuesto (IVA) sobre el subtotal menos los descuentos. */
     fun calculateTax(): Double = totals().tax
@@ -79,7 +87,10 @@ class Order(
         check(status == OrderStatus.IN_PREPARATION && other.status == OrderStatus.IN_PREPARATION) {
             NOT_IN_PREPARATION_ERROR_MESSAGE
         }
-        return Order(OrderIdGenerator.nextId(), customer, products + other.products, combineNotes(notes, other.notes), date)
+        return Order(
+            OrderIdGenerator.nextId(), customer, products + other.products, combineNotes(notes, other.notes), date,
+            campaignDiscount = campaignDiscount + other.campaignDiscount
+        )
     }
 
     /** Une las notas no nulas con [NOTES_SEPARATOR], o retorna null si ninguna existe. */

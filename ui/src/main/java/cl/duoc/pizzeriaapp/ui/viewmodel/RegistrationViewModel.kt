@@ -21,6 +21,7 @@ import cl.duoc.pizzeriaapp.data.repository.CustomerRepository
 import cl.duoc.pizzeriaapp.data.repository.OrderRepository
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
 import cl.duoc.pizzeriaapp.data.repository.ProductRepository
+import cl.duoc.pizzeriaapp.data.repository.PromotionRepository
 import cl.duoc.pizzeriaapp.ui.container.appContainer
 import cl.duoc.pizzeriaapp.ui.state.CustomerField
 import cl.duoc.pizzeriaapp.ui.state.CustomerFormUiState
@@ -50,11 +51,23 @@ class RegistrationViewModel(
     private val productRepository: ProductRepository,
     private val orderRepository: OrderRepository,
     private val progress: ProgressTracker,
-    private val messages: UserMessages
+    private val messages: UserMessages,
+    promotionRepository: PromotionRepository? = null
 ) : ViewModel() {
 
     private val customerPresenter = CustomerFormPresenter()
     private val orderPresenter = OrderFormPresenter()
+
+    init {
+        // Las promociones vigentes alimentan los precios con descuento y la vista previa del pedido.
+        if (promotionRepository != null) {
+            viewModelScope.launch {
+                combine(promotionRepository.promotions, productRepository.products) { promotions, listings ->
+                    promotions to listings.associate { it.id to it.product }
+                }.collect { (promotions, byId) -> orderPresenter.onPromotionsChanged(promotions, byId) }
+            }
+        }
+    }
 
     private val activeCustomers = customerRepository.customers.map { list -> list.filter { it.isActive } }
     private val availableProducts = productRepository.products.map { list -> list.filter { it.isAvailable } }
@@ -199,7 +212,7 @@ class RegistrationViewModel(
                 val repositories = container.repositories
                 RegistrationViewModel(
                     repositories.customers, repositories.products, repositories.orders,
-                    container.progressTracker, container.userMessages
+                    container.progressTracker, container.userMessages, repositories.promotions
                 )
             }
         }

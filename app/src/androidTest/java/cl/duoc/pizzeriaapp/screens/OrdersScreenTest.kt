@@ -1,6 +1,8 @@
 package cl.duoc.pizzeriaapp.screens
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,7 +17,10 @@ import cl.duoc.pizzeriaapp.data.model.Customer
 import cl.duoc.pizzeriaapp.data.model.OrderStatus
 import cl.duoc.pizzeriaapp.data.model.Pizza
 import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
+import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
+import cl.duoc.pizzeriaapp.data.service.campaignDiscountOf
+import cl.duoc.pizzeriaapp.ui.view.orders.PROMOTION_PRICE_TAG
 import cl.duoc.pizzeriaapp.ui.state.OrderField
 import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
@@ -72,6 +77,28 @@ class OrdersScreenTest {
     private val filled get() = OrderFormUiState(
         customerIndex = 0, date = date.toString(), cart = cart, totals = calculateOrderTotals(cart.products(), date)
     )
+
+    @Test
+    fun conPromocionElPedidoMuestraPrecioTachadoConDescuentoEtiquetaYElDescuentoEnLaVistaPrevia() {
+        val promo = mapOf<Product, Int>(pizza to 20)
+        val discount = campaignDiscountOf(cart.products(), promo, date)
+        val form = filled.copy(
+            productIndex = 0, promotionPercents = promo,
+            totals = calculateOrderTotals(cart.products(), date, discount)
+        )
+        show(form)
+        composeRule.onNodeWithTag(PROMOTION_PRICE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("$8990.00").assertIsDisplayed()
+        composeRule.onNodeWithText("$7192.00").assertIsDisplayed()
+        composeRule.onNodeWithText("-20 %").assertIsDisplayed()
+        composeRule.onNodeWithText("Descuento por promoción de producto: $3596.00", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun sinPromocionNoSeMuestraElPrecioConDescuento() {
+        show(filled.copy(productIndex = 0))
+        composeRule.onAllNodesWithTag(PROMOTION_PRICE_TAG).assertCountEquals(0)
+    }
 
     @Test
     fun sinPedidosNiCarritoMuestraElCarritoVacio() {

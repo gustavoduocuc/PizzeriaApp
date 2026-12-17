@@ -172,5 +172,4 @@ Prueba de estrés: [`monkey.txt`](docs/evidencias/v2/monkey.txt).
 
 - Los datos se guardan en el dispositivo, sin sincronización con un servidor. Las cuentas de los clientes vienen incluidas en los datos iniciales.
 - El código de recuperación de contraseña llega como notificación del dispositivo.
-- Las promociones se comunican a los clientes y no modifican el total del pedido.
 - Las entregas las asigna y confirma el administrador desde su panel.

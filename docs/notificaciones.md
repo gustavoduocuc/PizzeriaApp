@@ -23,4 +23,4 @@ flowchart TD
   P -- sí --> B[bandeja + aviso del sistema]
 ```
 
-Los tiempos de demostración se activan en la pantalla Repartidores. El descuento de una promoción es informativo: no modifica el total de los pedidos.
+Los tiempos de demostración se activan en la pantalla Repartidores. Una promoción vigente con descuento asignada a un producto se aplica al crear un pedido (se guarda con él y no se recalcula después); si el producto ya recibe otro descuento por las reglas existentes, solo cuenta el mayor.

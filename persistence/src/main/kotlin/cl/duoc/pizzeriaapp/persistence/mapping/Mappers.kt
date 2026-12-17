@@ -113,6 +113,7 @@ fun OrderWithDetails.toDomain(): Order {
     }
     return Order(
         id = order.id.toInt(), customer = customer.toDomain(), products = products, notes = order.notes,
-        date = order.date, initialStatus = order.status, deliveryType = order.deliveryType
+        date = order.date, initialStatus = order.status, deliveryType = order.deliveryType,
+        campaignDiscount = order.promotionDiscount
     ).also { it.deliveryPerson = deliveryPerson?.toDomain() }
 }

@@ -4,7 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## 2.0.0 (en desarrollo)
 
+### Corregido
+- Editar solo el teléfono, la dirección o el correo de un cliente ya se ve en la lista (la tarjeta y el estado comparaban clientes con la igualdad de duplicados, que ignora esos datos).
+
 ### Agregado
+- Las promociones vigentes con descuento sobre un producto se aplican al crear un pedido: precio original tachado, precio con descuento y etiqueta "-X %" en el selector y la vista previa; el descuento se guarda con el pedido (esquema versión 2) y, si el producto ya tiene otro descuento, solo cuenta el mayor.
 - Pantalla de recuperación con "Reintentar" y "Restablecer datos" cuando la base no se puede abrir o está dañada; la app ya no se cierra ni borra el archivo sin avisar.
 - Baseline Profile (módulo `:baselineprofile` y `profileinstaller`) y comparación de release frente a debug en `docs/rendimiento.md`.
 - Captura 24 con un error real.
