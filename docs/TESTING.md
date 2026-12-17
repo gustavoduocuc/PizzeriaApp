@@ -2,6 +2,18 @@
 
 Este documento tiene dos partes: la matriz de pruebas de los componentes de Android, los intents y la adaptabilidad (secciones "Componentes y adaptabilidad"), y la validación manual de las animaciones, el menú desplegable y los indicadores de progreso (secciones 1 a 9). La segunda contiene la validación manual de las animaciones, el menú desplegable y los indicadores de progreso en varios dispositivos. Registra los resultados, los ajustes que salieron de esas pruebas, las evidencias y la tabla de cumplimiento. Las pruebas automatizadas se describen en la sección 6 del [README](../README.md#6-cómo-correr-las-pruebas).
 
+## Prueba de humo del release
+
+`scripts/smoke-release.sh`: ingreso del administrador, pedido, asignación, entrega e ingreso de la clienta con el pedido entregado en su portal.
+
+| Dispositivo | Resultado |
+|---|---|
+| Small_Phone | Superada |
+| Medium_Phone_API_37.0 | Superada |
+| Medium_Tablet | Superada |
+
+Las pruebas instrumentadas (app y persistencia) corren en `Medium_Phone_API_37.0`; los informes quedan en `build/reports` de cada módulo.
+
 ## Componentes y adaptabilidad
 
 ### Matriz de escenarios
@@ -377,3 +389,18 @@ El total de `:ui` es bajo (20 % de instrucciones) porque las pantallas de Compos
 ### 9.4 Evidencias
 
 Las capturas de la arquitectura MVVM van en [`docs/evidencias/mvvm/`](evidencias/mvvm/); su lista y los pasos para tomarlas están en el `README.md` de esa carpeta.
+
+## 10. Ajustes finales
+
+Ejecutado en `Medium_Phone_API_37.0`.
+
+| Caso | Resultado | Pruebas |
+|---|---|---|
+| Guardar dos veces seguidas: cliente, pedido y producto | Sin duplicados: la operación en curso ignora la repetición | `RegistrationViewModelTest`, `ProgressTrackerTest` |
+| Guardar dos veces seguidas: promoción | **Fallaba** (no había protección y podía crear dos). Corregido en `PromotionsViewModel` | `DoubleSaveViewModelTest` |
+| Recrear la pantalla (como al rotar) durante el registro de un cliente | El guardado termina, con sus datos y una sola vez; no requirió cambios | `SaveDuringRotationTest` |
+| Base de datos dañada al abrir | Pantalla de error sin borrar el archivo; restablecer carga los datos iniciales y deja el evento en la actividad. Comprobado además a mano sobrescribiendo la base de una instalación debug | `DatabaseHealthTest`, `DatabaseErrorScreenTest` |
+| Capturas en release con `pizzeria_allow_screenshots` en 1 | El ingreso sale en negro | `SecureWindowTest` |
+
+Editar clientes y productos reemplaza el registro por id, así que repetirlo no duplica. La rotación se probó recreando la Activity; no se repitió a mano en tabletas.
+

@@ -1,5 +1,13 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import cl.duoc.pizzeriaapp.data.cart.Cart
+import cl.duoc.pizzeriaapp.data.cart.CartLine
+import cl.duoc.pizzeriaapp.data.model.DeliveryPreference
+import cl.duoc.pizzeriaapp.data.model.DeliveryType
+import cl.duoc.pizzeriaapp.data.model.PizzaSize
+import cl.duoc.pizzeriaapp.data.repository.DraftItem
+import cl.duoc.pizzeriaapp.data.repository.OrderDraft
+import cl.duoc.pizzeriaapp.ui.state.CartLineUi
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -48,8 +56,11 @@ class RegistrationViewModel(
     private val customerPresenter = CustomerFormPresenter()
     private val orderPresenter = OrderFormPresenter()
 
-    val customers: LiveData<List<Customer>> = customerRepository.customers.asLiveData()
-    val products: LiveData<List<Product>> = productRepository.products.map { list -> list.map { it.product } }.asLiveData()
+    private val activeCustomers = customerRepository.customers.map { list -> list.filter { it.isActive } }
+    private val availableProducts = productRepository.products.map { list -> list.filter { it.isAvailable } }
+
+    val customers: LiveData<List<Customer>> = activeCustomers.asLiveData()
+    val products: LiveData<List<Product>> = availableProducts.map { list -> list.map { it.product } }.asLiveData()
     /** Pedidos del más reciente al más antiguo. */
     val orders: LiveData<List<OrderSnapshot>> = orderRepository.orders.map { it.reversed() }.asLiveData()
 
@@ -77,7 +88,43 @@ class RegistrationViewModel(
         }
     }
 
-    fun onCustomerSelected(index: Int) = orderPresenter.onCustomerSelected(index)
+    fun onCustomerSelected(index: Int) {
+        orderPresenter.onCustomerSelected(index)
+        launchSafely(messages) {
+            activeCustomers.first().getOrNull(index)?.let { orderPresenter.onAddressChanged(it.address) }
+        }
+    }
+
+    fun onSizeSelected(size: PizzaSize) = orderPresenter.onSizeSelected(size)
+    fun onExtraToggled(extra: Product) = orderPresenter.onExtraToggled(extra)
+    fun onDeliveryTypeSelected(type: DeliveryType) = orderPresenter.onDeliveryTypeSelected(type)
+    fun onDeliveryAddressChanged(value: String) = orderPresenter.onAddressChanged(value)
+    fun onInstructionsChanged(value: String) = orderPresenter.onInstructionsChanged(value)
+    fun onPreferredTimeChanged(value: String) = orderPresenter.onPreferredTimeChanged(value)
+    fun onRemoveLineClicked(line: CartLineUi) = orderPresenter.removeLine(line)
+    fun onCancelEditClicked() = orderPresenter.cancelEditing()
+
+    /** Carga el pedido [orderId] en el formulario; solo se puede editar mientras está En preparación. */
+    fun onEditClicked(orderId: Int) {
+        launchSafely(messages) {
+            val order = orderRepository.orders.first().find { it.id == orderId } ?: return@launchSafely
+            val customers = activeCustomers.first()
+            val index = customers.indexOfFirst { it.id == order.customerId }.takeIf { it >= 0 } ?: return@launchSafely
+            val byId = productRepository.products.first().associateBy { it.id }
+            val lines = order.lines.mapNotNull { line ->
+                val product = byId[line.productId]?.product ?: return@mapNotNull null
+                CartLine(product, line.quantity, line.size, line.extraIds.mapNotNull { byId[it]?.product })
+            }
+            orderPresenter.startEditing(
+                OrderFormUiState(
+                    customerIndex = index, date = order.date.toString(), notes = order.notes.orEmpty(), cart = Cart(lines),
+                    deliveryType = order.deliveryType, address = order.address ?: customers[index].address,
+                    instructions = order.instructions.orEmpty(), preferredTime = order.preferredTime?.toString().orEmpty(),
+                    editingId = order.id
+                )
+            )
+        }
+    }
     fun onProductSelected(index: Int) = orderPresenter.onProductSelected(index)
     fun onDateChanged(value: String) = orderPresenter.onDateChanged(value)
     fun onQuantityChanged(value: String) = orderPresenter.onQuantityChanged(value)
@@ -88,9 +135,11 @@ class RegistrationViewModel(
     fun onAddToCartClicked() {
         val form = orderPresenter.state.value
         val index = form.productIndex ?: return
-        viewModelScope.launch {
-            val product = productRepository.products.first().getOrNull(index)?.product ?: return@launch
-            orderPresenter.addToCart(product, form.quantityValue)?.let { messages.show(UiMessage.Failure(it)) }
+        launchSafely(messages) {
+            val listings = availableProducts.first()
+            val product = listings.getOrNull(index)?.product ?: return@launchSafely
+            val extras = listings.map { it.product }.filter { it in form.extras }
+            orderPresenter.addToCart(product, form.quantityValue, extras)?.let { messages.show(UiMessage.Failure(it)) }
         }
     }
 
@@ -100,9 +149,30 @@ class RegistrationViewModel(
         val index = form.customerIndex ?: return
         val date = form.dateValue?.takeIf { form.canConfirm } ?: return
         launch(PROCESSING_ORDER) {
-            val customer = customerRepository.customers.first().getOrNull(index) ?: return@launch
-            orderRepository.create(customer, form.cart.products(), date, form.notes)
-                .report(messages, { UiMessage.OrderCreated(it.id) }) { orderPresenter.onOrderCreated() }
+            val customer = activeCustomers.first().getOrNull(index) ?: return@launch
+            val delivery = DeliveryPreference(
+                form.deliveryType, form.address.takeIf { it.isNotBlank() && it != customer.address },
+                form.instructions.ifBlank { null }, form.preferredTimeValue
+            )
+            val simple = form.editingId == null && delivery == DeliveryPreference() && form.cart.lines.all { it.isPlain }
+            if (simple) {
+                orderRepository.create(customer, form.cart.products(), date, form.notes)
+                    .report(messages, { UiMessage.OrderCreated(it.id) }) { orderPresenter.onOrderCreated() }
+            } else {
+                val ids = productRepository.products.first().associate { it.product to it.id }
+                val items = form.cart.lines.map { line ->
+                    DraftItem(ids[line.product] ?: 0, line.size, line.extras.mapNotNull { ids[it] }, line.quantity)
+                }
+                val draft = OrderDraft(customer.id, items, delivery, form.notes, date)
+                val editing = form.editingId
+                if (editing == null) {
+                    orderRepository.createDetailed(draft)
+                        .report(messages, { UiMessage.OrderCreated(it.id) }) { orderPresenter.onOrderCreated() }
+                } else {
+                    orderRepository.update(editing, draft)
+                        .report(messages, { UiMessage.OrderUpdated(it.id) }) { orderPresenter.onOrderCreated() }
+                }
+            }
         }
     }
 

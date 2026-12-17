@@ -33,6 +33,7 @@ fun OrderDetailRoute(
 ) {
     val state by viewModel.state.observeAsState(OrderDetailUiState.Loading)
     val subject = orderId?.let { stringResource(R.string.email_subject, it) }.orEmpty()
+    val timeline by viewModel.timeline.observeAsState(emptyList())
     PizzeriaScreenScaffold(
         title = stringResource(R.string.screen_order_detail),
         destination = null,
@@ -46,7 +47,8 @@ fun OrderDetailRoute(
             state = state,
             onShare = { (state as? OrderDetailUiState.Found)?.let { if (!onShare(orderShareText(it.order))) viewModel.onNoAppAvailable() } },
             onEmail = { (state as? OrderDetailUiState.Found)?.let { if (!onEmail(subject, orderShareText(it.order))) viewModel.onNoAppAvailable() } },
-            onBackHome = onBackHome
+            onBackHome = onBackHome,
+            timeline = timeline
         )
     }
 }

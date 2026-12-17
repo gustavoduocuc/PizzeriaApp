@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.ui.view.delivery
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.DeliveryPanelUiState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +29,7 @@ import java.time.LocalDate
 
 /** Etiquetas de pruebas de la tarjeta de un repartidor (por nombre) y de su botón de entrega (por pedido). */
 fun deliveryCardTag(name: String) = "delivery_card_$name"
+/** Etiqueta de prueba del elemento. */
 fun confirmDeliveryTag(orderId: Int) = "confirm_delivery_$orderId"
 
 /**
@@ -37,7 +42,11 @@ fun DeliveryScreen(
     deliveryPeople: List<DeliveryStatus>,
     onConfirmDelivery: (orderId: Int) -> Unit,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    onActiveChanged: (id: Long, active: Boolean) -> Unit = { _, _ -> },
+    panel: DeliveryPanelUiState? = null,
+    onPanelStatus: (OrderStatus?) -> Unit = {},
+    onDemoTimes: (Boolean) -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier,
@@ -45,13 +54,23 @@ fun DeliveryScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(deliveryPeople, key = { it.name }) { person ->
-            DeliveryCard(person, onConfirmDelivery, busy)
+            DeliveryCard(person, onConfirmDelivery, busy, onActiveChanged)
+        }
+        // El panel entra después de los repartidores: si apareciera antes, la lista quedaría anclada en él.
+        if (panel != null && deliveryPeople.isNotEmpty()) {
+            item(key = "panel") { DeliveryPanelHeader(panel, onPanelStatus, onDemoTimes) }
+            items(panel.deliveries, key = { "live_${it.order.id}" }) { LiveDeliveryCard(it, Modifier.animateItem()) }
         }
     }
 }
 
 @Composable
-private fun DeliveryCard(person: DeliveryStatus, onConfirmDelivery: (Int) -> Unit, busy: Boolean) {
+private fun DeliveryCard(
+    person: DeliveryStatus,
+    onConfirmDelivery: (Int) -> Unit,
+    busy: Boolean,
+    onActiveChanged: (Long, Boolean) -> Unit
+) {
     ElevatedCard(modifier = Modifier.fillMaxWidth().testTag(deliveryCardTag(person.name))) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(person.name, style = MaterialTheme.typography.titleMedium)
@@ -60,6 +79,10 @@ private fun DeliveryCard(person: DeliveryStatus, onConfirmDelivery: (Int) -> Uni
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(stringResource(R.string.delivery_distance, person.distanceKm.toString()), style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Switch(person.isActive, { onActiveChanged(person.id, it) })
+                Text(stringResource(if (person.isActive) R.string.person_active else R.string.person_inactive))
+            }
             val order = person.order
             if (order == null) {
                 Text(stringResource(R.string.delivery_no_order), style = MaterialTheme.typography.bodyMedium)

@@ -1,9 +1,18 @@
 package cl.duoc.pizzeriaapp.ui.container
 
+import cl.duoc.pizzeriaapp.data.model.AppNotification
+import cl.duoc.pizzeriaapp.data.service.NotificationDispatcher
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
+import cl.duoc.pizzeriaapp.data.auth.ChangePasswordUseCase
+import cl.duoc.pizzeriaapp.data.auth.LoginUseCase
+import cl.duoc.pizzeriaapp.data.auth.RecoveryCodeSender
+import cl.duoc.pizzeriaapp.data.auth.RecoveryUseCase
+import cl.duoc.pizzeriaapp.data.auth.SessionManager
 import cl.duoc.pizzeriaapp.data.repository.AppRepositories
+import cl.duoc.pizzeriaapp.data.repository.RepositoryEventRecorder
+import cl.duoc.pizzeriaapp.data.repository.SystemTimeClock
 import cl.duoc.pizzeriaapp.data.store.SimulatedLatency
 import cl.duoc.pizzeriaapp.ui.BuildConfig
 import cl.duoc.pizzeriaapp.ui.state.ProgressTracker
@@ -37,6 +46,28 @@ class AppContainer(
     var repositories: AppRepositories = createRepositories(reset = false)
         private set
 
+    /** Ajustes guardados; `:app` los reemplaza por la versión persistente. */
+    var settings: AppSettings = InMemorySettings()
+
+    /** Entrega el código de recuperación; `:app` pone la notificación y las pruebas, un doble. */
+    var recoveryCodeSender: RecoveryCodeSender = RecoveryCodeSender { _, _ -> }
+
+    /** Sesión y casos de uso de acceso, sobre los repositorios vigentes. */
+    var auth: AuthServices = createAuth()
+        private set
+
+    /** Muestra en el sistema un aviso recién guardado; `:app` decide cómo. */
+    var onNotification: suspend (AppNotification) -> Unit = {}
+
+    /** Reglas de avisos sobre los repositorios vigentes. */
+    var dispatcher: NotificationDispatcher = createDispatcher()
+        private set
+
+    private fun createDispatcher() = NotificationDispatcher(
+        repositories, SystemTimeClock, RepositoryEventRecorder(repositories.events, SystemTimeClock),
+        { userId, channel -> settings.isChannelEnabled(userId, channel) }, { onNotification(it) }
+    )
+
     /** Registro de las operaciones en curso. */
     var progressTracker = ProgressTracker()
         private set
@@ -44,6 +75,8 @@ class AppContainer(
     /** Cola de mensajes para el Snackbar. */
     var userMessages = UserMessages()
         private set
+
+    private fun createAuth(): AuthServices = AuthServices(repositories, { recoveryCodeSender })
 
     private fun createRepositories(reset: Boolean): AppRepositories =
         repositoriesFactory.create(if (simulateLatency) debugLatency else SimulatedLatency.NONE, reset)
@@ -75,6 +108,8 @@ class AppContainer(
     @VisibleForTesting
     fun resetState() {
         repositories = createRepositories(reset = true)
+        auth = createAuth()
+        dispatcher = createDispatcher()
         progressTracker = ProgressTracker()
         userMessages = UserMessages()
         onStateReset?.invoke()
@@ -86,6 +121,15 @@ class AppContainer(
      */
     @VisibleForTesting
     var onStateReset: (() -> Unit)? = null
+}
+
+/** Sesión y casos de uso de acceso. Los permisos y las reglas viven en `:data`; aquí solo se arman. */
+class AuthServices(repositories: AppRepositories, sender: () -> RecoveryCodeSender) {
+    private val events = RepositoryEventRecorder(repositories.events, SystemTimeClock)
+    val sessions = SessionManager(repositories.sessions, SystemTimeClock)
+    val login = LoginUseCase(repositories.users, repositories.passwordHasher, sessions, events, SystemTimeClock)
+    val recovery = RecoveryUseCase(repositories.users, repositories.recoveryCodes, sender, repositories.passwordHasher, events, SystemTimeClock)
+    val changePassword = ChangePasswordUseCase(repositories.users, repositories.passwordHasher, events)
 }
 
 /** Implementada por la `Application` que contiene el [AppContainer]; las factories lo obtienen de ella. */

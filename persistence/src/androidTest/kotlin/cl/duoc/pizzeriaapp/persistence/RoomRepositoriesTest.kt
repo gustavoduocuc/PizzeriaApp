@@ -29,7 +29,7 @@ class RoomRepositoriesTest {
     private val hasher = Pbkdf2PasswordHasher(iterations = 1_000)
     private val extraDatabases = mutableListOf<PizzeriaDatabase>()
 
-    private fun repos(db: PizzeriaDatabase = rule.db): AppRepositories = RoomRepositories.create(db, hasher = hasher)
+    private fun repos(db: PizzeriaDatabase = rule.db): AppRepositories = RoomRepositories.create(db, hasher = hasher, auth = AuthStores(context))
 
     private suspend fun seeded(): AppRepositories = repos().also { it.initializer.loadInitialData() }
 

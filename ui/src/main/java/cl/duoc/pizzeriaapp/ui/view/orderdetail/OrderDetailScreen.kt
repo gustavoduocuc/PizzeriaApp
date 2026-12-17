@@ -1,5 +1,13 @@
 package cl.duoc.pizzeriaapp.ui.view.orderdetail
 
+import androidx.compose.animation.AnimatedContent
+import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.constraintlayout.compose.Dimension
+import cl.duoc.pizzeriaapp.ui.motion.TextCrossfade
+import cl.duoc.pizzeriaapp.data.model.ActivityEvent
+import cl.duoc.pizzeriaapp.data.service.localDateTime
+import java.time.format.DateTimeFormatter
+import cl.duoc.pizzeriaapp.ui.components.ProductImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,26 +55,29 @@ fun OrderDetailScreen(
     onShare: () -> Unit,
     onEmail: () -> Unit,
     onBackHome: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    timeline: List<ActivityEvent> = emptyList()
 ) {
     when (state) {
         OrderDetailUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(modifier = Modifier.testTag(ORDER_DETAIL_LOADING_TAG))
         }
-        is OrderDetailUiState.Found -> OrderDetailContent(state.order, onShare, onEmail, modifier)
+        is OrderDetailUiState.Found -> OrderDetailContent(state.order, onShare, onEmail, modifier, timeline)
         OrderDetailUiState.NotFound -> OrderNotFound(onBackHome, modifier)
     }
 }
 
 @Composable
-private fun OrderDetailContent(order: OrderSnapshot, onShare: () -> Unit, onEmail: () -> Unit, modifier: Modifier) {
+private fun OrderDetailContent(
+    order: OrderSnapshot, onShare: () -> Unit, onEmail: () -> Unit, modifier: Modifier, timeline: List<ActivityEvent>
+) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ElevatedCard(modifier = Modifier.fillMaxWidth().testTag(ORDER_DETAIL_TAG)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.order_detail_title, order.id), style = MaterialTheme.typography.titleLarge)
+                OrderHeader(order)
                 Text(stringResource(R.string.order_detail_customer, order.customerName), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.order_detail_date, order.date.toString()), style = MaterialTheme.typography.bodyLarge)
                 Text(stringResource(R.string.order_detail_products, order.products), style = MaterialTheme.typography.bodyLarge)
@@ -84,6 +95,13 @@ private fun OrderDetailContent(order: OrderSnapshot, onShare: () -> Unit, onEmai
             }
             Button(onClick = onEmail, modifier = Modifier.weight(1f).testTag(ORDER_DETAIL_EMAIL_TAG)) {
                 Text(stringResource(R.string.email_button), maxLines = 1)
+            }
+        }
+        if (timeline.isNotEmpty()) {
+            Text(stringResource(R.string.timeline_title), style = MaterialTheme.typography.titleMedium)
+            val format = DateTimeFormatter.ofPattern("dd-MM HH:mm")
+            timeline.forEach { event ->
+                Text("${event.localDateTime().format(format)} · ${event.message}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -118,4 +136,37 @@ fun OrderDetailScreenPreview() {
 @Composable
 fun OrderNotFoundPreview() {
     MaterialTheme { OrderDetailScreen(OrderDetailUiState.NotFound, onShare = {}, onEmail = {}, onBackHome = {}) }
+}
+
+/** Encabezado: imagen a la izquierda y, junto a ella, el número y el estado. */
+@Composable
+private fun OrderHeader(order: OrderSnapshot) {
+    ConstraintLayout(Modifier.fillMaxWidth()) {
+        val (image, title, status) = createRefs()
+        ProductImage(
+            order.lines.firstOrNull()?.productName ?: order.products,
+            Modifier.constrainAs(image) {
+                top.linkTo(parent.top)
+                bottom.linkTo(parent.bottom)
+                start.linkTo(parent.start)
+            }
+        )
+        Text(
+            stringResource(R.string.order_detail_title, order.id),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.constrainAs(title) {
+                top.linkTo(parent.top)
+                start.linkTo(image.end, margin = 12.dp)
+                end.linkTo(parent.end)
+                width = Dimension.fillToConstraints
+            }
+        )
+        AnimatedContent(
+            order.status, transitionSpec = { TextCrossfade }, label = "detail_status",
+            modifier = Modifier.constrainAs(status) {
+                top.linkTo(title.bottom)
+                start.linkTo(title.start)
+            }
+        ) { Text(it.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+    }
 }

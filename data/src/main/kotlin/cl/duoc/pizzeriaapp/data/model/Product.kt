@@ -6,6 +6,16 @@ import cl.duoc.pizzeriaapp.utils.format.formatAmount
 import cl.duoc.pizzeriaapp.utils.format.normalizeText
 import java.util.Objects
 
+/** Copia del producto con otro [price] (para líneas con tamaño o extras), conservando su clase y promoción. */
+fun Product.withPrice(price: Double): Product = when (this) {
+    is FeaturedPizza -> FeaturedPizza(name, price, ingredients)
+    is Pizza -> Pizza(name, price, ingredients)
+    is Combo -> Combo(name, price, ingredients)
+    is Beverage -> Beverage(name, price)
+    is ExtraIngredient -> ExtraIngredient(name, price, ingredients)
+    else -> this
+}
+
 /**
  * Producto del menú. Equivale a la clase Producto.
  * [ingredients] indica la cantidad de cada ingrediente necesaria por unidad

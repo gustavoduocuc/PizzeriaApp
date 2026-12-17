@@ -1,5 +1,12 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import cl.duoc.pizzeriaapp.data.model.Role
+import cl.duoc.pizzeriaapp.data.service.ordersOfCustomer
+import cl.duoc.pizzeriaapp.data.repository.OrderSnapshot
+import cl.duoc.pizzeriaapp.data.model.ActivityEvent
+import cl.duoc.pizzeriaapp.data.repository.ActivityEventRepository
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -31,13 +38,21 @@ class OrderDetailViewModel(
     private val orderId: Int?,
     orderRepository: OrderRepository,
     private val initializer: DataInitializer,
-    private val messages: UserMessages
+    private val messages: UserMessages,
+    events: ActivityEventRepository? = null,
+    /** Lo que quien mira puede ver; para un cliente, solo sus pedidos. */
+    visible: suspend (List<OrderSnapshot>) -> List<OrderSnapshot> = { it }
 ) : ViewModel() {
 
     private val loaded = MutableStateFlow(false)
 
+    /** Hechos del pedido, del más antiguo al más reciente. */
+    val timeline: LiveData<List<ActivityEvent>> = (events?.events ?: flowOf(emptyList())).map { all ->
+        all.filter { it.entityType == "order" && it.entityId == orderId?.toLong() }.reversed()
+    }.asLiveData()
+
     /** Estado del detalle: cargando, el pedido o "no encontrado". */
-    val state: LiveData<OrderDetailUiState> = combine(orderRepository.orders, loaded) { orders, isLoaded ->
+    val state: LiveData<OrderDetailUiState> = combine(orderRepository.orders.map(visible), loaded) { orders, isLoaded ->
         val order = orders.firstOrNull { it.id == orderId }
         when {
             order != null -> OrderDetailUiState.Found(order)
@@ -49,7 +64,7 @@ class OrderDetailViewModel(
     init {
         // La carga es idempotente: si otra pantalla ya la pidió, esta espera a que termine. El progreso global
         // lo muestra el armazón de la pantalla.
-        viewModelScope.launch {
+        launchSafely(messages) {
             try {
                 initializer.loadInitialData()
             } catch (e: CancellationException) {
@@ -71,8 +86,12 @@ class OrderDetailViewModel(
                 val container = appContainer()
                 OrderDetailViewModel(
                     orderId, container.repositories.orders, container.repositories.initializer,
-                    container.userMessages
-                )
+                    container.userMessages, container.repositories.events
+                ) { orders ->
+                    val session = container.auth.sessions.cached
+                    if (session?.role == Role.ADMIN) orders else
+                        ordersOfCustomer(orders, session?.let { container.repositories.users.findById(it.userId)?.customerId })
+                }
             }
         }
     }

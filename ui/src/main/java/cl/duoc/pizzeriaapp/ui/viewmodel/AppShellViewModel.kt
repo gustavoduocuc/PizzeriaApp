@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.viewmodel
 
+import androidx.lifecycle.MutableLiveData
+import cl.duoc.pizzeriaapp.data.error.appErrorOf
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -44,6 +46,10 @@ class AppShellViewModel(
 
     private var dataRequested = false
 
+    private val _loadError = MutableLiveData<String?>(null)
+    /** Motivo por el que no se cargaron los datos, o null. */
+    val loadError: LiveData<String?> = _loadError
+
     /**
      * Asegura que los datos iniciales estén cargados, una sola vez por ViewModel. Toda Activity puede abrirse
      * directamente (enlace externo, notificación, pruebas), sin pasar por Inicio, que es quien normalmente los
@@ -52,9 +58,16 @@ class AppShellViewModel(
     fun ensureDataLoaded() {
         if (dataRequested) return
         dataRequested = true
-        progressTracker.launch(viewModelScope, LoadingOperation.LOADING_DATA, onFailure = { userMessages.show(it.toUiMessage()) }) {
+        _loadError.value = null
+        progressTracker.launch(viewModelScope, LoadingOperation.LOADING_DATA, onFailure = { _loadError.value = appErrorOf(it).message; userMessages.show(it.toUiMessage()) }) {
             initializer.loadInitialData()
         }
+    }
+
+    /** Vuelve a intentar la carga que falló. */
+    fun retryLoad() {
+        dataRequested = false
+        ensureDataLoaded()
     }
 
     /** Marca la animación de entrada de Inicio como reproducida. */

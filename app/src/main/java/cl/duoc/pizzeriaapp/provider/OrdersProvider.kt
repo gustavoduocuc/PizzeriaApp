@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import cl.duoc.pizzeriaapp.ui.container.AppContainerProvider
+import cl.duoc.pizzeriaapp.isDatabaseBroken
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -38,9 +39,10 @@ class OrdersProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?
-    ): Cursor {
+    ): Cursor? {
         val match = matcher.match(uri)
         require(match != UriMatcher.NO_MATCH) { "URI desconocida: $uri" }
+        if (requireNotNull(context).isDatabaseBroken) return null
         val repositories = (requireNotNull(context).applicationContext as AppContainerProvider).container.repositories
         val orders = runBlocking {
             repositories.initializer.loadInitialData()

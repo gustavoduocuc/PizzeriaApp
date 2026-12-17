@@ -43,7 +43,8 @@ fun ProductsRoute(
             onAddProduct = viewModel::onAddClicked,
             modifier = modifier,
             section = sectionRequest.section,
-            sectionRequestId = sectionRequest.id
+            sectionRequestId = sectionRequest.id,
+            actions = ProductActions(viewModel::onAvailabilityChanged, viewModel::onEdit, viewModel::onDelete)
         )
     }
 }

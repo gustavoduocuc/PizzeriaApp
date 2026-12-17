@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.view.orders
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.OrderListUiState
+import cl.duoc.pizzeriaapp.ui.viewmodel.OrderListViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,8 +36,10 @@ fun OrdersRoute(
     onExport: suspend () -> Boolean,
     modifier: Modifier = Modifier,
     viewModel: RegistrationViewModel = viewModel(factory = RegistrationViewModel.Factory),
-    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory)
+    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory),
+    listViewModel: OrderListViewModel = viewModel(factory = OrderListViewModel.Factory)
 ) {
+    val list by listViewModel.state.observeAsState(OrderListUiState())
     val customers by viewModel.customers.observeAsState(emptyList())
     val products by viewModel.products.observeAsState(emptyList())
     val orders by viewModel.orders.observeAsState(emptyList())
@@ -59,7 +63,7 @@ fun OrdersRoute(
             onQuantityChanged = viewModel::onQuantityChanged,
             onNotesChanged = viewModel::onNotesChanged,
             onAddToCart = viewModel::onAddToCartClicked,
-            onRemoveFromCart = viewModel::onRemoveFromCartClicked,
+            onRemoveFromCart = viewModel::onRemoveLineClicked,
             onConfirm = viewModel::onConfirmOrderClicked,
             onAdvanceStatus = viewModel::onAdvanceStatusClicked,
             onCancel = viewModel::onCancelClicked,
@@ -68,7 +72,18 @@ fun OrdersRoute(
             onExport = { scope.launch { if (!onExport()) viewModel.onNoAppAvailable() } },
             modifier = modifier,
             section = sectionRequest.section,
-            sectionRequestId = sectionRequest.id
+            sectionRequestId = sectionRequest.id,
+            list = list,
+            listActions = OrderListActions(
+                listViewModel::onQueryChanged, listViewModel::onStatusToggled, listViewModel::onDateFilterSelected,
+                listViewModel::onSortSelected, listViewModel::onDirectionToggled, listViewModel::onGroupedToggled,
+                listViewModel::onDelete, listViewModel::onUndoDelete, listViewModel::onUndoExpired, listViewModel::onAssign
+            ),
+            formActions = OrderFormActions(
+                viewModel::onSizeSelected, viewModel::onExtraToggled, viewModel::onDeliveryTypeSelected,
+                viewModel::onDeliveryAddressChanged, viewModel::onInstructionsChanged, viewModel::onPreferredTimeChanged,
+                viewModel::onEditClicked, viewModel::onCancelEditClicked
+            )
         )
     }
 }

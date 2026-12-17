@@ -40,6 +40,7 @@ import cl.duoc.pizzeriaapp.persistence.entity.UserEntity
     ],
     version = 1,
     exportSchema = true
+/** Base de datos Room de la app. */
 )
 @TypeConverters(Converters::class)
 abstract class PizzeriaDatabase : RoomDatabase() {

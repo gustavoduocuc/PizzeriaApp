@@ -19,6 +19,9 @@ sealed interface UiMessage {
 
     /** Se canceló el pedido [orderId]. */
     data class OrderCancelled(val orderId: Int) : UiMessage
+    data class OrderUpdated(val orderId: Int) : UiMessage
+    /** Confirmación ya redactada de una operación de gestión de datos. */
+    data class Done(val text: String) : UiMessage
 
     /** Se entregó el pedido [orderId]. */
     data class OrderDelivered(val orderId: Int) : UiMessage

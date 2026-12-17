@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp.notification
 
+import cl.duoc.pizzeriaapp.data.model.AppNotification
+import cl.duoc.pizzeriaapp.data.model.NotificationChannelType
+import android.content.Intent
+import cl.duoc.pizzeriaapp.NotificationsActivity
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -31,6 +35,8 @@ object NotificationHelper {
 
     const val CHANNEL_ORDERS = "orders"
     const val CHANNEL_SYNC = "sync"
+    const val CHANNEL_SECURITY = "security"
+    private const val RECOVERY_NOTIFICATION_ID = 42
 
     /** Id de la notificación persistente del seguimiento. */
     const val TRACKING_NOTIFICATION_ID = 1
@@ -43,9 +49,15 @@ object NotificationHelper {
     /** Crea los dos canales de notificación. */
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        NotificationChannelType.entries.forEach {
+            manager.createNotificationChannel(NotificationChannel(inboxChannel(it), it.label, NotificationManager.IMPORTANCE_DEFAULT))
+        }
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ORDERS, context.getString(R.string.channel_orders_name), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = context.getString(R.string.channel_orders_description) }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SECURITY, context.getString(R.string.channel_security_name), NotificationManager.IMPORTANCE_HIGH)
         )
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_SYNC, context.getString(R.string.channel_sync_name), NotificationManager.IMPORTANCE_LOW)
@@ -53,7 +65,42 @@ object NotificationHelper {
         )
     }
 
+    private fun inboxChannel(channel: NotificationChannelType) = "inbox_${channel.name.lowercase()}"
+
+    /** Aviso de la bandeja; tocarlo abre el pedido o la lista de notificaciones. */
+    fun showInbox(context: Context, notification: AppNotification) {
+        val target = notification.targetId?.takeIf { notification.targetType == "order" }
+            ?.let { AppIntents.orderDetail(context, it.toInt()) }
+            ?: Intent(context, NotificationsActivity::class.java)
+        val tap = PendingIntent.getActivity(
+            context, notification.id.toInt(), target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val built = NotificationCompat.Builder(context, inboxChannel(notification.channel))
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(notification.title)
+            .setContentText(notification.body)
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .build()
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            NotificationManagerCompat.from(context).notify("inbox", notification.id.toInt(), built)
+        }
+    }
+
     /** Id con el que se muestra el aviso del pedido [orderId]; un aviso nuevo del mismo pedido reemplaza al anterior. */
+    /** Aviso con el código de recuperación de contraseña, en el canal "Seguridad". */
+    fun showRecoveryCode(context: Context, code: String) {
+        val text = context.getString(R.string.recovery_code_notification, code)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SECURITY)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(context.getString(R.string.channel_security_name))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .build()
+        notify(context, RECOVERY_NOTIFICATION_ID, notification)
+    }
+
     fun orderNotificationId(orderId: Int): Int = ORDER_NOTIFICATION_BASE_ID + orderId
 
     /**

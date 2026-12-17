@@ -33,11 +33,12 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+/** Tema de la app, con la paleta de la marca. */
 @Composable
 fun PizzeriaAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

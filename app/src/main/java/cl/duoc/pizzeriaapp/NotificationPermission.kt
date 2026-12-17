@@ -1,5 +1,9 @@
 package cl.duoc.pizzeriaapp
 
+import android.content.SharedPreferences
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -64,26 +68,30 @@ fun NotificationPermissionDialog(onAllow: () -> Unit, onNotNow: () -> Unit) {
 @Composable
 fun NotificationPermissionPrompt() {
     val context = LocalContext.current
-    val preferences = remember(context) { context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
-    var visible by rememberSaveable {
-        mutableStateOf(
-            shouldExplainNotificationPermission(
-                sdkInt = Build.VERSION.SDK_INT,
-                granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
-                alreadyAsked = preferences.getBoolean(KEY_ASKED, false)
-            )
+    var preferences by remember { mutableStateOf<SharedPreferences?>(null) }
+    var visible by rememberSaveable { mutableStateOf(false) }
+    // Las preferencias se leen fuera del hilo principal.
+    LaunchedEffect(context) {
+        val loaded = withContext(Dispatchers.IO) {
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).also { it.contains(KEY_ASKED) }
+        }
+        preferences = loaded
+        visible = shouldExplainNotificationPermission(
+            sdkInt = Build.VERSION.SDK_INT,
+            granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
+            alreadyAsked = loaded.getBoolean(KEY_ASKED, false)
         )
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     if (!visible) return
     NotificationPermissionDialog(
         onAllow = {
-            preferences.edit { putBoolean(KEY_ASKED, true) }
+            preferences?.edit { putBoolean(KEY_ASKED, true) }
             visible = false
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         },
         onNotNow = {
-            preferences.edit { putBoolean(KEY_ASKED, true) }
+            preferences?.edit { putBoolean(KEY_ASKED, true) }
             visible = false
         }
     )

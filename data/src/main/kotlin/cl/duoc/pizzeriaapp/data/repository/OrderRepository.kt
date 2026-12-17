@@ -1,6 +1,9 @@
 package cl.duoc.pizzeriaapp.data.repository
 
 import cl.duoc.pizzeriaapp.data.model.Customer
+import cl.duoc.pizzeriaapp.data.model.DeliveryPreference
+import cl.duoc.pizzeriaapp.data.model.PizzaSize
+import cl.duoc.pizzeriaapp.data.model.Role
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.utils.result.OperationResult
 import kotlinx.coroutines.flow.Flow
@@ -36,4 +39,36 @@ interface OrderRepository {
      * de quien lo entregó. Falla sin modificar nada si el pedido no existe o no está En camino.
      */
     suspend fun markDelivered(orderId: Int): OperationResult<OrderSnapshot>
+
+    /** Crea un pedido con tamaños, extras y preferencia de entrega. Mismas reglas de stock que [create]. */
+    suspend fun createDetailed(draft: OrderDraft): OperationResult<OrderSnapshot> = unsupported()
+
+    /** Reemplaza las líneas, la entrega y las notas de un pedido En preparación, ajustando el inventario. */
+    suspend fun update(orderId: Int, draft: OrderDraft): OperationResult<OrderSnapshot> = unsupported()
+
+    /** Elimina un pedido (solo un administrador). El resultado permite deshacerlo con [restore]. */
+    suspend fun delete(orderId: Int, actorRole: Role): OperationResult<DeletedOrder> = unsupported()
+
+    /** Vuelve a crear, con el mismo id, un pedido eliminado con [delete]. */
+    suspend fun restore(deleted: DeletedOrder): OperationResult<OrderSnapshot> = unsupported()
+
+    /** Asigna un repartidor disponible a un pedido Listo con entrega a domicilio; queda En camino. */
+    suspend fun assign(orderId: Int, deliveryPersonId: Long): OperationResult<OrderSnapshot> = unsupported()
 }
+
+private fun unsupported() = OperationResult.Failure("Operación no disponible")
+
+/** Lo que se pide: cliente, líneas y entrega, identificando productos por id. */
+data class OrderDraft(
+    val customerId: Long,
+    val items: List<DraftItem>,
+    val delivery: DeliveryPreference,
+    val notes: String?,
+    val date: LocalDate
+)
+
+/** Producto pedido en un borrador, con tamaño y extras. */
+data class DraftItem(val productId: Long, val size: PizzaSize, val extraIds: List<Long>, val quantity: Int)
+
+/** Pedido eliminado; [payload] es lo que el adaptador necesita para restaurarlo. */
+class DeletedOrder(val orderId: Int, val payload: Any)

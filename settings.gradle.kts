@@ -28,4 +28,5 @@ include(":ui")
 include(":data")
 include(":utils")
 include(":persistence")
+include(":baselineprofile")
  

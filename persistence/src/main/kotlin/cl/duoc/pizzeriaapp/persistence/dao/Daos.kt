@@ -24,6 +24,7 @@ import cl.duoc.pizzeriaapp.persistence.entity.PromotionEntity
 import cl.duoc.pizzeriaapp.persistence.entity.UserEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Consultas de clientes. */
 @Dao
 interface CustomerDao {
     @Query("SELECT * FROM customers ORDER BY id")
@@ -48,6 +49,7 @@ interface CustomerDao {
     suspend fun count(): Int
 }
 
+/** Consultas de productos. */
 @Dao
 interface ProductDao {
     @Query("SELECT * FROM products ORDER BY id")
@@ -69,6 +71,7 @@ interface ProductDao {
     suspend fun delete(product: ProductEntity)
 }
 
+/** Consultas del inventario. */
 @Dao
 interface InventoryDao {
     @Query("SELECT * FROM inventory")
@@ -78,6 +81,7 @@ interface InventoryDao {
     suspend fun upsert(items: List<InventoryEntity>)
 }
 
+/** Consultas de repartidores. */
 @Dao
 interface DeliveryPersonDao {
     @Query("SELECT * FROM delivery_people ORDER BY id")
@@ -99,6 +103,7 @@ interface DeliveryPersonDao {
     suspend fun setAvailable(id: Long, available: Boolean)
 }
 
+/** Consultas de cuentas. */
 @Dao
 interface UserDao {
     @Query("SELECT * FROM users ORDER BY id")
@@ -132,6 +137,7 @@ data class OrderWithDetails(
     val items: List<OrderItemWithProduct>
 )
 
+/** Consultas de pedidos. */
 @Dao
 interface OrderDao {
     @Transaction
@@ -162,8 +168,21 @@ interface OrderDao {
 
     @Query("DELETE FROM orders WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM order_items WHERE orderId = :orderId ORDER BY id")
+    suspend fun itemsOf(orderId: Long): List<OrderItemEntity>
+
+    @Query("SELECT * FROM order_items")
+    suspend fun allItems(): List<OrderItemEntity>
+
+    @Query("DELETE FROM order_items WHERE orderId = :orderId")
+    suspend fun deleteItems(orderId: Long)
+
+    @Query("SELECT COUNT(*) FROM orders WHERE customerId = :customerId AND status IN (:statuses)")
+    suspend fun countByCustomerWithStatus(customerId: Long, statuses: List<OrderStatus>): Int
 }
 
+/** Consultas de la actividad. */
 @Dao
 interface EventDao {
     @Query("SELECT * FROM events ORDER BY timestamp DESC, id DESC")
@@ -182,6 +201,7 @@ interface EventDao {
     suspend fun setStatus(id: Long, status: EventStatus)
 }
 
+/** Consultas de avisos. */
 @Dao
 interface NotificationDao {
     @Query("SELECT * FROM notifications WHERE recipientUserId = :userId ORDER BY createdAt DESC, id DESC")
@@ -203,6 +223,7 @@ interface NotificationDao {
     suspend fun markAllRead(userId: Long)
 }
 
+/** Consultas de promociones. */
 @Dao
 interface PromotionDao {
     @Query("SELECT * FROM promotions ORDER BY id")
@@ -218,8 +239,12 @@ interface PromotionDao {
     suspend fun deleteById(id: Long): Int
 }
 
+/** Valores sueltos guardados por clave. */
 @Dao
 interface MetaDao {
+    @Query("SELECT * FROM meta WHERE `key` LIKE :prefix || '%'")
+    fun observeByPrefix(prefix: String): Flow<List<MetaEntity>>
+
     @Query("SELECT value FROM meta WHERE `key` = :key")
     suspend fun get(key: String): String?
 

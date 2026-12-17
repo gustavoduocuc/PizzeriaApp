@@ -21,4 +21,7 @@ interface NotificationRepository {
 
     /** Marca como leídos todos los avisos de un usuario. */
     suspend fun markAllRead(userId: Long): OperationResult<Unit>
+
+    /** Reserva la clave de un aviso: true solo la primera vez, para no repetirlo. */
+    suspend fun claim(key: String): Boolean = true
 }

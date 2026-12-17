@@ -1,5 +1,7 @@
 package cl.duoc.pizzeriaapp.ui.view.customers
 
+import cl.duoc.pizzeriaapp.ui.viewmodel.CustomerListUiState
+import cl.duoc.pizzeriaapp.ui.viewmodel.CustomersViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -23,8 +25,10 @@ fun CustomersRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RegistrationViewModel = viewModel(factory = RegistrationViewModel.Factory),
-    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory)
+    shell: AppShellViewModel = viewModel(factory = AppShellViewModel.Factory),
+    listViewModel: CustomersViewModel = viewModel(factory = CustomersViewModel.Factory)
 ) {
+    val list by listViewModel.state.observeAsState(CustomerListUiState())
     val customers by viewModel.customers.observeAsState(emptyList())
     val form by viewModel.customerForm.observeAsState(CustomerFormUiState())
     PizzeriaScreenScaffold(
@@ -44,7 +48,12 @@ fun CustomersRoute(
             onRegister = viewModel::onRegisterClicked,
             modifier = modifier,
             section = sectionRequest.section,
-            sectionRequestId = sectionRequest.id
+            sectionRequestId = sectionRequest.id,
+            list = list,
+            actions = CustomerListActions(
+                listViewModel::onQueryChanged, listViewModel::onPromotionsToggled, listViewModel::onActiveOrdersToggled,
+                listViewModel::onSortSelected, listViewModel::onSave, listViewModel::onDelete
+            )
         )
     }
 }

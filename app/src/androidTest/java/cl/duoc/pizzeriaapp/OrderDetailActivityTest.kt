@@ -34,7 +34,8 @@ class OrderDetailActivityTest {
     val rules: RuleChain = RuleChain.outerRule(FreshStateRule()).around(composeRule)
 
     private fun waitForText(text: String) = composeRule.waitUntil(timeoutMillis = 15_000) {
-        composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        // Entre una Activity y otra puede no haber ninguna jerarquía: se sigue esperando.
+        runCatching { composeRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
     }
 
     private fun openLink(link: String) =
@@ -75,7 +76,7 @@ class OrderDetailActivityTest {
     fun tocarUnPedidoDeLaListaAbreSuDetalle() {
         val id = preloadedOrderId("Marta Silva")
         launchScreen<OrdersActivity>()
-        waitForText("Marta Silva")
+        composeRule.scrollListTo(orderCardTag(id))
         composeRule.onNodeWithTag(orderCardTag(id)).performClick()
         waitForText("Cliente: Marta Silva")
         composeRule.onNodeWithText("Estado: Listo").assertIsDisplayed()
