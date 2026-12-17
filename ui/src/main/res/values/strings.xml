@@ -89,6 +89,8 @@
     <string name="totals_subtotal">Subtotal: %1$s</string>
     <string name="totals_quantity_discount">Descuento por cantidad: %1$s</string>
     <string name="totals_promotion_discount">Descuento promoción: %1$s</string>
+    <string name="totals_campaign_discount">Descuento por promoción de producto: %1$s</string>
+    <string name="promotion_percent_label">-%1$d %%</string>
     <string name="totals_tax">IVA (%1$d%%): %2$s</string>
     <string name="totals_total">Total: %1$s</string>
     <string name="confirm_order_button">Confirmar pedido</string>

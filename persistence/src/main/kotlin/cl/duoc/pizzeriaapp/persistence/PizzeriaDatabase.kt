@@ -1,6 +1,7 @@
 package cl.duoc.pizzeriaapp.persistence
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -38,7 +39,8 @@ import cl.duoc.pizzeriaapp.persistence.entity.UserEntity
         UserEntity::class, OrderEntity::class, OrderItemEntity::class, EventEntity::class,
         NotificationEntity::class, PromotionEntity::class, MetaEntity::class
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true
 /** Base de datos Room de la app. */
 )

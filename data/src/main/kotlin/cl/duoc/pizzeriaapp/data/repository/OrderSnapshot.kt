@@ -32,7 +32,9 @@ data class OrderSnapshot(
     /** Momento en que salió a reparto, o null si aún no sale. */
     val dispatchedAtMillis: Long? = null,
     /** Momento en que quedó Listo, o null. */
-    val readyAtMillis: Long? = null
+    val readyAtMillis: Long? = null,
+    /** Descuento de promociones del administrador incluido en [total]. */
+    val promotionDiscount: Double = 0.0
 )
 
 /** Línea de un pedido tal como se muestra; los ids permiten volver a editarla. */
@@ -53,6 +55,7 @@ fun Order.toSnapshot(): OrderSnapshot = OrderSnapshot(
     customerName = customer.name,
     products = describePizzas(this),
     total = calculateTotal(),
+    promotionDiscount = campaignDiscount,
     status = status,
     deliveryPersonName = deliveryPerson?.name
 )

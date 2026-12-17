@@ -81,7 +81,7 @@ erDiagram
 | `promotions` | Promociones | si se borra su producto, queda sin producto |
 | `meta` | Marcas internas (carga inicial hecha) | — |
 
-El esquema de cada versión se exporta a `persistence/schemas`. La versión actual es la 1.
+El esquema de cada versión se exporta a `persistence/schemas`. La versión actual es la 2 (agrega el descuento de promoción a los pedidos, con `AutoMigration` y su prueba).
 
 ## Decisiones
 

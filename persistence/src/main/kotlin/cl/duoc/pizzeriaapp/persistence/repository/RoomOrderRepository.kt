@@ -31,7 +31,10 @@ import cl.duoc.pizzeriaapp.data.service.ORDER_NOT_FOUND_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.OrderTransitions
 import cl.duoc.pizzeriaapp.data.service.PRODUCT_NOT_AVAILABLE_MESSAGE
 import cl.duoc.pizzeriaapp.data.service.assignNearestDeliveryPerson
+import cl.duoc.pizzeriaapp.data.service.activePromotionPercents
 import cl.duoc.pizzeriaapp.data.service.calculateRequiredIngredients
+import cl.duoc.pizzeriaapp.data.service.campaignDiscountOf
+import cl.duoc.pizzeriaapp.data.model.withPrice
 import cl.duoc.pizzeriaapp.data.service.findMissingIngredients
 import cl.duoc.pizzeriaapp.data.service.ingredientLabel
 import cl.duoc.pizzeriaapp.data.store.SimulatedLatency
@@ -65,6 +68,7 @@ internal class RoomOrderRepository(
     private val productDao = db.productDao()
     private val inventoryDao = db.inventoryDao()
     private val personDao = db.deliveryPersonDao()
+    private val promotionDao = db.promotionDao()
 
     override val orders: Flow<List<OrderSnapshot>> =
         combine(
@@ -109,10 +113,12 @@ internal class RoomOrderRepository(
                         missing.entries.joinToString(", ") { (ingredient, quantity) -> "${ingredientLabel(ingredient)} (faltan $quantity)" }
                 }
                 inventoryDao.upsert(required.map { (ingredient, used) -> InventoryEntity(ingredient, inventory.getValue(ingredient) - used) })
+                val percents = activePromotionPercents(promotionDao.getAll().map { it.toDomain() }, catalog.associate { it.id to it.toDomain() }, date)
                 val orderId = orderDao.insert(
                     OrderEntity(
                         customerId = customerRow.id, notes = notes?.trim()?.ifEmpty { null }, date = date,
-                        deliveryAddress = customerRow.address, createdAt = clock.nowMillis()
+                        deliveryAddress = customerRow.address, createdAt = clock.nowMillis(),
+                        promotionDiscount = campaignDiscountOf(domainProducts, percents, date)
                     )
                 )
                 orderDao.insertItems(quantities.map { (product, quantity) ->
@@ -256,8 +262,10 @@ internal class RoomOrderRepository(
                 val items = buildItems(draft)
                 takeStock(items)
                 val orderId = orderDao.insert(
-                    OrderEntity(customerId = customer.id, date = draft.date, createdAt = clock.nowMillis())
-                        .withDelivery(draft, customer.address)
+                    OrderEntity(
+                        customerId = customer.id, date = draft.date, createdAt = clock.nowMillis(),
+                        promotionDiscount = campaignDiscountFor(items, draft.date)
+                    ).withDelivery(draft, customer.address)
                 )
                 orderDao.insertItems(items.map { it.copy(orderId = orderId) })
                 loadSnapshot(orderId)
@@ -281,7 +289,10 @@ internal class RoomOrderRepository(
                 takeStock(items)
                 orderDao.deleteItems(order.id)
                 orderDao.insertItems(items.map { it.copy(orderId = order.id) })
-                orderDao.update(order.copy(customerId = customer.id, date = draft.date).withDelivery(draft, customer.address))
+                orderDao.update(
+                    order.copy(customerId = customer.id, date = draft.date, promotionDiscount = campaignDiscountFor(items, draft.date))
+                        .withDelivery(draft, customer.address)
+                )
                 loadSnapshot(order.id)
             }
         }
@@ -352,6 +363,17 @@ internal class RoomOrderRepository(
                 quantity = item.quantity, unitPrice = OrderItem.priceOf(product, item.size, extras)
             )
         }
+    }
+
+    /** Descuento de las promociones vigentes en [date] para [items], con el precio unitario ya guardado en cada línea. */
+    private suspend fun campaignDiscountFor(items: List<OrderItemEntity>, date: LocalDate): Double {
+        val catalog = productDao.getAll().associate { it.id to it.toDomain() }
+        val percents = activePromotionPercents(promotionDao.getAll().map { it.toDomain() }, catalog, date)
+        val units = items.flatMap { line ->
+            val product = catalog.getValue(line.productId).withPrice(line.unitPrice)
+            List(line.quantity) { product }
+        }
+        return campaignDiscountOf(units, percents, date)
     }
 
     private suspend fun ingredientsOf(items: List<OrderItemEntity>): Map<String, Int> {

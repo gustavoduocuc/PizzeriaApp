@@ -1,10 +1,12 @@
 package cl.duoc.pizzeriaapp.persistence
 
+import cl.duoc.pizzeriaapp.data.model.Customer
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import cl.duoc.pizzeriaapp.data.model.EventType
 import cl.duoc.pizzeriaapp.data.model.OrderStatus
 import cl.duoc.pizzeriaapp.data.model.Pizza
+import cl.duoc.pizzeriaapp.data.model.Promotion
 import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.data.model.Role
 import cl.duoc.pizzeriaapp.data.repository.AppRepositories
@@ -108,6 +110,38 @@ class RoomRepositoriesTest {
     }
 
     @Test
+    fun unaPromocionVigenteSeAplicaAlCrearElPedidoYSeGuardaSinRecalcularse() = runTest {
+        val repos = seeded()
+        val date = LocalDate.of(2026, 12, 10)
+        val listing = repos.products.products.first().first { it.product.name == "Pepperoni" }
+        repos.promotions.save(Promotion(title = "Pepperoni", description = "", discountPercent = 20, productId = listing.id,
+            validFrom = LocalDate.of(2026, 12, 1), validUntil = LocalDate.of(2026, 12, 31), isPublished = true)).value()
+
+        val withPromo = repos.orders.create(repos.luis(), listOf(repos.pepperoni()), date, null).value()
+        val discount = 8990.0 * 0.20
+        assertEquals(discount, withPromo.promotionDiscount, 0.001)
+        assertEquals((8990.0 - discount) * 1.19, withPromo.total, 0.01)
+
+        // Quitar la promoción no cambia el pedido ya creado; uno nuevo ya no la recibe.
+        repos.promotions.delete(repos.promotions.promotions.first().single().id).value()
+        assertEquals(withPromo.total, repos.orders.orders.first().first { it.id == withPromo.id }.total, 0.001)
+        val without = repos.orders.create(repos.luis(), listOf(repos.pepperoni()), date, null).value()
+        assertEquals(0.0, without.promotionDiscount, 0.0)
+        assertEquals(8990.0 * 1.19, without.total, 0.01)
+    }
+
+    @Test
+    fun conUnDescuentoMayorPorCantidadLaPromocionNoSeAcumula() = runTest {
+        val repos = seeded()
+        val listing = repos.products.products.first().first { it.product.name == "Pepperoni" }
+        repos.promotions.save(Promotion(title = "5", description = "", discountPercent = 5, productId = listing.id,
+            validFrom = LocalDate.of(2026, 12, 1), validUntil = LocalDate.of(2026, 12, 31), isPublished = true)).value()
+        val order = repos.orders.create(repos.luis(), List(4) { repos.pepperoni() }, LocalDate.of(2026, 12, 10), null).value()
+        assertEquals(0.0, order.promotionDiscount, 0.0)
+        assertEquals(4 * 8990.0 * 0.9 * 1.19, order.total, 0.01)
+    }
+
+    @Test
     fun sinStockElPedidoFallaYNoCambiaElInventario() = runTest {
         val repos = seeded()
         val pepperoni = repos.pepperoni() // 2 de pepperoni por unidad; hay 10
@@ -178,6 +212,20 @@ class RoomRepositoriesTest {
     }
 
     // ---- Clientes y productos ----
+
+    @Test
+    fun editarSoloElTelefonoLaDireccionOElCorreoSeGuardaYSeVeEnLaLista() = runTest {
+        val repos = seeded()
+        val luis = repos.luis()
+        repos.customers.update(Customer(luis.name, "+52 555 777 8888", luis.email, luis.address, luis.id, luis.preferences)).value()
+        assertEquals("+52 (555) 777-8888", repos.luis().phone)
+        val again = repos.luis()
+        repos.customers.update(Customer(again.name, again.phone, again.email, "Calle Nueva 1", again.id, again.preferences)).value()
+        assertEquals("Calle Nueva 1", repos.luis().address)
+        val third = repos.luis()
+        repos.customers.update(Customer(third.name, third.phone, "nuevo@mail.com", third.address, third.id, third.preferences)).value()
+        assertEquals("nuevo@mail.com", repos.luis().email)
+    }
 
     @Test
     fun registrarUnClienteRepetidoOConElMismoTelefonoFalla() = runTest {

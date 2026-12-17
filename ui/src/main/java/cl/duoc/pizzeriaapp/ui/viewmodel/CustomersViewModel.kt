@@ -24,8 +24,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** Listado de clientes con su filtro. */
-data class CustomerListUiState(val filter: CustomerFilter = CustomerFilter(), val customers: List<Customer> = emptyList())
+/**
+ * Listado de clientes con su filtro.
+ *
+ * [Customer.equals] solo compara nombre y correo (identidad para duplicados), así que la igualdad generada por
+ * `data class` consideraría igual una lista donde cambió solo el teléfono o la dirección; `observeAsState`
+ * descartaría esa emisión y la pantalla no se actualizaría. Por eso la igualdad compara todos los datos.
+ */
+data class CustomerListUiState(val filter: CustomerFilter = CustomerFilter(), val customers: List<Customer> = emptyList()) {
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is CustomerListUiState || filter != other.filter || customers.size != other.customers.size) return false
+        return customers.indices.all { customers[it].hasSameDetails(other.customers[it]) }
+    }
+
+    override fun hashCode(): Int = 31 * filter.hashCode() + customers.map { Triple(it.id, it.phone, it.address) }.hashCode()
+}
 
 /** Búsqueda, filtros, edición y eliminación de clientes. Los criterios sobreviven a la recreación de la pantalla. */
 class CustomersViewModel(

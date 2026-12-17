@@ -6,7 +6,11 @@ import cl.duoc.pizzeriaapp.data.model.ProductCategory
 import cl.duoc.pizzeriaapp.ui.state.CartLineUi
 import cl.duoc.pizzeriaapp.data.cart.Cart
 import cl.duoc.pizzeriaapp.data.model.Product
+import cl.duoc.pizzeriaapp.data.model.Promotion
+import cl.duoc.pizzeriaapp.data.service.activePromotionPercents
 import cl.duoc.pizzeriaapp.data.service.calculateOrderTotals
+import cl.duoc.pizzeriaapp.data.service.campaignDiscountOf
+import java.time.LocalDate
 import cl.duoc.pizzeriaapp.ui.state.OrderField
 import cl.duoc.pizzeriaapp.ui.state.OrderFormUiState
 import cl.duoc.pizzeriaapp.utils.result.OperationResult
@@ -21,6 +25,16 @@ import kotlinx.coroutines.flow.update
 internal class OrderFormPresenter {
 
     val state = MutableStateFlow(OrderFormUiState())
+
+    private var promotions: List<Promotion> = emptyList()
+    private var productsById: Map<Long, Product> = emptyMap()
+
+    /** Actualiza las promociones y el catálogo conocidos y recalcula la vista previa. */
+    fun onPromotionsChanged(promotions: List<Promotion>, productsById: Map<Long, Product>) {
+        this.promotions = promotions
+        this.productsById = productsById
+        state.update { it.withTotals() }
+    }
 
     fun onCustomerSelected(index: Int) = state.update { it.copy(customerIndex = index) }
 
@@ -66,17 +80,24 @@ internal class OrderFormPresenter {
     /** Carga en el formulario un pedido existente para editarlo. */
     fun startEditing(editing: OrderFormUiState) = state.update { editing.withTotals() }
 
-    fun cancelEditing() = state.update { OrderFormUiState() }
+    fun cancelEditing() = state.update { OrderFormUiState().withTotals() }
 
     /** Vacía el carrito, las notas y la entrega, después de crear o guardar un pedido. */
     fun onOrderCreated() = state.update {
-        if (it.editingId != null) OrderFormUiState()
+        if (it.editingId != null) OrderFormUiState().withTotals()
         else it.copy(cart = Cart(), notes = "", instructions = "", preferredTime = "").withTotals()
     }
 
     /** Vista previa de totales: solo con carrito no vacío y fecha válida. */
     private fun OrderFormUiState.withTotals(): OrderFormUiState {
+        val percents = activePromotionPercents(promotions, productsById, dateValue ?: LocalDate.now())
         val date = dateValue?.takeIf { !cart.isEmpty }
-        return copy(totals = date?.let { calculateOrderTotals(cart.products(), it) })
+        return copy(
+            promotionPercents = percents,
+            totals = date?.let {
+                val units = cart.products()
+                calculateOrderTotals(units, it, campaignDiscountOf(units, percents, it))
+            }
+        )
     }
 }

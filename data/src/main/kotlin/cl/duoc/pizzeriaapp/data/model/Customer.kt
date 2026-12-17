@@ -33,6 +33,14 @@ class Customer(
     /** Permite desestructurar Cliente: teléfono. */
     operator fun component3(): String = phone
 
+    /**
+     * Compara TODOS los datos, a diferencia de [equals] (que solo sirve para detectar duplicados). Úsese cuando
+     * importa si algo cambió, por ejemplo para decidir si una lista debe volver a dibujarse.
+     */
+    fun hasSameDetails(other: Customer): Boolean =
+        id == other.id && name == other.name && phone == other.phone && email == other.email &&
+            address == other.address && preferences == other.preferences && isActive == other.isActive
+
     /** Igualdad por nombre normalizado y correo en minúsculas. */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

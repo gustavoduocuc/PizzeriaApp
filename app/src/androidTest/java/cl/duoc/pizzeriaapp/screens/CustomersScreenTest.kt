@@ -1,5 +1,8 @@
 package cl.duoc.pizzeriaapp.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import cl.duoc.pizzeriaapp.ui.viewmodel.CustomerListUiState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -81,5 +84,26 @@ class CustomersScreenTest {
         show(CustomerFormUiState(), onName = { typed += it })
         composeRule.onNodeWithTag(CUSTOMER_NAME_FIELD_TAG).performTextInput("Ana")
         assertEquals("Ana", typed.last())
+    }
+
+    @Test
+    fun alCambiarSoloElTelefonoLaListaMuestraElNumeroNuevo() {
+        // Como observeAsState, mutableStateOf descarta un valor igual al anterior (igualdad estructural).
+        val state = mutableStateOf(CustomerListUiState(customers = listOf(customer)))
+        composeRule.setContent {
+            PizzeriaAppTheme {
+                val list by state
+                CustomersScreen(
+                    customers = list.customers, form = CustomerFormUiState(),
+                    onNameChanged = {}, onAddressChanged = {}, onPhoneChanged = {}, onEmailChanged = {},
+                    onRegister = {}, list = list
+                )
+            }
+        }
+        composeRule.onNodeWithText("+56 (944) 444-4444").assertIsDisplayed()
+        val edited = Customer(customer.name, "+56 (977) 777-7777", customer.email, "Calle Nueva 9", customer.id)
+        composeRule.runOnUiThread { state.value = CustomerListUiState(customers = listOf(edited)) }
+        composeRule.onNodeWithText("+56 (977) 777-7777").assertIsDisplayed()
+        composeRule.onNodeWithText("Calle Nueva 9").assertIsDisplayed()
     }
 }

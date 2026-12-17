@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import cl.duoc.pizzeriaapp.data.cart.Cart
 import cl.duoc.pizzeriaapp.data.model.Product
 import cl.duoc.pizzeriaapp.data.service.OrderTotals
+import cl.duoc.pizzeriaapp.data.service.displayedPromotionPercent
 import cl.duoc.pizzeriaapp.data.service.TAX_RATE
 import cl.duoc.pizzeriaapp.utils.validation.DATE_ERROR_MESSAGE
 import cl.duoc.pizzeriaapp.utils.validation.QUANTITY_ERROR_MESSAGE
@@ -52,8 +53,15 @@ data class OrderFormUiState(
     val instructions: String = "",
     val preferredTime: String = "",
     /** Pedido que se está editando, o null si el formulario crea uno nuevo. */
-    val editingId: Int? = null
+    val editingId: Int? = null,
+    /** Porcentaje de las promociones del administrador vigentes en la fecha del pedido, por producto. */
+    val promotionPercents: Map<Product, Int> = emptyMap()
 ) {
+
+    /** Porcentaje de promoción que se muestra para [product] (null si no tiene o ya recibe uno mayor). */
+    fun promotionPercentOf(product: Product): Int? =
+        displayedPromotionPercent(product, promotionPercents, dateValue ?: LocalDate.now())
+
 
     /** Hora preferida, o null si no se escribió o no tiene el formato HH:MM. */
     val preferredTimeValue: LocalTime?
