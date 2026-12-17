@@ -614,12 +614,8 @@ Cada formulario tiene un estado inmutable que se guarda con `rememberSaveable`, 
 - **Notificaciones:** dos canales, "Estado de pedidos" y "Sincronización". Tocar el aviso de un pedido abre su detalle con un `PendingIntent` explícito e inmutable.
 - **Comprobación con `adb`:** `adb shell svc wifi disable && adb shell svc wifi enable` dispara el aviso de Wi-Fi; `adb shell dumpsys activity services cl.duoc.pizzeriaapp` muestra el servicio activo; `adb shell dumpsys package cl.duoc.pizzeriaapp | grep -A3 READ_ORDERS` muestra el permiso.
 
-### Limitaciones conocidas
+### Comportamiento a tener en cuenta
 
 - Los datos de ejemplo se cargan solo la primera vez; para volver a ellos hay que borrar los datos de la app (`adb shell pm clear cl.duoc.pizzeriaapp`).
 - El aviso de Wi-Fi cuenta los pedidos cargados en ese momento: si el proceso arrancó solo para ese evento y aún no se abrió la app, la cuenta puede ser 0.
 - `CONNECTIVITY_ACTION` está en desuso; Android lo sigue entregando a receivers registrados en código.
-- El pedido precargado en camino lo lleva Valentina (ya figura no disponible); Carlos y Matías quedan para los pedidos nuevos.
-- Los productos nuevos no consumen ingredientes y no se puede reabastecer el inventario desde la app.
-- No se pueden editar ni eliminar clientes, productos o pedidos.
-- El build release usa R8. Antes de publicarlo habría que agregar reglas para conservar `@Promotional` y los metadatos que usa la reflection.
